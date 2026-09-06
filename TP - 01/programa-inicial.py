@@ -1,4 +1,3 @@
-
 from suma import suma
 from resta import resta
 from multiplicacion import multiplicacion
@@ -7,6 +6,7 @@ from division import division
 
 def validar_numero(operador: str):  
     return operador.isnumeric()
+
 
 primer_operando = input("Ingrese el primer operando: ")
 print("Por favor, ingrese la operacion: ")
@@ -36,11 +36,12 @@ elif operador == "*":
     resultado = multiplicacion(primer_operando, segundo_operando)
 elif operador == "/":
     if segundo_operando != 0:
-        division(primer_operando, segundo_operando)
+        resultado = division(primer_operando, segundo_operando)
     else:
         print("Error: No se puede dividir por cero.")
         exit(1)
 else:
-    print("Operador desconocido ")
+    print("Operador desconocido")
     exit(1)
+
 print("El resultado de la operacion es: " + str(resultado))
