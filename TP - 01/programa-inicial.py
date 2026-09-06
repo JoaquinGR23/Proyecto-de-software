@@ -1,43 +1,42 @@
 
-from Suma import suma;
-from Resta import resta;
-from Multiplicacion import multiplicacion;
-from Division import division;
+from suma import suma
+from resta import resta
+from multiplicacion import multiplicacion
+from division import division
+from validar_numero import operando_es_invalido
+def validar_numero(operador: str):  # falta agregarlo en otro modulo
+    return operador.isnumeric()
 
-def validar_operadores(operador: str):
-    return operador.isnumeric();
 
-
-
+print("Por favor, ingrese la operacion: ")
+print(". Suma: +")
+print(". Resta: -")
+print(". Multiplicación: *")
+print(". División: /")
+operador = input("Ingrese la operacion: ")
 primer_operando = input("Ingrese el primer operando: ")
-
-print(". Suma: +");
-print(". Resta: -");
-print(". multiplicación: *");
-print(". división: /");
-
-operador=input("Ingrese un operador de los mencionados");
-
 segundo_operando = input("Ingrese el segundo operando: ")
 
-if not validar_operadores(primer_operando):
-    print(". Primer operador incorrecto");
-    exit(1);
+if operando_es_invalido(primer_operando):
+    print(". Primer operando invalido")
+    exit(1)
 
-if not validar_operadores(segundo_operando):
-    print(". Segundo operador incorrecto");
-    exit(1);
+if operando_es_invalido(segundo_operando):
+    print(". Segundo operando invalido")
+    exit(1)
 
-primer_operando = int(primer_operando);
-segundo_operando = int(segundo_operando);
+primer_operando = float(primer_operando)
+segundo_operando = float(segundo_operando)
 
-if(operador == "+"):
-    suma(primer_operando, segundo_operando);
-elif(operador == "-"):
-    resta(primer_operando, segundo_operando);
-elif(operador == "*"):
-    multiplicacion(primer_operando, segundo_operando);
-elif(operador == "/"):
-    division(primer_operando, segundo_operando);
+if operador == "+":
+    resultado = suma(primer_operando, segundo_operando)
+elif operador == "-":
+    resultado = resta(primer_operando, segundo_operando)
+elif operador == "*":
+    resultado = multiplicacion(primer_operando, segundo_operando)
+elif operador == "/":
+    resultado = division(primer_operando, segundo_operando)
 else:
-    print("Se confundio de operador");
+    print("Operador desconocido ")
+    exit(1)
+print("El resultado de la operacion es: " + str(resultado))
