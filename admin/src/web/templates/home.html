@@ -1,0 +1,46 @@
+{% extends "layout.html" %}
+
+{% macro tarjeta(emoji, titulo, texto) %}
+    <div class="tarjeta">
+        <div class="emoji">{{ emoji }}</div>
+        <h3>{{ titulo }}</h3>
+        <p>{{ texto }}</p>
+    </div>
+{% endmacro %}
+
+{% block title %}🎓 Bienvenida · {{ super() }}{% endblock %}
+
+{% block head %}
+
+{% endblock %}
+
+{% block content %}
+    {% set alumne = nombre | default("estudiante") %}
+
+    {% set temas = [
+        ("🐍", "Python + Flask", "Armamos una app web desde cero."),
+        ("🧩", "Jinja", "Templates, bloques, herencia y macros."),
+        ("📦", "Poetry", "Dependencias ordenadas y entornos prolijos."),
+        ("🌳", "Git", "Ramas, merges y trabajo en equipo."),
+    ] %}
+   
+    <section class="hero">
+        <div class="badge">🎓 Cursada {{ 2026 }}</div>
+        <h1>¡Bienvenidos/as a <br><span>Proyecto de Software</span>!</h1>
+        <p>Hola, {{ alumne | title }} 👋 Preparate para programar, romper cosas y arreglarlas.</p>
+
+        <div class="terminal">
+            $ poetry run flask run<br>
+            * Running on http://127.0.0.1:5000<br>
+            * ¡Que empiece la cursada! 🚀 <span class="cursor">▌</span>
+        </div>
+    </section>
+
+    <h2 id="materia">📚 ¿Qué vamos a ver?</h2>
+    <div class="grilla">
+        {% for emoji, titulo, texto in temas %}
+            {{ tarjeta(emoji, titulo, texto) }}
+        {% endfor %}
+    </div>
+
+{% endblock %}
