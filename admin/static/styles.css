@@ -75,3 +75,53 @@ footer {
   border-top: 1px solid #ccc;
   margin-top: 40px;
 }
+
+/* ==========================================
+   Estilos específicos para la página de error 
+   ========================================== */
+
+.error-container {
+  text-align: center;
+  margin: 80px auto; /* para separar y centrar */
+  max-width: 500px;
+  background-color: #fff; /* Tarjeta blanca para el contenedor de error */
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 40px 20px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.error-container h1 {
+  font-size: 3rem; /* Hace el código de error (404, 401, 500) mas grande */
+  color: #dc3545;  /* Rojo para el error */
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.error-container h2 {
+  font-size: 1.5rem;
+  color: #333;
+  margin-bottom: 15px;
+}
+
+.error-container p {
+  color: #666; /* gris para la descripción */
+  font-size: 1rem;
+  line-height: 1.5;
+  margin-bottom: 30px;
+}
+
+.error-btn {
+  display: inline-block;
+  background-color: #333;
+  color: #fff !important;
+  text-decoration: none;
+  padding: 12px 24px;
+  border-radius: 5px;
+  font-weight: bold;
+  transition: background-color 0.2s ease;
+}
+
+.error-btn:hover {
+  background-color: #555; /* Efecto interactivo al pasar el mouse */
+}
