@@ -1,0 +1,20 @@
+from src.core.database import Base
+from sqlalchemy.orm import Mapped, mapped_column
+from datetime import datetime, timezone
+from sqlalchemy import DateTime
+
+class Ajutes(Base):
+    __tablename__ = "ajustes"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    items_por_pagina: Mapped[int] = mapped_column (nullable=False)
+    sitio_deshabilitado: Mapped[bool] = mapped_column (nullable=False)
+    mensaje_mantenimiento: Mapped[str] = mapped_column()
+    updated_at: Mapped[datetime] = mapped_column(
+            DateTime, 
+            default=lambda: datetime.now(timezone.utc),
+            onupdate=lambda: datetime.now(timezone.utc),
+    )
+    
+    def __repr__(self):
+        return f"<Issue(id={self.id}, email={self.email})>"

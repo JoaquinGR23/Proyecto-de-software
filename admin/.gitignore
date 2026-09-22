@@ -1,0 +1,44 @@
+# =========================
+# Entornos y Secretos
+# =========================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# =========================
+# BACKEND (Python / FastAPI)
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Entornos virtuales
+venv/
+env/
+.venv/
+.env/
+
+# Bases de datos locales
+*.sqlite3
+*.db
+
+# =========================
+# FRONTEND (Node.js / React)
+# =========================
+node_modules/
+dist/
+build/
+.eslintcache
+
+# Logs de dependencias
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# =========================
+# SISTEMA OPERATIVO
+# =========================
+.DS_Store
+Thumbs.db
