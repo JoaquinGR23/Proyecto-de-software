@@ -1,5 +1,5 @@
 from src.core.database import db
-from src.core.roles import Roles
+from src.core.models.rol import Roles
 
 
 def crear_rol(rol: Roles) -> Roles:

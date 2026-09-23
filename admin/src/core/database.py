@@ -9,11 +9,13 @@ def init_app(app):
     return db
 
 def reset_db():
-    from src.core.ajuste import Ajustes
-    from src.core.roles import Roles
-    from src.core.sectores import Sectores
-    from src.core.usuarios import Usuarios
-    
+    from src.core.models.ajuste import Ajustes
+    from src.core.models.rol import Roles
+    from src.core.models.sectores import Sectores
+    from src.core.models.usuarios import Usuarios
+    from src.core.models.tipo_menu import TipoMenu
+    from src.core.models.tipo_personal import TipoPersonal
+    from src.core.models.permiso import Permiso
 
     print("Resetting database...")
     Base.metadata.drop_all(bind=db.engine)

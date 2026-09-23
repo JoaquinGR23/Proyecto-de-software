@@ -1,4 +1,4 @@
-from src.core.sectores import Sectores
+from src.core.models.sectores import Sectores
 from src.core.Repository.sectores_repository import crear_sector
 
 

@@ -1,6 +1,6 @@
-from src.core.usuarios import Usuarios
-from src.core.roles import Roles
-from src.core.sectores import Sectores
+from src.core.models.usuarios import Usuarios
+from src.core.models.rol import Roles
+from src.core.models.sectores import Sectores
 from src.core.Repository.usuarios_repository import crear_usuario, listar_usuarios, actualizar_usuario
 
 def run():

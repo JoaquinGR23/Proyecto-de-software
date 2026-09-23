@@ -1,5 +1,5 @@
 from src.core.database import db
-from src.core.usuarios import Usuarios
+from src.core.models.usuarios import Usuarios
 
 
 def crear_usuario(usuario: Usuarios) -> Usuarios:

@@ -1,5 +1,5 @@
 from src.core.database import db
-from src.core.sectores import Sectores
+from src.core.models.sectores import Sectores
 
 
 def crear_sector(sector: Sectores) -> Sectores:
