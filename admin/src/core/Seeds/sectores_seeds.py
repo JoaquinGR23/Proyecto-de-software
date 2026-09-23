@@ -1,0 +1,6 @@
+from src.core.sectores import Sectores
+from src.core.Repository.sectores_repository import crear_sector
+
+
+def run():
+    crear_sector(Sectores(id=1, nombre="Sector 1", descripcion="Sector de prueba", activo=True))

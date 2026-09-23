@@ -3,7 +3,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from datetime import datetime, timezone
 from sqlalchemy import DateTime
 
-class Ajutes(Base):
+class Ajustes(Base):
     __tablename__ = "ajustes"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -17,4 +17,4 @@ class Ajutes(Base):
     )
     
     def __repr__(self):
-        return f"<Issue(id={self.id}, email={self.email})>"
+        return f"<Ajustes(id={self.id}, items_por_pagina={self.items_por_pagina}, sitio_deshabilitado={self.sitio_deshabilitado})>"
