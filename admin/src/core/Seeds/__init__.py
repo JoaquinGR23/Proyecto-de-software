@@ -11,6 +11,7 @@ import src.core.Seeds.pedido_seeds as pedido_seeds
 import src.core.Seeds.detalle_pedido_seeds as detalle_pedido_seeds
 import src.core.Seeds.entrega_seeds as entrega_seeds
 import src.core.Seeds.detalle_entrega_seeds as detalle_entrega_seeds
+import src.core.Seeds.ajuste_seeds as ajuste_seeds
 
 def run():
     roles_seeds.run()
@@ -26,3 +27,4 @@ def run():
     detalle_pedido_seeds.run()
     entrega_seeds.run()
     detalle_entrega_seeds.run()
+    ajuste_seeds.run()

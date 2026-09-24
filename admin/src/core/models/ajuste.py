@@ -7,9 +7,9 @@ class Ajustes(Base):
     __tablename__ = "ajustes"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    items_por_pagina: Mapped[int] = mapped_column (nullable=False)
-    sitio_deshabilitado: Mapped[bool] = mapped_column (nullable=False)
-    mensaje_mantenimiento: Mapped[str] = mapped_column()
+    items_por_pagina: Mapped[int] = mapped_column (nullable=False, default=25)
+    sitio_deshabilitado: Mapped[bool] = mapped_column (nullable=False, default=False)
+    mensaje_mantenimiento: Mapped[str] = mapped_column(default="El sitio se encuentra en mantenimiento. Por favor, vuelva más tarde.")
     updated_at: Mapped[datetime] = mapped_column(
             DateTime, 
             default=lambda: datetime.now(timezone.utc),
