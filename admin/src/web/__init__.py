@@ -25,6 +25,6 @@ def create_app(env="development", static_folder="../../static"):
         from src.core import Seeds
         print("Seeding database...")
         Seeds.run()
-        print("✅ Database seeded!")
+        print(" Database seeded!")
         
     return app

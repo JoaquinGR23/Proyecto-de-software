@@ -34,4 +34,4 @@ def run():
         sector_id=1,
     ))
 
-    print(f"✅Created usuarios:\n {usuario1}\n {usuario2}\n {usuario3}")
+    print(f"Created usuarios:\n {usuario1}\n {usuario2}\n {usuario3}")
