@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - Hospital</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header style="background: #2c3e50; color: white; padding: 15px;">
+        <h1>Sistema de Gestión de Comidas - Hospital</h1>
+        <p>Rol: Administrador</p>
+    </header>
+
+    <main style="padding: 20px;">
+        <h2>Bienvenido al Panel Privado</h2>
+        <p>Desde acá vas a poder gestionar el circuito completo del sistema.</p>
+
+        <!-- Accesos rápidos a los módulos del enunciado -->
+        <section style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px;">
+            <div style="border: 1px solid #ccc; padding: 15px; border-radius: 5px;">
+                <h3>👥 Usuarios y Roles</h3>
+                <p>Activar, bloquear y asignar roles al personal.</p>
+                <a href="#">Ir a Gestión</a>
+            </div>
+            <div style="border: 1px solid #ccc; padding: 15px; border-radius: 5px;">
+                <h3>🏢 Sectores / Servicios</h3>
+                <p>Administrar áreas del hospital y asignar responsables.</p>
+                <a href="#">Ir a Sectores</a>
+            </div>
+            <div style="border: 1px solid #ccc; padding: 15px; border-radius: 5px;">
+                <h3>🍽️ Tipos de Menú</h3>
+                <p>Configurar comidas y parámetros generales.</p>
+                <a href="#">Ir a Menús</a>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

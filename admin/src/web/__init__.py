@@ -4,12 +4,19 @@ from src.core import database
 from src.web.config import config
 from src.web.handlers import error
 
+from src.web.handlers.api import api_bp
+from src.web.handlers.admin import admin_bp
+
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
     app.config.from_object(config[env])
 
     #Inicializo base de datos
     database.init_app(app)
+
+    #Registro de Blueprints
+    app.register_blueprint(api_bp)
+    app.register_blueprint(admin_bp)
 
     @app.route("/")
     def home():
