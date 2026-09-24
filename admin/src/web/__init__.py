@@ -7,6 +7,8 @@ from src.web.handlers import error
 from src.web.handlers.api import api_bp
 from src.web.handlers.admin import admin_bp
 
+from src.web.controllers.auth import bp as auth_bp
+
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
     app.config.from_object(config[env])
@@ -17,6 +19,7 @@ def create_app(env="development", static_folder="../../static"):
     #Registro de Blueprints
     app.register_blueprint(api_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(auth_bp)
 
     @app.route("/")
     def home():
