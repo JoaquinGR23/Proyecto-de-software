@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+
+{% block title %}ℹ️ Acerca de · {{ super() }}{% endblock %}
+
+{% block head %}
+
+{% endblock %}
+
+{% block content %}
+    <h1>ℹ️ Acerca de</h1>
+    <p>Esta es la página de información del proyecto.</p>
+    <p>En esta sección puedes encontrar detalles sobre el propósito del proyecto, su equipo de desarrollo y cómo contribuir.</p>
+    <p>¡Gracias por visitar nuestra página!</p>
+    <a href="{{ url_for('home') }}" class="boton">Volver a inicio</a>
+{% endblock %}
