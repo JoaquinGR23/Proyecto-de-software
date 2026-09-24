@@ -1,10 +1,42 @@
-from flask import Blueprint, render_template
+from flask import Blueprint, render_template, redirect, url_for
 from src.core.database import db
+from src.core.models.usuarios import Usuarios  # Importación correcta de tu grupo
 
-# Todo lo que vayas a programar acá va a arrancar con /admin/...
+#se importa la función obtener_todos_los_usuarios 
+from core.services.usuario_service import (
+    obtener_todos_los_usuarios,
+    cambiar_rol_de_usuario,
+    crear_usuario_nuevo)
+
+
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
 @admin_bp.route('/dashboard')
 def dashboard():
-    # Esta es la pantalla principal del administrador
-    return render_template('admin/dashboard.html')
+    lista_usuarios = obtener_todos_los_usuarios()
+    return render_template('admin/dashboard.html', usuarios=lista_usuarios)
+
+@admin_bp.route('/usuarios/crear', methods=['POST'])
+def admin_crear_usuario():
+    # En un formulario real usarías request.form.get()
+    # Para probar rápido, hardcodeamos un usuario nuevo:
+    nombre = "Juan"
+    apellido = "Pérez"
+    email = "juan.perez@hospital.com"
+    
+    crear_usuario_nuevo(nombre, apellido, email)
+    return redirect(url_for('admin.dashboard'))
+
+@admin_bp.route('/usuarios/toggle/<int:user_id>', methods=['POST'])
+def toggle_usuario(user_id):
+    usuario = db.session.query(Usuarios).get(user_id)
+    if usuario:
+        usuario.activo = not usuario.activo
+        db.session.commit()
+    return redirect(url_for('admin.dashboard'))
+
+@admin_bp.route('/usuarios/cambiar-rol/<int:user_id>', methods=['POST'])
+def admin_cambiar_rol(user_id):
+    # Por ejemplo, le asignamos el rol_id = 2 de forma directa para probar
+    cambiar_rol_de_usuario(user_id, nuevo_rol_id=2)
+    return redirect(url_for('admin.dashboard'))

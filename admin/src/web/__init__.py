@@ -7,7 +7,19 @@ from src.web.handlers import error
 from src.web.handlers.api import api_bp
 from src.web.handlers.admin import admin_bp
 
-from src.web.controllers.auth import bp as auth_bp
+from flask_swagger_ui import get_swaggerui_blueprint
+
+# Forzamos la importación de los modelos para que SQLAlchemy arme las relaciones
+from src.core.models.rol import Roles
+from src.core.models.sectores import Sectores
+from src.core.models.usuarios import Usuarios
+from src.core.models.tipo_menu import TipoMenu
+from src.core.models.tipo_personal import TipoPersonal
+from src.core.models.permiso import Permiso
+from src.core.models.rol_permiso import RolPermiso
+from src.core.models.personal import Personal
+
+#from src.web.controllers.auth import bp as auth_bp
 
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
@@ -19,7 +31,19 @@ def create_app(env="development", static_folder="../../static"):
     #Registro de Blueprints
     app.register_blueprint(api_bp)
     app.register_blueprint(admin_bp)
-    app.register_blueprint(auth_bp)
+    #app.register_blueprint(auth_bp)
+
+    # --- CONFIGURACIÓN GLOBAL DE SWAGGER ---
+    SWAGGER_URL = '/docs'  # URL donde vas a entrar a ver los botones
+    API_URL = '/api/v1/swagger.json'  # Dónde busca la API el mapa de botones
+    
+    swaggerui_blueprint = get_swaggerui_blueprint(
+        SWAGGER_URL,
+        API_URL,
+        config={'app_name': "API Hospital"}
+    )
+    app.register_blueprint(swaggerui_blueprint)
+    # ---------------------------------------
 
     @app.route("/")
     def home():
