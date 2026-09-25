@@ -3,11 +3,12 @@ from src.core.models.usuarios import Usuarios
 
 #en esta carpeta irian las funciones que se encargan de la logica de negocio, es decir, las funciones que se encargan de interactuar con la base de datos y devolver los resultados a los controladores.
 
-def crear_usuario_nuevo(nombre, apellido, email, contrasena="123456", rol_id=1, sector_id=1):
+def crear_usuario_nuevo(nombre, apellido, email, contrasena="123456", dni='57671489',rol_id=1, sector_id=1):
     nuevo_usuario = Usuarios(
         nombre=nombre,
         apellido=apellido,
         email=email,
+        dni=dni,
         contrasena_hash=f"hash_de_{contrasena}",  # Aquí deberías generar un hash real de la contraseña
         activo=True,       # Por defecto arranca activo
         rol_id=rol_id,     # Por defecto Administrador (ID 1)
