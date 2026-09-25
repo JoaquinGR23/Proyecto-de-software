@@ -41,9 +41,12 @@ def api_crear_usuario():
     nombre = datos.get("nombre", "Usuario")
     apellido = datos.get("apellido", "API")
     email = datos.get("email", "nuevo.api@example.com")
+    contrasena= datos.get("contrasena", "123456")
+    dni = datos.get("dni", "00000000")
     rol_id = datos.get("rol_id", 1)
     
-    nuevo = crear_usuario_nuevo(nombre, apellido, email, rol_id)
+    nuevo = crear_usuario_nuevo(nombre, apellido, email, contrasena, dni, rol_id)
+
     return jsonify({
         "status": "success",
         "message": f"Usuario {nuevo.nombre} creado con éxito desde la API.",
