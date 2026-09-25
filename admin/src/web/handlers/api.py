@@ -3,7 +3,7 @@ from requests import post
 from src.core.database import db
 from src.core.models.usuarios import Usuarios
 
-from core.services.usuario_service import (
+from src.core.services.usuario_service import (
     obtener_todos_los_usuarios,
     cambiar_rol_de_usuario,
     crear_usuario_nuevo)

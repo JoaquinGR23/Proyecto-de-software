@@ -1,9 +1,9 @@
 from flask import Blueprint, render_template, redirect, url_for
 from src.core.database import db
-from src.core.models.usuarios import Usuarios  # Importación correcta de tu grupo
+from src.core.models.usuarios import Usuarios 
 
 #se importa la función obtener_todos_los_usuarios 
-from core.services.usuario_service import (
+from src.core.services.usuario_service import (
     obtener_todos_los_usuarios,
     cambiar_rol_de_usuario,
     crear_usuario_nuevo)

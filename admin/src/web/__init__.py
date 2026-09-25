@@ -19,7 +19,7 @@ from src.core.models.permiso import Permiso
 from src.core.models.rol_permiso import RolPermiso
 from src.core.models.personal import Personal
 
-#from src.web.controllers.auth import bp as auth_bp
+from src.web.controllers.auth import bp as auth_bp
 
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
@@ -31,7 +31,7 @@ def create_app(env="development", static_folder="../../static"):
     #Registro de Blueprints
     app.register_blueprint(api_bp)
     app.register_blueprint(admin_bp)
-    #app.register_blueprint(auth_bp)
+    app.register_blueprint(auth_bp)
 
     # --- CONFIGURACIÓN GLOBAL DE SWAGGER ---
     SWAGGER_URL = '/docs'  # URL donde vas a entrar a ver los botones
@@ -47,7 +47,7 @@ def create_app(env="development", static_folder="../../static"):
 
     @app.route("/")
     def home():
-        return render_template ('home.html')
+        return render_template ('auth/login.html')
 
 
     #Register commands

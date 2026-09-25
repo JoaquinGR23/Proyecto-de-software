@@ -1,7 +1,7 @@
 from flask import Blueprint
-from flask import render_template, request
+from flask import render_template, request, redirect, url_for
 
-from src.core import auth
+#from src.core import auth
 
 bp = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -13,9 +13,10 @@ def login():
 def authenticate():
     params = request.form
     print(params)
-    return render_template('home.html')
+    return redirect(url_for('admin.dashboard'))
+
 
 
 @bp.get('/logout')
 def logout():
-    pass
+    return redirect(url_for('auth.login'))

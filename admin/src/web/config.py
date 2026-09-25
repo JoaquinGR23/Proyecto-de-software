@@ -7,7 +7,7 @@ class Config:
     SESSION_TYPE = "filesystem"
 
 class ProductionConfig(Config):
-    SQLALCHEMY_ENGINES = {" default": environ.get("DATABASE_URL") }
+    SQLALCHEMY_ENGINES = {"default": environ.get("DATABASE_URL") }
 
 class DevelopmentConfig(Config):
 
