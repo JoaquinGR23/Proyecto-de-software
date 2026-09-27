@@ -1,0 +1,10 @@
+from src.core.database import db
+from src.core.models.usuarios import Usuarios
+from src.core.bcrypt import bcrypt
+from core.Repository.usuarios_repository import existe_usuario
+
+def autenticar_usuario(email: str, contrasena: str) -> Usuarios | None:
+    usuario = existe_usuario(email)
+    if usuario and bcrypt.check_password_hash(usuario.contrasena_hash, contrasena):
+        return usuario
+    return None
