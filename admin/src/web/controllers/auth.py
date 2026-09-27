@@ -27,11 +27,18 @@ def authenticate():
     session['nombre_completo'] = f"{datos['nombre']} {datos['apellido']}"
     session['rol_nombre'] = datos['rol']
     session['iniciales'] = f"{datos['nombre'][0]}{datos['apellido'][0]}"
-    print(session)
     return redirect(url_for('admin.dashboard'))
 
 @bp.get('/logout')
 def logout():
-    session.clear()
+    if 'user_id' in session:
+        session.pop('user_id', None)
+        session.pop('nombre_completo', None)
+        session.pop('rol_nombre', None)
+        session.pop('iniciales', None)
+        session.clear()
+        flash('Cierre de sesión exitoso', 'success')
+    else:
+        flash('No has iniciado sesión', 'info')
     return redirect(url_for('auth.login'))
 
