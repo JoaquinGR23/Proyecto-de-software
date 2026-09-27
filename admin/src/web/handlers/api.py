@@ -5,10 +5,9 @@ from src.core.models.usuarios import Usuarios
 from src.core.Repository.usuarios_repository import (
     crear_usuario,  
     listar_usuarios,
-    actualizar_usuario, 
-    autenticar_usuario
+    actualizar_usuario
 )
-
+from src.core.services.login_service import autenticar_usuario
 #from src.core.services.usuario_service import (
 #    obtener_todos_los_usuarios,
 #    cambiar_rol_de_usuario,

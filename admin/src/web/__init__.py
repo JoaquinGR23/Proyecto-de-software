@@ -19,12 +19,11 @@ from src.core.models.tipo_personal import TipoPersonal
 from src.core.models.permiso import Permiso
 from src.core.models.rol_permiso import RolPermiso
 from src.core.models.personal import Personal
-
 from src.web.controllers.auth import bp as auth_bp
+from src.core.bcrypt import bcrypt
 
 
 session = Session()
-
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
     app.config.from_object(config[env])
@@ -34,6 +33,9 @@ def create_app(env="development", static_folder="../../static"):
     
     #Inicializo sesión
     session.init_app(app)
+
+    #Inicializo Bcrypt
+    bcrypt.init_app(app)
 
     #Registro de Blueprints
     app.register_blueprint(api_bp)

@@ -1,6 +1,5 @@
 from flask import Blueprint
-from flask import render_template, request, redirect, url_for, flash, session
-from src.core.Repository.usuarios_repository import autenticar_usuario
+from flask import render_template, request, redirect, url_for, flash
 import requests
 #from src.core import auth
 
@@ -23,7 +22,7 @@ def authenticate():
         return redirect(url_for('auth.login'))
 
     datos = respuesta.json()
-    session['user_name'] = datos['nombre']
+    print (datos)
     return redirect(url_for('admin.dashboard'))
 
 @bp.get('/logout')
