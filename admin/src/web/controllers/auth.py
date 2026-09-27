@@ -23,7 +23,7 @@ def authenticate():
         return redirect(url_for('auth.login'))
 
     datos = respuesta.json()
-    session['user_id'] = datos['user_id']
+    session['user_name'] = datos['nombre']
     return redirect(url_for('admin.dashboard'))
 
 @bp.get('/logout')

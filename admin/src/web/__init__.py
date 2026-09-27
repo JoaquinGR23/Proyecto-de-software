@@ -1,5 +1,6 @@
 from flask import Flask
-from flask  import render_template
+from flask  import render_template, redirect, url_for
+from flask_session import Session
 from src.core import database
 from src.web.config import config
 from src.web.handlers import error
@@ -21,12 +22,18 @@ from src.core.models.personal import Personal
 
 from src.web.controllers.auth import bp as auth_bp
 
+
+session = Session()
+
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
     app.config.from_object(config[env])
 
     #Inicializo base de datos
     database.init_app(app)
+    
+    #Inicializo sesión
+    session.init_app(app)
 
     #Registro de Blueprints
     app.register_blueprint(api_bp)
@@ -47,8 +54,7 @@ def create_app(env="development", static_folder="../../static"):
 
     @app.route("/")
     def home():
-        return render_template ('auth/login.html')
-
+        return redirect(url_for('auth.login'))
 
     #Register commands
     @app.cli.command("reset-db")
