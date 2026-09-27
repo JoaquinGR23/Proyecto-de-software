@@ -27,3 +27,13 @@ def actualizar_usuario(id: int, **campos) -> Usuarios | None:
 def autenticar_usuario(email: str, contrasena: str) -> Usuarios | None:
     usuario = db.session.query(Usuarios).filter_by(email=email, contrasena_hash=contrasena).first()
     return usuario
+
+def cambiar_rol_de_usuario(user_id: int, nuevo_rol_id: int) -> Usuarios | None:
+    usuario = db.session.query(Usuarios).get(user_id)
+    if usuario is None:
+        return None
+
+    usuario.rol_id = nuevo_rol_id
+    db.session.commit()
+    return usuario
+

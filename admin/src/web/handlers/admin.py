@@ -3,17 +3,18 @@ from src.core.database import db
 from src.core.models.usuarios import Usuarios 
 
 #se importa la función obtener_todos_los_usuarios 
-from src.core.services.usuario_service import (
-    obtener_todos_los_usuarios,
-    cambiar_rol_de_usuario,
-    crear_usuario_nuevo)
+from src.core.Repository.usuarios_repository import (  
+    listar_usuarios, 
+    cambiar_rol_de_usuario, 
+    crear_usuario
+)
 
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
 @admin_bp.route('/dashboard')
 def dashboard():
-    lista_usuarios = obtener_todos_los_usuarios()
+    lista_usuarios = listar_usuarios()
     return render_template('admin/dashboard.html', usuarios=lista_usuarios)
 
 @admin_bp.route('/usuarios/crear', methods=['POST'])
@@ -24,7 +25,7 @@ def admin_crear_usuario():
     apellido = "Pérez"
     email = "juan.perez@hospital.com"
     
-    crear_usuario_nuevo(nombre, apellido, email)
+    crear_usuario(Usuarios(nombre=nombre, apellido=apellido, email=email))
     return redirect(url_for('admin.dashboard'))
 
 @admin_bp.route('/usuarios/toggle/<int:user_id>', methods=['POST'])
