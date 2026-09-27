@@ -23,3 +23,7 @@ def actualizar_usuario(id: int, **campos) -> Usuarios | None:
 
     db.session.commit()
     return usuario
+
+def autenticar_usuario(email: str, contrasena: str) -> Usuarios | None:
+    usuario = db.session.query(Usuarios).filter_by(email=email, contrasena_hash=contrasena).first()
+    return usuario
