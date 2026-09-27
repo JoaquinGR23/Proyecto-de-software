@@ -1,8 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for
 from src.core.database import db
 from src.core.models.usuarios import Usuarios 
-from src.web.handlers.session_status import is_authenticated
-from flask import session,flash
+from src.web.handlers.session_status import login_required
 #se importa la función obtener_todos_los_usuarios 
 from src.core.Repository.usuarios_repository import (  
     listar_usuarios, 
@@ -14,10 +13,8 @@ from src.core.Repository.usuarios_repository import (
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
 @admin_bp.route('/dashboard')
+@login_required
 def dashboard():
-    if not is_authenticated(session):
-        flash('Debes iniciar sesión para acceder al panel de administración', 'error')
-        return redirect(url_for('auth.login'))
     lista_usuarios = listar_usuarios()
     return render_template('admin/dashboard.html', usuarios=lista_usuarios)
 
