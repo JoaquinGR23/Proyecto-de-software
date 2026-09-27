@@ -1,5 +1,6 @@
 from flask import Blueprint
 from flask import render_template, request, redirect, url_for, flash
+from flask import session
 import requests
 #from src.core import auth
 
@@ -22,10 +23,15 @@ def authenticate():
         return redirect(url_for('auth.login'))
 
     datos = respuesta.json()
-    print (datos)
+    session['user_id'] = datos['user_id']
+    session['nombre_completo'] = f"{datos['nombre']} {datos['apellido']}"
+    session['rol_nombre'] = datos['rol']
+    session['iniciales'] = f"{datos['nombre'][0]}{datos['apellido'][0]}"
+    print(session)
     return redirect(url_for('admin.dashboard'))
 
 @bp.get('/logout')
 def logout():
     session.clear()
     return redirect(url_for('auth.login'))
+
