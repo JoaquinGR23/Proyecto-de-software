@@ -8,7 +8,7 @@ def login_required(f):
     @wraps(f)
     def decorada(*args, **kwargs):
         if not is_authenticated(session):
-            flash('Debes iniciar sesión para acceder al panel de administración', 'error')
+            flash('Acceso denegado. Por favor, inicia sesión.', 'error')
             return redirect(url_for('auth.login'))
         return f(*args, **kwargs)
     return decorada
