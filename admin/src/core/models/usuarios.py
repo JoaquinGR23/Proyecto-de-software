@@ -16,7 +16,7 @@ class Usuarios(Base):
     activo: Mapped[bool] = mapped_column(nullable=False)
     rol_id: Mapped[int] = mapped_column(ForeignKey("roles.id"), nullable=False)
     rol: Mapped["Roles"] = relationship(back_populates="usuarios")
-    sector_id: Mapped[int] = mapped_column (ForeignKey("sectores.id"), nullable=False)
+    sector_id: Mapped[int | None] = mapped_column(ForeignKey("sectores.id"), nullable=True)
     sector: Mapped["Sectores"] = relationship(back_populates="usuarios")
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=lambda:datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(
