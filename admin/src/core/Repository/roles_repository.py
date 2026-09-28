@@ -22,3 +22,7 @@ def actualizar_rol(id: int, **campos) -> Roles | None:
 
     db.session.commit()
     return rol
+
+
+def obtener_rol_por_id(id: int) -> Roles | None:
+    return db.session.query(Roles).get(id)
