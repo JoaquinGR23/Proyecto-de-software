@@ -55,6 +55,7 @@
                     {{ 'Desactivar' if usuario.activo else 'Activar' }}
                   </button>
                 </form>
+                <a href="{{ url_for('admin.admin_editar_usuario', user_id=usuario.id) }}" class="btn btn-secondary" style="margin-left: 4px;">Editar</a>
               </td>
             </tr>
           {% else %}
