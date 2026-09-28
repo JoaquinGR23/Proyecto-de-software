@@ -1,0 +1,130 @@
+{% extends "layout.html" %}
+
+{% block title %}Gestión de Personal - Sistema de Alimentación{% endblock %}
+{% block page_title %}Gestión de Personal{% endblock %}
+{% block page_subtitle %}Módulo de administración del personal hospitalario{% endblock %}
+
+{% block content %}
+<div class="staff-container">
+  
+  <!-- Acciones superiores -->
+  <div class="actions-bar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <button type="button" class="btn btn--secondary" onclick="document.getElementById('modal-import').showModal()">
+      Importar CSV
+    </button>
+    <a href="#" class="btn btn--primary">
+      + Nuevo Personal
+    </a>
+  </div>
+
+  <!-- Formulario de Búsqueda y Filtros -->
+  <form method="GET" action="{{ url_for('personal.index') }}">
+  <!-- DNI -->
+  <input type="text" name="dni" placeholder="DNI" value="{{ request.args.get('dni', '') }}">
+  
+  <!-- Nombre / Apellido -->
+  <input type="text" name="nombre" placeholder="Nombre o Apellido" value="{{ request.args.get('nombre', '') }}">
+
+  <!-- Sector -->
+  <select name="sector">
+    <option value="">Todos los sectores</option>
+    {% for sec in sectores %}
+      <option value="{{ sec.id }}" {% if request.args.get('sector') == sec.id|string %}selected{% endif %}>
+        {{ sec.nombre }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <!-- Tipo de Personal -->
+  <select name="tipo_personal">
+    <option value="">Todos los tipos de personal</option>
+    {% for tp in tipos_personal %}
+      <option value="{{ tp.id }}" {% if request.args.get('tipo_personal') == tp.id|string %}selected{% endif %}>
+        {{ tp.nombre }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <!-- Tipo de Menú -->
+  <select name="tipo_menu">
+    <option value="">Todos los tipos de menú</option>
+    {% for tm in tipos_menu %}
+      <option value="{{ tm.id }}" {% if request.args.get('tipo_menu') == tm.id|string %}selected{% endif %}>
+        {{ tm.nombre }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <!-- Estado -->
+  <select name="estado">
+    <option value="">Todos los estados</option>
+    <option value="true" {% if request.args.get('estado') == 'true' %}selected{% endif %}>Activo</option>
+    <option value="false" {% if request.args.get('estado') == 'false' %}selected{% endif %}>Inactivo</option>
+  </select>
+
+  <button type="submit">Buscar</button>
+  <a href="{{ url_for('personal.index') }}">Limpiar</a>
+</form>
+
+  <!-- Tabla de Resultados -->
+  <div class="table-responsive" style="margin-top: 1.5rem;">
+    <table class="table" style="width: 100%; border-collapse: collapse;">
+      <thead>
+        <tr>
+          <th>DNI</th>
+          <th>Apellido y Nombre</th>
+          <th>Tipo</th>
+          <th>Sector</th>
+          <th>Menú Predeterminado</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in personas %}
+          <tr>
+            <td><code>{{ p.dni }}</code></td>
+            <td><strong>{{ p.apellido }}, {{ p.nombre }}</strong></td>
+            <td>{{ p.tipo_personal if p.tipo_personal else 'N/A' }}</td>
+            <td>{{ p.sector if p.sector else 'Sin sector' }}</td>
+            <td>{{ p.tipo_menu if p.tipo_menu else 'Sin asignar' }}</td>
+            <td>
+              {% if p.activo %}
+                <span class="badge badge--success">Activo</span>
+              {% else %}
+                <span class="badge badge--danger">Inactivo</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="#" class="btn btn--sm">Editar</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 2rem;">No se encontraron registros de personal.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- Modal Importación Masiva CSV -->
+<dialog id="modal-import" style="border: 1px solid #ccc; border-radius: 8px; padding: 1.5rem; max-width: 500px; width: 100%;">
+  <h3>Importación masiva de personal</h3>
+  <p style="font-size: 0.9rem; color: #555;">Seleccione un archivo CSV con las columnas: <code>dni, nombre, apellido, tipo_personal_id, sector_id, menu_id</code>.</p>
+  
+  <form action="#" method="POST" enctype="multipart/form-data">
+    <div style="margin: 1rem 0;">
+      <label for="file_csv">Archivo CSV:</label>
+      <input type="file" id="file_csv" name="file_csv" accept=".csv" required class="form-control">
+    </div>
+    
+    <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+      <button type="button" class="btn btn--secondary" onclick="document.getElementById('modal-import').close()">Cancelar</button>
+      <button type="submit" class="btn btn--primary">Importar</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 from requests import post  
 from src.core.database import db
 from src.core.models.usuarios import Usuarios
@@ -8,6 +8,7 @@ from src.core.Repository.usuarios_repository import (
     actualizar_usuario
 )
 from src.core.services.login_service import autenticar_usuario
+
 #from src.core.services.usuario_service import (
 #    obtener_todos_los_usuarios,
 #    cambiar_rol_de_usuario,
@@ -79,6 +80,7 @@ def api_crear_usuario():
         "message": f"Usuario {nuevo.nombre} creado con éxito desde la API.",
         "id": nuevo.id
     }), 201
+
 
 
 @api_bp.route('/swagger.json')
@@ -181,6 +183,94 @@ def swagger_spec():
                     "summary": "Cerrar sesión de un usuario",
                     "responses": {"200": {"description": "Cierre de sesión exitoso"}}
                 }
-            }
+            },
+            "/api/v1/personnel": {
+                "get": {
+                    "summary": "Buscar y listar personal",
+                    "description": "Obtiene la lista de personal aplicando filtros opcionales de búsqueda.",
+                    "parameters": [
+                        {
+                            "name": "dni",
+                            "in": "query",
+                            "description": "Filtrar por DNI",
+                            "required": False,
+                            "schema": {"type": "string"}
+                        },
+                        {
+                            "name": "nombre",
+                            "in": "query",
+                            "description": "Filtrar por nombre o apellido",
+                            "required": False,
+                            "schema": {"type": "string"}
+                        },
+                        {
+                            "name": "sector",
+                            "in": "query",
+                            "description": "Sector",
+                            "required": False,
+                            "schema": {"type": "integer"}
+                        },
+                        {
+                            "name": "tipo_personal",
+                            "in": "query",
+                            "description": "ID del tipo de personal",
+                            "required": False,
+                            "schema": {"type": "integer"}
+                        },
+                        {  
+                            "name": "tipo_menu",
+                            "in": "query",
+                            "description": "ID del tipo de menu",
+                            "required": False,
+                            "schema": {"type": "integer"}
+                        },                        
+                     
+                        {
+                            "name": "estado",
+                            "in": "query",
+                            "description": "Filtrar por estado (true/false)",
+                            "required": False,
+                            "schema": {"type": "string"}
+                        }
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "Listado de personal obtenido con éxito"
+                        },
+                        "400": {
+                            "description": "Parámetros de búsqueda o paginación inválidos"
+                        },
+                        "403": {
+                            "description": "No posee permisos para consultar el módulo"
+                        }
+                    }
+                }
+            },
+            "/api/v1/personnel/{person_id}": {
+                "get": {
+                    "summary": "Obtener una persona por ID",
+                    "description": "Devuelve los datos completos de una persona según su ID. Aplica restricciones si el usuario es Jefe de Servicio.",
+                    "parameters": [
+                        {
+                            "name": "person_id",
+                            "in": "path",
+                            "description": "ID del personal a consultar",
+                            "required": True,
+                            "schema": {"type": "integer"}
+                        }
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "Datos de la persona obtenidos con éxito"
+                        },
+                        "403": {
+                            "description": "Acceso denegado (El Jefe de Servicio consultó a una persona fuera de su sector que no es residente)"
+                        },
+                        "404": {
+                            "description": "Persona no encontrada"
+                        }
+                    }
+                }
+            },
         }
     })
