@@ -1,0 +1,90 @@
+{% extends "layout.html" %}
+
+{% block title %}Editar usuario · Sistema de Alimentación{% endblock %}
+{% block page_title %}Usuarios{% endblock %}
+{% block page_subtitle %}Editar usuario{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form method="post" class="form-grid" novalidate>
+
+    <div class="form-group">
+      <label for="nombre">Nombre <span class="required">*</span></label>
+      <input type="text" id="nombre" name="nombre" value="{{ request.form.nombre if request.form.nombre else usuario.nombre }}" required autocomplete="given-name">
+    </div>
+
+    <div class="form-group">
+      <label for="apellido">Apellido <span class="required">*</span></label>
+      <input type="text" id="apellido" name="apellido" value="{{ request.form.apellido if request.form.apellido else usuario.apellido }}" required autocomplete="family-name">
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email <span class="required">*</span></label>
+      <input type="email" id="email" name="email" value="{{ request.form.email if request.form.email else usuario.email }}" required autocomplete="email">
+    </div>
+
+    <div class="form-group">
+      <label for="dni">DNI <span class="required">*</span></label>
+      <input type="text" id="dni" name="dni" value="{{ request.form.dni if request.form.dni else usuario.dni }}" required autocomplete="off" pattern="\d{7,8}" title="7 u 8 dígitos">
+    </div>
+
+    <div class="form-group">
+      <label for="rol_id">Rol <span class="required">*</span></label>
+      <select id="rol_id" name="rol_id" required>
+        <option value="">-- Seleccionar --</option>
+        {% for rol in roles %}
+        <option value="{{ rol.id }}" {% if (request.form.rol_id|int if request.form.rol_id else usuario.rol_id) == rol.id %}selected{% endif %}>
+          {{ rol.nombre }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group" id="sector-group" style="display: none;">
+      <label for="sector_id">Sector <span class="required">*</span></label>
+      <select id="sector_id" name="sector_id">
+        <option value="">-- Seleccionar --</option>
+        {% for sector in sectores %}
+        <option value="{{ sector.id }}" {% if (request.form.sector_id|int if request.form.sector_id else (usuario.sector_id if usuario.sector_id else '')) == sector.id %}selected{% endif %}>
+          {{ sector.nombre }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="contrasena">Contraseña nueva (opcional)</label>
+      <input type="password" id="contrasena" name="contrasena" autocomplete="new-password" minlength="8" placeholder="Dejar en blanco para no cambiar">
+    </div>
+
+    <div class="form-group">
+      <label for="confirmar_contrasena">Confirmar contraseña nueva</label>
+      <input type="password" id="confirmar_contrasena" name="confirmar_contrasena" autocomplete="new-password" placeholder="Repetir contraseña nueva">
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Guardar cambios</button>
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const rolSelect = document.getElementById('rol_id');
+    const sectorGroup = document.getElementById('sector-group');
+    const ROL_JEFE = "Jefe de Servicio";
+
+    function toggleSector() {
+      const selected = rolSelect.options[rolSelect.selectedIndex].text;
+      sectorGroup.style.display = (selected === ROL_JEFE) ? 'block' : 'none';
+      if (selected !== ROL_JEFE) {
+        sectorGroup.querySelector('select').value = '';
+      }
+    }
+
+    rolSelect.addEventListener('change', toggleSector);
+    toggleSector();
+  });
+</script>
+{% endblock %}

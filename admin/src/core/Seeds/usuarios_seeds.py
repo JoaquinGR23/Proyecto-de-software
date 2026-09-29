@@ -6,8 +6,9 @@ from src.core.Repository.usuarios_repository import crear_usuario, listar_usuari
 def run():
     usuario1 = crear_usuario(Usuarios(
         email="user@example.com",
-        nombre="Primer",
-        apellido="Usuario",
+        nombre="Jorge",
+        apellido="Suarez",
+        dni="12345678",
         contrasena_hash="placeholder_hash",
         activo=True,
         rol_id=1,
@@ -16,8 +17,9 @@ def run():
 
     usuario2 = crear_usuario(Usuarios(
         email="user2@example.com",
-        nombre="Segundo",
-        apellido="Usuario",
+        nombre="Roxana",
+        apellido="García",
+        dni="87654321",
         contrasena_hash="placeholder_hash",
         activo=True,
         rol_id=1,
@@ -26,8 +28,9 @@ def run():
 
     usuario3 = crear_usuario(Usuarios(
         email="user3@example.com",
-        nombre="Tercer",
-        apellido="Usuario",
+        nombre="Sergio",
+        apellido="López",
+        dni="11223344",
         contrasena_hash="placeholder_hash",
         activo=True,
         rol_id=1,

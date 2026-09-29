@@ -1,15 +1,48 @@
-{% extends "layout.html" %}
-
-{% block title %}❌ Error · {{ error.code }} | Mi Aplicación {% endblock %}
-
-{% block content %}
-    <div class="error-container">
-        <h1>❌ Error {{ error.code }}</h1>
-        <h2>{{ error.message }}</h2>
-        <p>{{ error.description }}</p>
-        <a href="{{ url_for('home') }}" class="error-btn">Volver a inicio</a>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Error {{ error.code }} | Sistema de Alimentación</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    .error-shell {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .error-card {
+      max-width: 440px;
+      width: 100%;
+      padding: 36px 32px;
+      text-align: center;
+    }
+    .error-card__code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .error-card h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      color: var(--text-primary);
+    }
+    .error-card p {
+      margin: 0 0 24px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="error-shell">
+    <div class="card error-card">
+      <span class="badge badge--danger error-card__code">Error {{ error.code }}</span>
+      <h1>{{ error.message }}</h1>
+      <p>{{ error.description }}</p>
+      <a href="{{ url_for('home') }}" class="btn btn-primary">Volver a inicio</a>
     </div>
-{% endblock %}
-{% block head %}
-    {{ super() }}
-{% endblock %}
+  </div>
+</body>
+</html>

@@ -1,5 +1,5 @@
 from src.core.models.tipo_personal import TipoPersonal
-from src.core.Repository.tipos_personal_repository import crear_tipo_personal, obtener_tipo_personal_por_nombre
+from src.core.repository.tipos_personal_repository import crear_tipo_personal, obtener_tipo_personal_por_nombre
 
 def run():
     nombres = ["Residente", "Personal Fijo"]
