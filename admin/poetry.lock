@@ -427,6 +427,21 @@ flask = {version = ">=3.0.0", extras = ["async"]}
 sqlalchemy = {version = ">=2.0.31", extras = ["asyncio"]}
 
 [[package]]
+name = "flask-swagger-ui"
+version = "5.33.0"
+description = "Swagger UI blueprint for Flask"
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+files = [
+    {file = "flask_swagger_ui-5.33.0-py3-none-any.whl", hash = "sha256:183a0234fa0e0e001fbb1a5f8a4aa762729f7eaf34ff288bd7a00514a6ab7381"},
+    {file = "flask_swagger_ui-5.33.0.tar.gz", hash = "sha256:96ec9bbb2ddc004123b722242111a08f074f04d2c93dfbd3682f7720cd5f80e2"},
+]
+
+[package.dependencies]
+flask = "*"
+
+[[package]]
 name = "greenlet"
 version = "3.5.6"
 description = "Lightweight in-process concurrent programming"
@@ -1051,4 +1066,4 @@ watchdog = ["watchdog (>=2.3)"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12"
-content-hash = "d6f06fce6ca91f3d12dbeff5350d2f5af1ce5c04819a3b7fd2124bbd106bdc48"
+content-hash = "f608ff44c2222cac95b8d3e60681b44b7749605569c29c8bc3d371ba48ce26af"
