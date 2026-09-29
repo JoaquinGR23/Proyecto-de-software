@@ -184,7 +184,7 @@ def swagger_spec():
                     "responses": {"200": {"description": "Cierre de sesión exitoso"}}
                 }
             },
-            "/api/v1/personnel": {
+            "/personnel": {
                 "get": {
                     "summary": "Buscar y listar personal",
                     "description": "Obtiene la lista de personal aplicando filtros opcionales de búsqueda.",
@@ -246,7 +246,7 @@ def swagger_spec():
                     }
                 }
             },
-            "/api/v1/personnel/{person_id}": {
+            "/personnel/{person_id}": {
                 "get": {
                     "summary": "Obtener una persona por ID",
                     "description": "Devuelve los datos completos de una persona según su ID. Aplica restricciones si el usuario es Jefe de Servicio.",
