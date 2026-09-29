@@ -1,6 +1,8 @@
 from flask import Blueprint
 from flask import render_template, request, redirect, url_for, flash
 from flask import session
+from src.core.services.login_service import autenticar_usuario, desloguear_usuario
+from src.core.services.session_service import inicializar_sesion_con_usuario
 import requests
 #from src.core import auth
 
@@ -13,30 +15,21 @@ def login():
 @bp.post('/authenticate')
 def authenticate():
     params = request.form
-    respuesta = requests.post( url_for('api.api_login', _external=True), json={
-        'email': params['email'],
-        'password': params['password']
-    })
+    user = autenticar_usuario(params['email'], params['password'])
 
-    if respuesta.status_code != 200:
+    if not user:
         flash('Usuario o contraseña incorrectos', 'error')
         return redirect(url_for('auth.login'))
-
-    datos = respuesta.json()
-    session['user_id'] = datos['user_id']
-    session['nombre_completo'] = f"{datos['nombre']} {datos['apellido']}"
-    session['rol_nombre'] = datos['rol']
-    session['iniciales'] = f"{datos['nombre'][0]}{datos['apellido'][0]}"
+    
+    # Inicializamos la sesión con los datos del usuario
+    inicializar_sesion_con_usuario(user, session)
     return redirect(url_for('admin.dashboard'))
 
+    
 @bp.get('/logout')
 def logout():
     if 'user_id' in session:
-        session.pop('user_id', None)
-        session.pop('nombre_completo', None)
-        session.pop('rol_nombre', None)
-        session.pop('iniciales', None)
-        session.clear()
+        desloguear_usuario(session)
         flash('Cierre de sesión exitoso', 'success')
     else:
         flash('No has iniciado sesión', 'info')

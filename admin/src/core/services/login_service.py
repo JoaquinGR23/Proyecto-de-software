@@ -8,3 +8,13 @@ def autenticar_usuario(email: str, contrasena: str) -> Usuarios | None:
     if usuario and bcrypt.check_password_hash(usuario.contrasena_hash, contrasena):
         return usuario
     return None
+
+def desloguear_usuario(session):
+    session.pop('user_id', None)
+    session.pop('nombre_completo', None)
+    session.pop('rol_nombre', None)
+    session.pop('iniciales', None)
+    session.clear()
+
+
+    

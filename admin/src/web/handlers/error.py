@@ -30,3 +30,11 @@ def internal_server_error(e):
         description="Lo sentimos, algo salió mal en nuestro lado. Por favor, intenta nuevamente más tarde o contacta al soporte si el problema persiste." 
     )
     return render_template('error.html', error=error), 500
+
+def forbidden(e):
+    error = HTTPError(
+        code=403, 
+        message="Acceso prohibido", 
+        description="No tienes permiso para acceder a esta página. Por favor, verifica tus credenciales o contacta al administrador si crees que esto es un error." 
+    )
+    return render_template('error.html', error=error), 403
