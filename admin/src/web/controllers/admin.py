@@ -1,9 +1,9 @@
 from flask import Blueprint, render_template, redirect, url_for
 from src.core.database import db
 from src.core.models.usuarios import Usuarios 
-from src.web.handlers.session_status import login_required
+from src.core.services.session_service import login_required
 #se importa la función obtener_todos_los_usuarios 
-from src.core.Repository.usuarios_repository import (  
+from src.core.repository.usuarios_repository import (  
     listar_usuarios, 
     cambiar_rol_de_usuario, 
     crear_usuario

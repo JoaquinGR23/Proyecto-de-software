@@ -2,16 +2,13 @@ from flask import Blueprint, jsonify, request
 from requests import post  
 from src.core.database import db
 from src.core.models.usuarios import Usuarios
-from src.core.Repository.usuarios_repository import (
+from src.core.repository.usuarios_repository import (
     crear_usuario,  
     listar_usuarios,
     actualizar_usuario
 )
 from src.core.services.login_service import autenticar_usuario
-#from src.core.services.usuario_service import (
-#    obtener_todos_los_usuarios,
-#    cambiar_rol_de_usuario,
-#    crear_usuario_nuevo)
+
 
 api_bp = Blueprint('api', __name__, url_prefix='/api/v1')
 

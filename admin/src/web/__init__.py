@@ -8,8 +8,7 @@ from src.web.config import config
 from src.web.handlers import error
 
 from src.web.handlers.api import api_bp
-from src.web.handlers.admin import admin_bp
-from src.web.handlers.session_status import is_authenticated
+from src.core.services.session_service import is_authenticated
 from flask_swagger_ui import get_swaggerui_blueprint
 
 # Forzamos la importación de los modelos para que SQLAlchemy arme las relaciones
@@ -29,6 +28,7 @@ from src.core.models.tipo_personal import TipoPersonal
 from src.core.models.usuarios import Usuarios
 
 from src.web.controllers.auth import bp as auth_bp
+from src.web.controllers.admin import admin_bp
 
 
 session = Session()
@@ -74,9 +74,9 @@ def create_app(env="development", static_folder="../../static"):
    
     @app.cli.command("seed-db")
     def seed_db():
-        from src.core import Seeds
+        from src.core import seeds
         print("Seeding database...")
-        Seeds.run()
+        seeds.run()
         print(" Database seeded!")
         
 
