@@ -1,5 +1,5 @@
 from src.core.models.personal import Personal
-from src.core.Repository.personal_repository import crear_personal, obtener_personal_por_dni
+from src.core.repository.personal_repository import crear_personal, obtener_personal_por_dni
 
 def run():
     personas = [

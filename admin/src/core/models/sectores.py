@@ -1,5 +1,5 @@
 from src.core.database import Base
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column,relationship
 from datetime import datetime, timezone
 from sqlalchemy import DateTime
 
@@ -16,6 +16,6 @@ class Sectores(Base):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
     )
-
+    usuarios: Mapped[list["Usuarios"]] = relationship(back_populates="sector")
     def __repr__(self):
         return f"<Sectores(id={self.id}, nombre={self.nombre}, activo={self.activo})>"

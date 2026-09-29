@@ -1,5 +1,5 @@
 from src.core.models.rol import Roles
-from src.core.Repository.roles_repository import crear_rol
+from src.core.repository.roles_repository import crear_rol
 
 def run():
     nombres = [
