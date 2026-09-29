@@ -22,3 +22,7 @@ def actualizar_rol(id: int, **campos) -> Roles | None:
 
     db.session.commit()
     return rol
+
+def rol_tiene_permiso(rol_id: int, modulo: str, accion: str) -> bool:
+    rol = db.session.query(Roles).get(rol_id)
+    return any(p.modulo == modulo and p.accion == accion for p in rol.permisos)

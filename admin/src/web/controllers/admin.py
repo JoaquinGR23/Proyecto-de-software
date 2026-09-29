@@ -1,7 +1,10 @@
 from flask import Blueprint, render_template, redirect, url_for
 from src.core.database import db
 from src.core.models.usuarios import Usuarios 
+#decoradores
 from src.core.services.session_service import login_required
+from src.core.services.permisos_service import permission_required
+
 #se importa la función obtener_todos_los_usuarios 
 from src.core.repository.usuarios_repository import (  
     listar_usuarios, 
@@ -14,6 +17,7 @@ admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
 @admin_bp.route('/dashboard')
 @login_required
+@permission_required('usuarios','ver') 
 def dashboard():
     lista_usuarios = listar_usuarios()
     return render_template('admin/dashboard.html', usuarios=lista_usuarios)

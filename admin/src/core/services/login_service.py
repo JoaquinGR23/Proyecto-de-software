@@ -15,4 +15,6 @@ def desloguear_usuario(session):
     session.pop('rol_nombre', None)
     session.pop('iniciales', None)
     session.clear()
+
+
     

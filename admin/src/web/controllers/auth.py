@@ -2,6 +2,7 @@ from flask import Blueprint
 from flask import render_template, request, redirect, url_for, flash
 from flask import session
 from src.core.services.login_service import autenticar_usuario, desloguear_usuario
+from src.core.services.session_service import inicializar_sesion_con_usuario
 import requests
 #from src.core import auth
 
@@ -19,11 +20,9 @@ def authenticate():
     if not user:
         flash('Usuario o contraseña incorrectos', 'error')
         return redirect(url_for('auth.login'))
-
-    session['user_id'] = user.id
-    session['nombre_completo'] = f"{user.nombre} {user.apellido}"
-    session['rol_nombre'] = user.rol.nombre
-    session['iniciales'] = f"{user.nombre[0]}{user.apellido[0]}"
+    
+    # Inicializamos la sesión con los datos del usuario
+    inicializar_sesion_con_usuario(user, session)
     return redirect(url_for('admin.dashboard'))
 
     
