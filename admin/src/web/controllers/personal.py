@@ -1,6 +1,6 @@
-from flask import Blueprint, render_template, request
+from flask import Blueprint, render_template, request, flash, redirect, url_for
 from datetime import date
-from src.core.Repository.personal.personal_repository import listar_personal, obtener_personal_por_id
+from src.core.Repository.personal.personal_repository import listar_personal, obtener_personal_por_id, crear_personal
 from src.core.Repository.sectores_repository import listar_sectores
 from src.core.Repository.tipos_personal_repository import listar_tipos_personal
 from src.core.Repository.menu_repository import listar_tipos_menu
@@ -10,23 +10,44 @@ bp = Blueprint('personal', __name__, url_prefix='/personnel')
 
 @bp.get('/')
 def index():
-    # 1. Extraer filtros de los query params (request.args)
-    filtros = {
-        'dni': request.args.get('dni', type=str),
-        'nombre': request.args.get('nombre', type=str),
-        'sector': request.args.get('sector', type=int),
-        'tipo_personal': request.args.get('tipo_personal', type=int),
-        'tipo_menu': request.args.get('tipo_menu', type=int),
-        'estado': request.args.get('estado', type=str)
-    }
+    # 1. Obtener la página actual
+    page = request.args.get('page', 1, type=int)
+
+    # 2. Extraer parámetros de búsqueda de la URL
+    dni = request.args.get('dni', type=str)
+    nombre = request.args.get('nombre', type=str)
+    sector_id = request.args.get('sector', type=int)
+    tipo_personal_id = request.args.get('tipo_personal', type=int)
+    tipo_menu_id = request.args.get('tipo_menu', type=int)
     
-    # 2. Descartar valores nulos o vacíos
-    filtros_activos = {k: v for k, v in filtros.items() if v is not None and v != ''}
+    # Parámetros opcionales de ordenamiento
+    order_by = request.args.get('order_by', 'apellido_nombre', type=str)
+    order_dir = request.args.get('order_dir', 'asc', type=str)
 
-    # 3. Consultar directamente al repository
-    lista = listar_personal(filtros_activos)
+    # Manejo del booleano para 'activo'
+    estado = request.args.get('estado', type=str)
+    activo = None
+    if estado:
+        estado_clean = estado.strip().lower()
+        if estado_clean in ['activo', '1', 'true']:
+            activo = True
+        elif estado_clean in ['inactivo', '0', 'false']:
+            activo = False
 
-    # 4. Formatear la lista de objetos persona para el template
+    # 3. Llamar al repository desplegando los parámetros nombrados
+    # `listar_personal` retorna: (items, total, page, per_page)
+    lista, total, page, per_page = listar_personal(
+        page=page,
+        dni=dni,
+        nombre_o_apellido=nombre,
+        sector_id=sector_id,
+        tipo_personal_id=tipo_personal_id,
+        activo=activo,
+        order_by=order_by,
+        order_dir=order_dir
+    )
+
+    # 4. Formatear la lista de objetos persona para la plantilla
     personas = [
         {
             "id": p.id, 
@@ -51,7 +72,55 @@ def index():
         personas=personas, 
         sectores=sectores,
         tipos_personal=tipos_personal,
-        tipos_menu=tipos_menu
+        tipos_menu=tipos_menu,
+        page=page,
+        total=total,
+        per_page=per_page,
+        # Mantener los valores seleccionados en el formulario HTML
+        filters={
+            "dni": dni,
+            "nombre": nombre,
+            "sector": sector_id,
+            "tipo_personal": tipo_personal_id,
+            "tipo_menu": tipo_menu_id,
+            "estado": estado,
+            "order_by": order_by,
+            "order_dir": order_dir
+        }
+    )
+
+@bp.route("/nuevo", methods=["GET", "POST"])
+def nuevo():
+    if request.method == "POST":
+        payload = {
+            "dni": request.form.get("dni"),
+            "firstname": request.form.get("nombre"),
+            "lastname": request.form.get("apellido"),
+            "staff_type_id": request.form.get("tipo_personal_id", type=int),
+            "menu_type_id": request.form.get("tipo_menu_id", type=int),
+            "sector_id": request.form.get("sector_id", type=int),
+        }
+
+        exito, persona, errores = crear_personal(payload)
+
+        if exito:
+            flash("Personal creado exitosamente.", "success")
+            return redirect(url_for("personal.index"))
+
+        # Si hay errores de validación en el dominio, se notifican al usuario
+        for campo, mensaje in errores.items():
+            flash(f"Error en {campo}: {mensaje}", "danger")
+
+    # Delegación completa a los repositorios correspondientes (sin ORM en el controlador)
+    tipos_personal = listar_tipos_personal()
+    tipos_menu = listar_tipos_menu()
+    sectores = listar_sectores()
+
+    return render_template(
+        "personal/nuevo.html",
+        tipos_personal=tipos_personal,
+        tipos_menu=tipos_menu,
+        sectores=sectores,
     )
 
 
@@ -60,7 +129,6 @@ def detalle(person_id):
     persona = obtener_personal_por_id(person_id)
     if not persona:
         return render_template('404.html'), 404
-
 
     persona_dto = {
         "id": persona.id,
@@ -75,22 +143,40 @@ def detalle(person_id):
 
     return render_template('personal/detalle.html', persona=persona_dto)
 
+
 @bp.get('/<int:sector_id>/personnel')
 def listar_personal_sector(sector_id):
-
+    page = request.args.get('page', 1, type=int)
     fecha = request.args.get('fecha')
     fecha_seleccionada = fecha if fecha else date.today().isoformat()
 
-    filtros = {
-        'sector': sector_id,
-        'estado': 'activo'
-    }
+    # Se obtienen solo las personas activas de ese sector especifico
+    lista, total, page, per_page = listar_personal(
+        page=page,
+        sector_id=sector_id,
+        activo=True
+    )
 
-    personal = listar_personal(filtros)
+    personas = [
+        {
+            "id": p.id, 
+            "dni": p.dni, 
+            "nombre": p.nombre, 
+            "apellido": p.apellido,
+            "tipo_personal": p.tipo_personal.nombre if p.tipo_personal else None,
+            "sector": p.sector.nombre if p.sector else "Sin sector (Residente)",
+            "tipo_menu": p.tipo_menu.nombre if p.tipo_menu else None,
+            "activo": p.activo
+        }
+        for p in lista
+    ]
 
     return render_template(
         'personal/index.html',
-        personas=personal,
-        sector_filtro=sector_id,  # Pasás el objeto sector si filtraste por uno
-        fecha=fecha_seleccionada
+        personas=personas,
+        sector_filtro=sector_id,
+        fecha=fecha_seleccionada,
+        page=page,
+        total=total,
+        per_page=per_page
     )
