@@ -12,7 +12,10 @@ class Config:
     }
 
 class ProductionConfig(Config):
-    SQLALCHEMY_ENGINES = {"default": environ.get("DATABASE_URL") }
+    _database_url = environ.get("DATABASE_URL")
+    if not _database_url:
+        raise RuntimeError("Falta la variable de entorno DATABASE_URL")
+    SQLALCHEMY_ENGINES = {"default": _database_url}
 
 class DevelopmentConfig(Config):
 
