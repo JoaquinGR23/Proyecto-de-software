@@ -1,0 +1,159 @@
+{% extends "layout.html" %}
+
+{% set es_edicion = usuario.id is defined and usuario.id is not none %}
+
+{% block title %}{{ 'Editar' if es_edicion else 'Registrar' }} usuario · Sistema de Alimentación{% endblock %}
+{% block page_title %}Usuarios{% endblock %}
+{% block page_subtitle %}{{ 'Editar usuario existente' if es_edicion else 'Registrar nuevo usuario' }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form method="post" class="form-grid" novalidate>
+
+    <!-- Nombre -->
+    <div class="form-group">
+      <label for="nombre">Nombre <span class="required">*</span></label>
+      <input type="text" id="nombre" name="nombre" value="{{ request.form.nombre if request.form.nombre else (usuario.nombre if es_edicion else '') }}" required>
+      {% if errores and errores.nombre %}
+        <span style="color: var(--danger-fg); font-size: 12px; margin-top: 4px;">⚠️ {{ errores.nombre }}</span>
+      {% endif %}
+    </div>
+
+    <!-- Apellido -->
+    <div class="form-group">
+      <label for="apellido">Apellido <span class="required">*</span></label>
+      <input type="text" id="apellido" name="apellido" value="{{ request.form.apellido if request.form.apellido else (usuario.apellido if es_edicion else '') }}" required>
+      {% if errores and errores.apellido %}
+        <span style="color: var(--danger-fg); font-size: 12px; margin-top: 4px;">⚠️ {{ errores.apellido }}</span>
+      {% endif %}
+    </div>
+
+    <!-- Email -->
+    <div class="form-group">
+      <label for="email">Email <span class="required">*</span></label>
+      <input type="email" id="email" name="email" value="{{ request.form.email if request.form.email else (usuario.email if es_edicion else '') }}" required>
+      {% if errores and errores.email %}
+        <span style="color: var(--danger-fg); font-size: 12px; margin-top: 4px;">⚠️ {{ errores.email }}</span>
+      {% endif %}
+    </div>
+
+    <!-- DNI -->
+    <div class="form-group">
+      <label for="dni">DNI <span class="required">*</span></label>
+      <input type="text" id="dni" name="dni" value="{{ request.form.dni if request.form.dni else (usuario.dni if es_edicion else '') }}" required pattern="^\d{7,8}\$">
+      {% if errores and errores.dni %}
+        <span style="color: var(--danger-fg); font-size: 12px; margin-top: 4px;">⚠️ {{ errores.dni }}</span>
+      {% endif %}
+    </div>
+
+    <!-- Rol -->
+    <div class="form-group">
+      <label for="rol_id">Rol <span class="required">*</span></label>
+      <select id="rol_id" name="rol_id" required>
+        <option value="">-- Seleccionar --</option>
+        {% for rol in roles %}
+        <option value="{{ rol.id }}" {% if (request.form.rol_id|int if request.form.rol_id else (usuario.rol_id if es_edicion else 0)) == rol.id %}selected{% endif %}>
+          {{ rol.nombre }}
+        </option>
+        {% endfor %}
+      </select>
+      {% if errores and errores.rol_id %}
+        <span style="color: var(--danger-fg); font-size: 12px; margin-top: 4px;">⚠️ {{ errores.rol_id }}</span>
+      {% endif %}
+    </div>
+
+    <!-- Sector -->
+    <div class="form-group" id="sector-group" style="display: none;">
+      <label for="sector_id">Sector <span class="required">*</span></label>
+      <select id="sector_id" name="sector_id">
+        <option value="">-- Seleccionar --</option>
+        {% for sector in sectores %}
+        <option value="{{ sector.id }}" {% if (request.form.sector_id|int if request.form.sector_id else (usuario.sector_id if (es_edicion and usuario.sector_id) else '')) == sector.id %}selected{% endif %}>
+          {{ sector.nombre }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Contraseña con Ojo SVG -->
+    <div class="form-group">
+      <label for="contrasena">Contraseña {{ 'nueva (opcional)' if es_edicion else '<span class="required">*</span>' | safe }}</label>
+      <div style="position: relative; display: flex; align-items: center;">
+        <input type="password" id="contrasena" name="contrasena" style="padding-right: 40px; width: 100%;" {{ 'placeholder="Dejar en blanco para no cambiar"' if es_edicion else 'required' }}>
+        <span class="toggle-password" data-target="contrasena" style="position: absolute; right: 12px; cursor: pointer; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--text-muted);"></span>
+      </div>
+      {% if errores and errores.contrasena %}
+        <span style="color: var(--danger-fg); font-size: 12px; margin-top: 4px;">⚠️ {{ errores.contrasena }}</span>
+      {% endif %}
+    </div>
+
+    <!-- Confirmar Contraseña con Ojo SVG -->
+    <div class="form-group">
+      <label for="confirmar_contrasena">Confirmar contraseña {{ 'nueva' if es_edicion else '<span class="required">*</span>' | safe }}</label>
+      <div style="position: relative; display: flex; align-items: center;">
+        <input type="password" id="confirmar_contrasena" name="confirmar_contrasena" style="padding-right: 40px; width: 100%;" {{ 'placeholder="Repetir contraseña nueva"' if es_edicion else 'required' }}>
+        <span class="toggle-password" data-target="confirmar_contrasena" style="position: absolute; right: 12px; cursor: pointer; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--text-muted);"></span>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ 'Guardar cambios' if es_edicion else 'Registrar' }}</button>
+      <a href="{{ url_for('admin.lista_usuarios') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // --- Lógica del Rol y Sector ---
+    const rolSelect = document.getElementById('rol_id');
+    const sectorGroup = document.getElementById('sector-group');
+    const ROL_JEFE = "Jefe de Servicio";
+
+    function toggleSector() {
+      const selected = rolSelect.options[rolSelect.selectedIndex].text;
+      sectorGroup.style.display = (selected === ROL_JEFE) ? 'block' : 'none';
+      if (selected !== ROL_JEFE) {
+        sectorGroup.querySelector('select').value = '';
+      }
+    }
+    rolSelect.addEventListener('change', toggleSector);
+    toggleSector();
+
+    // --- Lógica Polimórfica de los Ojos SVG ---
+    const eyeOpenSvg = `
+      <svg xmlns="http://w3.org" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%; height:100%;">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+    `;
+
+    const eyeClosedSvg = `
+      <svg xmlns="http://w3.org" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%; height:100%;">
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+        <line x1="1" y1="1" x2="23" y2="23"></line>
+      </svg>
+    `;
+
+    const toggleButtons = document.querySelectorAll('.toggle-password');
+    
+    toggleButtons.forEach(button => {
+      // Estado inicial: inyectamos el ojo cerrado
+      button.innerHTML = eyeClosedSvg;
+      
+      button.addEventListener('click', function() {
+        const targetId = this.getAttribute('data-target');
+        const input = document.getElementById(targetId);
+        
+        if (input.type === 'password') {
+          input.type = 'text';
+          this.innerHTML = eyeOpenSvg;
+        } else {
+          input.type = 'password';
+          this.innerHTML = eyeClosedSvg;
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}
