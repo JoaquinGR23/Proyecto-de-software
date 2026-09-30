@@ -6,8 +6,8 @@ from src.core.services.session_service import login_required
 from src.core.services.permisos_service import permission_required
 
 #se importa la función obtener_todos_los_usuarios 
-from src.core.Repository.usuarios_repository import (  
-    listar_usuarios, 
+from src.core.Repository.usuarios_repository import (   
+    listar_usuarios_busqueda,
     cambiar_rol_de_usuario, 
     crear_usuario,
     obtener_usuario_por_id
@@ -16,75 +16,224 @@ from src.core.Repository.roles_repository import listar_roles
 from src.core.Repository.sectores_repository import listar_sectores
 from src.core.services.usuario_service import editar_usuario as service_editar_usuario
 
+import re, math
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
 @admin_bp.route('/dashboard')
-@login_required
-@permission_required('usuarios','ver') 
+#@login_required
+#@permission_required('usuarios','ver') 
 def dashboard():
-    lista_usuarios = listar_usuarios()
-    return render_template('admin/dashboard.html', usuarios=lista_usuarios)
+    return render_template('admin/dashboard.html')
+
+@admin_bp.route('/dashboard/usuarios')
+#@login_required
+def lista_usuarios():
+    # Capturamos todos los argumentos opcionales que viajen en la URL (?email=...&sort=...)
+    filtros = request.args.to_dict()
+    
+    # 1. Capturamos la página actual de la URL (por defecto la 1)
+    try:
+        pagina = int(request.args.get('page', 1))
+        if pagina < 1: pagina = 1
+    except ValueError:
+        pagina = 1
+        
+    POR_PAGINA = 5 # Podés cambiar este número si preferís ver de a 10 o 20 por tanda
+    
+    # 2. Llamamos al repositorio que ahora devuelve dos valores
+    lista_usuarios, total_usuarios = listar_usuarios_busqueda(filtros, pagina_actual=pagina, por_pagina=POR_PAGINA)
+    
+    # 3. Calculamos matemáticamente el total de páginas necesarias
+    total_paginas = math.ceil(total_usuarios / POR_PAGINA) if total_usuarios > 0 else 1
+    
+    roles = listar_roles()
+    sectores = listar_sectores()
+    
+    return render_template(
+        'admin/usuarios.html', 
+        usuarios=lista_usuarios, 
+        roles=roles, 
+        sectores=sectores,
+        filtros_activos=filtros,
+        pagina_actual=pagina,     # <-- Mandamos al HTML la página donde está parado
+        total_paginas=total_paginas # <-- Mandamos al HTML el límite de páginas
+    )
+
+@admin_bp.route('/usuarios/crear', methods=['GET'])
+# @login_required
+def admin_crear_usuario_form():
+    roles = listar_roles()
+    sectores = listar_sectores()
+    return render_template('admin/form_usuario.html', usuario=None, roles=roles, sectores=sectores)
 
 @admin_bp.route('/usuarios/crear', methods=['POST'])
-@login_required
+# @login_required
+def admin_guardar_nuevo_usuario():
+    datos = request.form.to_dict()
+    roles = listar_roles()
+    sectores = listar_sectores()
 
-def admin_crear_usuario():
-    # En un formulario real usarías request.form.get()
-    # Para probar rápido, hardcodeamos un usuario nuevo:
-    nombre = "Juan"
-    apellido = "Pérez"
-    email = "juan.perez@hospital.com"
+    errores = {}
+
+    # Validaciones obligatorias básicas
+    if not datos.get('nombre', '').strip():
+        errores['nombre'] = "El nombre es obligatorio."
+    if not datos.get('apellido', '').strip():
+        errores['apellido'] = "El apellido es obligatorio."
+
+    # 1. Validación de Email básico con @
+    email = datos.get('email', '').strip()
+    if '@' not in email:
+        errores['email'] = "El correo electrónico ingresado no es válido (Debe contener @)."
     
-    crear_usuario(Usuarios(nombre=nombre, apellido=apellido, email=email))
-    return redirect(url_for('admin.dashboard'))
+    # 2. Validación de DNI (7 u 8 dígitos numéricos)
+    dni = datos.get('dni', '').strip()
+    if not re.match(r'^\d{7,8}$', dni):
+        errores['dni'] = "El DNI debe contener únicamente entre 7 y 8 caracteres numéricos."
+    
+    # 3. Validación de contraseñas idénticas
+    contrasena = datos.get('contrasena', '')
+    if not contrasena:
+        errores['contrasena'] = "La contraseña es obligatoria para nuevos usuarios."
+    elif contrasena != datos.get('confirmar_contrasena', ''):
+        errores['contrasena'] = "Las contraseñas ingresadas no coinciden."
+
+    # 4. CONDICIONES DE CONTRASEÑA SEGURA (Dejadas comentadas para el futuro)
+    # -------------------------------------------------------------------------
+    # elif len(contrasena) < 8:
+    #     errores['contrasena'] = "La contraseña debe tener al menos 8 caracteres."
+    # elif not any(char.isupper() for char in contrasena):
+    #     errores['contrasena'] = "La contraseña debe incluir al menos una mayúscula."
+    # elif not any(char.isdigit() for char in contrasena):
+    #     errores['contrasena'] = "La contraseña debe incluir al menos un número."
+    # -------------------------------------------------------------------------
+
+    if not datos.get('rol_id'):
+        errores['rol_id'] = "Debe seleccionar un rol para el usuario."
+
+    if errores:
+        return render_template('admin/form_usuario.html', usuario=None, roles=roles, sectores=sectores, errores=errores), 400
+
+    # Manejo del sector id para evitar errores Not Null
+    id_sector_seleccionado = datos.get('sector_id')
+    
+    if not id_sector_seleccionado or id_sector_seleccionado == "":
+        id_sector_seleccionado = 1  
+
+
+    nuevo_usuario = Usuarios(
+        nombre=datos.get('nombre'),
+        apellido=datos.get('apellido'),
+        email=email,
+        dni=dni,
+        rol_id=int(datos.get('rol_id')),
+        sector_id=int(id_sector_seleccionado),
+        contrasena_hash=contrasena,
+        activo=True
+    )
+        
+    try:
+        crear_usuario(nuevo_usuario)
+        flash('Usuario registrado exitosamente.', 'success')
+    except Exception as e:
+        db.session.rollback()
+
+        flash('Ocurrió un error. El Email o DNI ya se encuentran registrados.', 'error')
+        return render_template('admin/form_usuario.html', usuario=None, roles=roles, sectores=sectores), 500
+        
+    return redirect(url_for('admin.lista_usuarios'))
+
 
 @admin_bp.route('/usuarios/toggle/<int:user_id>', methods=['POST'])
-@login_required
-
+# @login_required
 def toggle_usuario(user_id):
     usuario = db.session.query(Usuarios).get(user_id)
     if usuario:
-        usuario.activo = not usuario.activo
-        db.session.commit()
-    return redirect(url_for('admin.dashboard'))
+        # REGLA DE NEGOCIO: Si el usuario es Administrador (rol_id == 1), no se puede bloquear
+        if usuario.rol_id == 1 and usuario.activo:
+            flash('Por cuestiones de seguridad, los usuarios con rol Administrador no pueden ser bloqueados.', 'error')
+        else:
+            usuario.activo = not usuario.activo
+            db.session.commit()
+            estado = "desbloqueado" if usuario.activo else "bloqueado"
+            flash(f'Usuario {usuario.nombre} {estado} correctamente.', 'success')
+    else:
+        flash('El usuario no existe.', 'error')
+    return redirect(url_for('admin.lista_usuarios'))
+
 
 @admin_bp.route('/usuarios/cambiar-rol/<int:user_id>', methods=['POST'])
-@login_required
+#@login_required
 
 def admin_cambiar_rol(user_id):
     # Por ejemplo, le asignamos el rol_id = 2 de forma directa para probar
     cambiar_rol_de_usuario(user_id, nuevo_rol_id=2)
-    return redirect(url_for('admin.dashboard'))
+    return redirect(url_for('admin.lista_usuarios'))
 
 
 @admin_bp.route('/usuarios/editar/<int:user_id>', methods=['GET'])
-@login_required
+#@login_required
 def admin_editar_usuario(user_id):
     usuario = obtener_usuario_por_id(user_id)
     if usuario is None:
         abort(404)
     roles = listar_roles()
     sectores = listar_sectores()
-    return render_template('admin/editar_usuario.html', usuario=usuario, roles=roles, sectores=sectores)
+    return render_template('admin/form_usuario.html', usuario=usuario, roles=roles, sectores=sectores)
 
 
 @admin_bp.route('/usuarios/editar/<int:user_id>', methods=['POST'])
-@login_required
+# @login_required
 def admin_actualizar_usuario(user_id):
     usuario = obtener_usuario_por_id(user_id)
     if usuario is None:
         abort(404)
 
     datos = request.form.to_dict()
-    usuario_actualizado, errores = service_editar_usuario(user_id, datos)
+    roles = listar_roles()
+    sectores = listar_sectores()
+    errores = {}
+
+    # Validaciones básicas de edición
+    if not datos.get('nombre', '').strip():
+        errores['nombre'] = "El nombre es obligatorio."
+    if not datos.get('apellido', '').strip():
+        errores['apellido'] = "El apellido es obligatorio."
+    if '@' not in datos.get('email', ''):
+        errores['email'] = "El correo electrónico debe contener @."
+    if not re.match(r'^\d{7,8}$', datos.get('dni', '')):
+        errores['dni'] = "El DNI debe tener 7 u 8 números."
+
+    contrasena = datos.get('contrasena', '')
+    if contrasena and contrasena != datos.get('confirmar_contrasena', ''):
+        errores['contrasena'] = "Las contraseñas nuevas no coinciden."
 
     if errores:
-        for err in errores:
-            flash(err, 'error')
-        roles = listar_roles()
-        sectores = listar_sectores()
-        return render_template('admin/editar_usuario.html', usuario=usuario, roles=roles, sectores=sectores), 400
+        return render_template('admin/form_usuario.html', usuario=usuario, roles=roles, sectores=sectores, errores=errores), 400
+
+    usuario_actualizado, msg_errores = service_editar_usuario(user_id, datos)
+
+    if msg_errores:
+        flash('Error al actualizar en el servicio.', 'error')
+        return render_template('admin/form_usuario.html', usuario=usuario, roles=roles, sectores=sectores), 400
 
     flash('Usuario actualizado correctamente.', 'success')
-    return redirect(url_for('admin.dashboard'))
+    return redirect(url_for('admin.lista_usuarios'))
+
+@admin_bp.route('/usuarios/eliminar/<int:user_id>', methods=['POST'])
+# @login_required
+def eliminar_usuario(user_id):
+    usuario = db.session.query(Usuarios).get(user_id)
+    if usuario:
+        try:
+            db.session.delete(usuario)
+            db.session.commit()
+            flash('Usuario eliminado definitivamente.', 'success')
+        except Exception as e:
+            db.session.rollback()
+            flash('No se puede eliminar el usuario porque tiene registros asociados.', 'error')
+    else:
+        flash('El usuario no existe.', 'error')
+        
+    return redirect(url_for('admin.lista_usuarios'))
