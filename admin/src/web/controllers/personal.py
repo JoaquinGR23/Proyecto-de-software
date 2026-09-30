@@ -4,11 +4,13 @@ from src.core.Repository.personal.personal_repository import listar_personal, ob
 from src.core.Repository.sectores_repository import listar_sectores
 from src.core.Repository.tipos_personal_repository import listar_tipos_personal
 from src.core.Repository.menu_repository import listar_tipos_menu
+from src.core.services.session_service import login_required
 
 
 bp = Blueprint('personal', __name__, url_prefix='/personnel')
 
 @bp.get('/')
+@login_required
 def index():
     # 1. Obtener la página actual
     page = request.args.get('page', 1, type=int)
@@ -90,6 +92,7 @@ def index():
     )
 
 @bp.route("/nuevo", methods=["GET", "POST"])
+@login_required
 def nuevo():
     if request.method == "POST":
         payload = {
@@ -124,6 +127,7 @@ def nuevo():
     )
 
 @bp.route("/<int:person_id>/editar", methods=["GET", "POST"])
+@login_required
 def editar(person_id):
     persona = obtener_personal_por_id(person_id)
     if not persona:
@@ -163,6 +167,7 @@ def editar(person_id):
 
 
 @bp.get('/<int:person_id>')
+@login_required
 def detalle(person_id):
     persona = obtener_personal_por_id(person_id)
     if not persona:
@@ -183,6 +188,7 @@ def detalle(person_id):
 
 
 @bp.get('/<int:sector_id>/personnel')
+@login_required
 def listar_personal_sector(sector_id):
     page = request.args.get('page', 1, type=int)
     fecha = request.args.get('fecha')
@@ -228,6 +234,7 @@ def listar_personal_sector(sector_id):
     )
 
 @bp.post("/<int:person_id>/eliminar")
+@login_required
 def eliminar(person_id):
     exito, accion, mensaje = eliminar_o_desactivar_personal(person_id)
     
@@ -239,6 +246,7 @@ def eliminar(person_id):
     return redirect(url_for("personal.index"))
 
 @bp.post("/importar-csv")
+@login_required
 def importar_csv():
     file = request.files.get("archivo_csv")
 
