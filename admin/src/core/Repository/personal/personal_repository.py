@@ -9,6 +9,7 @@ from src.core.models.tipo_menu import TipoMenu
 from src.core.models.sectores import Sectores
 from src.core.Repository.personal.validators import validate_person_payload
 from src.core.models.ajuste import Ajustes
+from src.core.models.detalle_pedido import DetallePedido
 
 def crear_personal(payload):
     session = db.session
@@ -36,9 +37,8 @@ def obtener_items_por_pagina() -> int:
     """Obtiene la cantidad de ítems por página desde la configuración global (Ajustes)."""
     ajuste = db.session.query(Ajustes).first()
     if ajuste and ajuste.items_por_pagina:
-        # Aseguramos el máximo de 25 especificado
         return min(ajuste.items_por_pagina, 25)
-    return 25  # Valor por defecto si la tabla no tiene registros
+    return 25  
 
 def listar_personal(
     page=1,
@@ -147,19 +147,14 @@ def actualizar_personal(person_id: int, payload: dict):
 def obtener_personal_por_id(person_id: int):
     return db.session.query(Personal).get(person_id)
 
-def persona_tiene_pedidos_o_entregas(persona: Personal) -> bool:
+def persona_tiene_pedidos_o_entregas(person_id: int) -> bool:
     """
-    Verifica si la persona tiene pedidos o entregas asociadas.
-    (Ajustar según las relaciones reales cuando tengan los modelos de Pedidos/Entregas).
+    Verifica en la tabla detalle_pedidos si la persona está vinculada a algún pedido.
     """
-    # Si tienen definida la relación en el modelo Personal (ej. persona.pedidos):
-    # return len(persona.pedidos) > 0 or len(persona.entregas) > 0
-    
-    # Por ahora, si no hay modelos de pedidos vinculados, devuelve False.
-    has_pedidos = getattr(persona, "pedidos", [])
-    has_entregas = getattr(persona, "entregas", [])
-    return bool(has_pedidos or has_entregas)
-
+    session = db.session
+    # Consultamos si existe al menos un registro en detalle_pedidos para esa persona
+    count = session.query(DetallePedido).filter(DetallePedido.persona_id == person_id).count()
+    return count > 0
 
 def eliminar_o_desactivar_personal(person_id: int):
     """
@@ -173,7 +168,7 @@ def eliminar_o_desactivar_personal(person_id: int):
     if not persona:
         return False, "error", "La persona no existe."
 
-    if persona_tiene_pedidos_o_entregas(persona):
+    if persona_tiene_pedidos_o_entregas(person_id):
         # Regla de negocio: No se elimina, se desactiva
         persona.activo = False
         session.commit()

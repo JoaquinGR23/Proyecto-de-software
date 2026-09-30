@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, flash, redirect, url_for
 from datetime import date
-from src.core.Repository.personal.personal_repository import listar_personal, obtener_personal_por_id, crear_personal
+from src.core.Repository.personal.personal_repository import listar_personal, obtener_personal_por_id, crear_personal, eliminar_o_desactivar_personal
 from src.core.Repository.sectores_repository import listar_sectores
 from src.core.Repository.tipos_personal_repository import listar_tipos_personal
 from src.core.Repository.menu_repository import listar_tipos_menu
@@ -180,3 +180,14 @@ def listar_personal_sector(sector_id):
         total=total,
         per_page=per_page
     )
+
+@bp.post("/<int:person_id>/eliminar")
+def eliminar(person_id):
+    exito, accion, mensaje = eliminar_o_desactivar_personal(person_id)
+    
+    if exito:
+        flash(mensaje, "info" if accion == "desactivado" else "success")
+    else:
+        flash(mensaje, "danger")
+
+    return redirect(url_for("personal.index"))
