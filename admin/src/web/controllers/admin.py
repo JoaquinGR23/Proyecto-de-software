@@ -6,8 +6,8 @@ from src.core.services.session_service import login_required
 from src.core.services.permisos_service import permission_required
 
 #se importa la función obtener_todos_los_usuarios 
-from src.core.Repository.usuarios_repository import (  
-    listar_usuarios, 
+from src.core.Repository.usuarios_repository import (   
+    listar_usuarios_busqueda,
     cambiar_rol_de_usuario, 
     crear_usuario,
     obtener_usuario_por_id
@@ -16,7 +16,7 @@ from src.core.Repository.roles_repository import listar_roles
 from src.core.Repository.sectores_repository import listar_sectores
 from src.core.services.usuario_service import editar_usuario as service_editar_usuario
 
-import re 
+import re, math
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
@@ -29,10 +29,36 @@ def dashboard():
 @admin_bp.route('/dashboard/usuarios')
 #@login_required
 def lista_usuarios():
-    # Esta va a ser la pantalla exclusiva para la gestión de usuarios
-    lista_usuarios = listar_usuarios()
-    return render_template('admin/usuarios.html', usuarios=lista_usuarios)
-
+    # Capturamos todos los argumentos opcionales que viajen en la URL (?email=...&sort=...)
+    filtros = request.args.to_dict()
+    
+    # 1. Capturamos la página actual de la URL (por defecto la 1)
+    try:
+        pagina = int(request.args.get('page', 1))
+        if pagina < 1: pagina = 1
+    except ValueError:
+        pagina = 1
+        
+    POR_PAGINA = 5 # Podés cambiar este número si preferís ver de a 10 o 20 por tanda
+    
+    # 2. Llamamos al repositorio que ahora devuelve dos valores
+    lista_usuarios, total_usuarios = listar_usuarios_busqueda(filtros, pagina_actual=pagina, por_pagina=POR_PAGINA)
+    
+    # 3. Calculamos matemáticamente el total de páginas necesarias
+    total_paginas = math.ceil(total_usuarios / POR_PAGINA) if total_usuarios > 0 else 1
+    
+    roles = listar_roles()
+    sectores = listar_sectores()
+    
+    return render_template(
+        'admin/usuarios.html', 
+        usuarios=lista_usuarios, 
+        roles=roles, 
+        sectores=sectores,
+        filtros_activos=filtros,
+        pagina_actual=pagina,     # <-- Mandamos al HTML la página donde está parado
+        total_paginas=total_paginas # <-- Mandamos al HTML el límite de páginas
+    )
 
 @admin_bp.route('/usuarios/crear', methods=['GET'])
 # @login_required
@@ -120,13 +146,22 @@ def admin_guardar_nuevo_usuario():
 
 
 @admin_bp.route('/usuarios/toggle/<int:user_id>', methods=['POST'])
-#@login_required
+# @login_required
 def toggle_usuario(user_id):
     usuario = db.session.query(Usuarios).get(user_id)
     if usuario:
-        usuario.activo = not usuario.activo
-        db.session.commit()
+        # REGLA DE NEGOCIO: Si el usuario es Administrador (rol_id == 1), no se puede bloquear
+        if usuario.rol_id == 1 and usuario.activo:
+            flash('Por cuestiones de seguridad, los usuarios con rol Administrador no pueden ser bloqueados.', 'error')
+        else:
+            usuario.activo = not usuario.activo
+            db.session.commit()
+            estado = "desbloqueado" if usuario.activo else "bloqueado"
+            flash(f'Usuario {usuario.nombre} {estado} correctamente.', 'success')
+    else:
+        flash('El usuario no existe.', 'error')
     return redirect(url_for('admin.lista_usuarios'))
+
 
 @admin_bp.route('/usuarios/cambiar-rol/<int:user_id>', methods=['POST'])
 #@login_required

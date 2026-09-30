@@ -4,7 +4,7 @@ from src.core.database import db
 from src.core.models.usuarios import Usuarios
 from src.core.Repository.usuarios_repository import (
     crear_usuario,  
-    listar_usuarios,
+    listar_usuarios_busqueda,
     actualizar_usuario
 )
 from src.core.services.login_service import autenticar_usuario
@@ -57,7 +57,7 @@ def api_cambiar_rol():
 
 @api_bp.route('/usuarios',methods=['GET'])
 def listar_usuarios_api():
-    lista = listar_usuarios()
+    lista = listar_usuarios_busqueda({})  # Llamamos a la función de búsqueda sin filtros para obtener todos los usuarios
     resultado = [{"id": u.id, "email": u.email, "nombre_completo": f"{u.nombre} {u.apellido}", "rol_id": u.rol_id} for u in lista]
     return jsonify(resultado)
 

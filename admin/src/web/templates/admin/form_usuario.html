@@ -79,7 +79,7 @@
     <div class="form-group">
       <label for="contrasena">Contraseña {{ 'nueva (opcional)' if es_edicion else '<span class="required">*</span>' | safe }}</label>
       <div style="position: relative; display: flex; align-items: center;">
-        <input type="password" id="contrasena" name="contrasena" style="padding-right: 40px; width: 100%;" {{ 'placeholder="Dejar en blanco para no cambiar"' if es_edicion else 'required' }}>
+        <input type="password" id="contrasena" name="contrasena" style="padding-right: 40px; width: 100%;" {{ 'placeholder= "Dejar en blanco para no cambiar"' if es_edicion else 'required' }}>
         <span class="toggle-password" data-target="contrasena" style="position: absolute; right: 12px; cursor: pointer; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--text-muted);"></span>
       </div>
       {% if errores and errores.contrasena %}
