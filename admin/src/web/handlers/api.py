@@ -2,7 +2,7 @@ from flask import Blueprint, jsonify, request
 from requests import post  
 from src.core.database import db
 from src.core.models.usuarios import Usuarios
-from src.core.Repository.usuarios_repository import (
+from src.core.repository.usuarios_repository import (
     crear_usuario,  
     listar_usuarios_busqueda,
     actualizar_usuario

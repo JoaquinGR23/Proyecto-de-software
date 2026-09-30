@@ -1,4 +1,4 @@
-from src.core.Repository.roles_repository import rol_tiene_permiso
+from src.core.repository.roles_repository import rol_tiene_permiso
 from flask import session, flash, abort
 from functools import wraps
 
