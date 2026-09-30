@@ -2,28 +2,42 @@ from flask import Flask
 from flask  import render_template, redirect, url_for
 from flask_session import Session
 from src.core import database
+from src.core.bcrypt import bcrypt
+
 from src.web.config import config
 from src.web.handlers import error
 
 from src.web.handlers.api import api_bp
-from src.web.handlers.admin import admin_bp
 
 
 
+#funciones globales para vistas
+from src.core.services.session_service import is_authenticated
+from src.core.services.permisos_service import tiene_permiso
 from flask_swagger_ui import get_swaggerui_blueprint
 
-# Forzamos la importación de los modelos para que SQLAlchemy arme las relaciones
+# Modelos para que SQLAlchemy arme las relaciones
+from src.core.models.ajuste import Ajustes
+from src.core.models.cupo import Cupo
+from src.core.models.detalle_entrega import DetalleEntrega
+from src.core.models.detalle_pedido import DetallePedido
+from src.core.models.entrega import Entrega
+from src.core.models.pedido import Pedido
+from src.core.models.permiso import Permiso
+from src.core.models.personal import Personal
 from src.core.models.rol import Roles
+from src.core.models.rol_permiso import RolPermiso
 from src.core.models.sectores import Sectores
-from src.core.models.usuarios import Usuarios
 from src.core.models.tipo_menu import TipoMenu
 from src.core.models.tipo_personal import TipoPersonal
-from src.core.models.permiso import Permiso
-from src.core.models.rol_permiso import RolPermiso
-from src.core.models.personal import Personal
+from src.core.models.usuarios import Usuarios
+
+#Blueprints
 from src.web.controllers.auth import bp as auth_bp
 from src.web.controllers.personal import bp as personal_bp
 from src.core.bcrypt import bcrypt
+from src.web.controllers.admin import admin_bp
+from src.web.handlers.api import api_bp
 
 
 session = Session()
@@ -40,6 +54,7 @@ def create_app(env="development", static_folder="../../static"):
     #Inicializo Bcrypt
     bcrypt.init_app(app)
 
+    
     #Registro de Blueprints
     app.register_blueprint(api_bp)
     app.register_blueprint(admin_bp)
@@ -69,9 +84,9 @@ def create_app(env="development", static_folder="../../static"):
    
     @app.cli.command("seed-db")
     def seed_db():
-        from src.core import Seeds
+        from src.core import seeds
         print("Seeding database...")
-        Seeds.run()
+        seeds.run()
         print(" Database seeded!")
         
 
@@ -79,8 +94,14 @@ def create_app(env="development", static_folder="../../static"):
     def about():
         return render_template ('about.html')
 
+    # Register global functions for templates
+    app.jinja_env.globals["is_authenticated"] = is_authenticated
+    app.jinja_env.globals["tiene_permiso"] = tiene_permiso
+    # Register error handlers
+
     app.register_error_handler(404, error.not_found)
     app.register_error_handler(401, error.unauthorized)
+    app.register_error_handler(403, error.forbidden)
     app.register_error_handler(500, error.internal_server_error)
 
     return app

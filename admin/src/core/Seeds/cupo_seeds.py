@@ -1,5 +1,5 @@
 from src.core.models.cupo import Cupo
-from src.core.Repository.cupo_repository import crear_cupo, obtener_cupo
+from src.core.repository.cupo_repository import crear_cupo, obtener_cupo
 
 def run():
     cupos = [

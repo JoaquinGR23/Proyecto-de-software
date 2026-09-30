@@ -1,0 +1,17 @@
+from src.core.repository.roles_repository import rol_tiene_permiso
+from flask import session, flash, abort
+from functools import wraps
+
+def tiene_permiso(modulo: str, accion: str) -> bool: 
+    return rol_tiene_permiso(session.get('rol_id'), modulo, accion)
+
+def permission_required(modulo: str, accion: str):
+    def decorator(f):
+        @wraps(f)
+        def decorada(*args, **kwargs):
+            if not tiene_permiso(modulo, accion):
+                return abort(403)
+            return f(*args, **kwargs)
+        return decorada
+    return decorator
+

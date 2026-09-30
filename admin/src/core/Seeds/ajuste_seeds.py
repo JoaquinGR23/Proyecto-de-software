@@ -1,5 +1,5 @@
 from src.core.models.ajuste import Ajustes
-from src.core.Repository.ajuste_repository import obtener_ajustes
+from src.core.repository.ajuste_repository import obtener_ajustes
 
 from src.core.database import db
 

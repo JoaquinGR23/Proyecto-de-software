@@ -1,17 +1,17 @@
-import src.core.Seeds.roles_seeds as roles_seeds
-import src.core.Seeds.sectores_seeds as sectores_seeds
-import src.core.Seeds.tipos_personal_seeds as tipos_personal_seeds
-import src.core.Seeds.menu_seeds as menu_seeds
-import src.core.Seeds.permisos_seeds as permisos_seeds
-import src.core.Seeds.usuarios_seeds as usuarios_seeds
-import src.core.Seeds.personal_seeds as personal_seeds
-import src.core.Seeds.rol_permiso_seeds as rol_permiso_seeds
-import src.core.Seeds.cupo_seeds as cupo_seeds
-import src.core.Seeds.pedido_seeds as pedido_seeds
-import src.core.Seeds.detalle_pedido_seeds as detalle_pedido_seeds
-import src.core.Seeds.entrega_seeds as entrega_seeds
-import src.core.Seeds.detalle_entrega_seeds as detalle_entrega_seeds
-import src.core.Seeds.ajuste_seeds as ajuste_seeds
+import src.core.seeds.roles_seeds as roles_seeds
+import src.core.seeds.sectores_seeds as sectores_seeds
+import src.core.seeds.tipos_personal_seeds as tipos_personal_seeds
+import src.core.seeds.menu_seeds as menu_seeds
+import src.core.seeds.permisos_seeds as permisos_seeds
+import src.core.seeds.usuarios_seeds as usuarios_seeds
+import src.core.seeds.personal_seeds as personal_seeds
+import src.core.seeds.rol_permiso_seeds as rol_permiso_seeds
+import src.core.seeds.cupo_seeds as cupo_seeds
+import src.core.seeds.pedido_seeds as pedido_seeds
+import src.core.seeds.detalle_pedido_seeds as detalle_pedido_seeds
+import src.core.seeds.entrega_seeds as entrega_seeds
+import src.core.seeds.detalle_entrega_seeds as detalle_entrega_seeds
+import src.core.seeds.ajuste_seeds as ajuste_seeds
 
 def run():
     roles_seeds.run()

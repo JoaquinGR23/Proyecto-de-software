@@ -33,7 +33,10 @@ def api_login():
         return jsonify({
             "status": "success",
             "message": "Autenticación exitosa",
-            "user_id": user.id
+            "user_id": user.id,
+            "nombre": user.nombre,
+            "apellido": user.apellido,
+            "rol": user.rol.nombre
         }), 200
 
 @api_bp.route('/auth/logout', methods=['POST'])
