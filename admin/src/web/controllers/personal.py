@@ -1,6 +1,6 @@
-from flask import Blueprint, render_template, request, flash, redirect, url_for
+from flask import Blueprint, render_template, request, flash, redirect, url_for, abort
 from datetime import date
-from src.core.Repository.personal.personal_repository import listar_personal, obtener_personal_por_id, crear_personal, eliminar_o_desactivar_personal
+from src.core.Repository.personal.personal_repository import listar_personal, obtener_personal_por_id, crear_personal, eliminar_o_desactivar_personal, actualizar_personal, importar_personal_csv
 from src.core.Repository.sectores_repository import listar_sectores
 from src.core.Repository.tipos_personal_repository import listar_tipos_personal
 from src.core.Repository.menu_repository import listar_tipos_menu
@@ -123,12 +123,50 @@ def nuevo():
         sectores=sectores,
     )
 
+@bp.route("/<int:person_id>/editar", methods=["GET", "POST"])
+def editar(person_id):
+    persona = obtener_personal_por_id(person_id)
+    if not persona:
+        abort(404)
+
+    if request.method == "POST":
+        payload = {
+            "dni": request.form.get("dni"),
+            "firstname": request.form.get("nombre"),
+            "lastname": request.form.get("apellido"),
+            "staff_type_id": request.form.get("tipo_personal_id", type=int),
+            "menu_type_id": request.form.get("tipo_menu_id", type=int),
+            "sector_id": request.form.get("sector_id", type=int),
+            "is_active": "activo" in request.form,
+        }
+
+        exito, persona_act, errores = actualizar_personal(person_id, payload)
+
+        if exito:
+            flash("Personal actualizado correctamente.", "success")
+            return redirect(url_for("personal.index"))
+
+        for campo, mensaje in errores.items():
+            flash(f"Error en {campo}: {mensaje}", "danger")
+
+    tipos_personal = listar_tipos_personal()
+    tipos_menu = listar_tipos_menu()
+    sectores = listar_sectores()
+
+    return render_template(
+        "personal/editar.html",
+        persona=persona,
+        tipos_personal=tipos_personal,
+        tipos_menu=tipos_menu,
+        sectores=sectores,
+    )
+
 
 @bp.get('/<int:person_id>')
 def detalle(person_id):
     persona = obtener_personal_por_id(person_id)
     if not persona:
-        return render_template('404.html'), 404
+        abort(404)
 
     persona_dto = {
         "id": persona.id,
@@ -150,7 +188,6 @@ def listar_personal_sector(sector_id):
     fecha = request.args.get('fecha')
     fecha_seleccionada = fecha if fecha else date.today().isoformat()
 
-    # Se obtienen solo las personas activas de ese sector especifico
     lista, total, page, per_page = listar_personal(
         page=page,
         sector_id=sector_id,
@@ -171,14 +208,23 @@ def listar_personal_sector(sector_id):
         for p in lista
     ]
 
+    # Pasamos las listas auxiliares y el dict de filters para evitar UndefinedError en Jinja2
+    sectores = listar_sectores()
+    tipos_personal = listar_tipos_personal()
+    tipos_menu = listar_tipos_menu()
+
     return render_template(
         'personal/index.html',
         personas=personas,
+        sectores=sectores,
+        tipos_personal=tipos_personal,
+        tipos_menu=tipos_menu,
         sector_filtro=sector_id,
         fecha=fecha_seleccionada,
         page=page,
         total=total,
-        per_page=per_page
+        per_page=per_page,
+        filters={"sector": sector_id}
     )
 
 @bp.post("/<int:person_id>/eliminar")
@@ -189,5 +235,27 @@ def eliminar(person_id):
         flash(mensaje, "info" if accion == "desactivado" else "success")
     else:
         flash(mensaje, "danger")
+
+    return redirect(url_for("personal.index"))
+
+@bp.post("/importar-csv")
+def importar_csv():
+    file = request.files.get("archivo_csv")
+
+    if not file or not file.filename.endswith(".csv"):
+        flash("Debe seleccionar un archivo CSV válido.", "danger")
+        return redirect(url_for("personal.index"))
+
+    reporte = importar_personal_csv(file.stream)
+
+    flash(
+        f"Importación masiva finalizada. Registros procesados: {reporte['procesados']}, "
+        f"Exitosos: {reporte['importados']}, Rechazados: {reporte['rechazados_cant']}.",
+        "info",
+    )
+
+    if reporte["rechazados_cant"] > 0:
+        for err in reporte["errores_detalle"]:
+            flash(f"Fila {err['fila']} (DNI {err['dni']}): {err['error']}", "warning")
 
     return redirect(url_for("personal.index"))
