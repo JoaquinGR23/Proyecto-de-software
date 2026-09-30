@@ -26,7 +26,8 @@ def dashboard():
     return render_template('admin/dashboard.html')
 
 @admin_bp.route('/dashboard/usuarios')
-#@login_required
+@login_required
+@permission_required('usuarios','ver') 
 def lista_usuarios():
     # Capturamos todos los argumentos opcionales que viajen en la URL (?email=...&sort=...)
     filtros = request.args.to_dict()
@@ -61,14 +62,13 @@ def lista_usuarios():
 
 @admin_bp.route('/usuarios/crear', methods=['GET'])
 @login_required
-@permission_required('usuarios','ver') 
 def admin_crear_usuario_form():
     roles = listar_roles()
     sectores = listar_sectores()
     return render_template('admin/form_usuario.html', usuario=None, roles=roles, sectores=sectores)
 
 @admin_bp.route('/usuarios/crear', methods=['POST'])
-# @login_required
+@login_required
 def admin_guardar_nuevo_usuario():
     datos = request.form.to_dict()
     roles = listar_roles()
