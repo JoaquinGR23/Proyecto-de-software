@@ -6,14 +6,16 @@ from src.core.services.session_service import login_required
 from src.core.services.permisos_service import permission_required
 
 #se importa la función obtener_todos_los_usuarios 
-from src.core.repository.usuarios_repository import (   
+from src.core.Repository.usuarios_repository import (   
     listar_usuarios_busqueda,
     cambiar_rol_de_usuario, 
     crear_usuario,
     obtener_usuario_por_id
 )
-from src.core.repository.roles_repository import listar_roles
-from src.core.repository.sectores_repository import listar_sectores
+from src.core.Repository.ajuste_repository import obtener_ajustes
+from src.core.services.ajuste_service import editar_ajustes
+from src.core.Repository.roles_repository import listar_roles
+from src.core.Repository.sectores_repository import listar_sectores
 from src.core.services.usuario_service import editar_usuario as service_editar_usuario
 
 import re, math
@@ -39,7 +41,8 @@ def lista_usuarios():
     except ValueError:
         pagina = 1
         
-    POR_PAGINA = 5 # Podés cambiar este número si preferís ver de a 10 o 20 por tanda
+    ajustes = obtener_ajustes()
+    POR_PAGINA = ajustes.items_por_pagina if ajustes else 5
     
     # 2. Llamamos al repositorio que ahora devuelve dos valores
     lista_usuarios, total_usuarios = listar_usuarios_busqueda(filtros, pagina_actual=pagina, por_pagina=POR_PAGINA)
@@ -237,3 +240,33 @@ def eliminar_usuario(user_id):
         flash('El usuario no existe.', 'error')
         
     return redirect(url_for('admin.lista_usuarios'))
+
+
+@admin_bp.route('/ajustes', methods=['GET'])
+@login_required
+@permission_required('ajustes', 'ver')
+def ajustes_form():
+    ajustes = obtener_ajustes()
+    return render_template('admin/ajustes.html', ajustes=ajustes)
+
+
+@admin_bp.route('/ajustes', methods=['POST'])
+@login_required
+@permission_required('ajustes', 'editar')
+def ajustes_guardar():
+    datos = request.form.to_dict()
+
+    datos["sitio_deshabilitado"] = "sitio_deshabilitado" in request.form
+
+    try:
+        editar_ajustes(datos)
+        flash('Ajustes guardados correctamente.', 'success')
+    except ValueError as e:
+        flash(str(e), 'error')
+        ajustes = obtener_ajustes()
+        return render_template('admin/ajustes.html', ajustes=ajustes), 400
+    except Exception:
+        flash('Error interno al guardar los ajustes.', 'error')
+        return redirect(url_for('admin.ajustes_form'))
+
+    return redirect(url_for('admin.ajustes_form'))

@@ -2,12 +2,13 @@ from flask import Blueprint, jsonify, request
 from requests import post  
 from src.core.database import db
 from src.core.models.usuarios import Usuarios
-from src.core.repository.usuarios_repository import (
+from src.core.Repository.usuarios_repository import (
     crear_usuario,  
     listar_usuarios_busqueda,
     actualizar_usuario
 )
 from src.core.services.login_service import autenticar_usuario
+from src.core.Repository.ajuste_repository import obtener_ajustes
 
 
 api_bp = Blueprint('api', __name__, url_prefix='/api/v1')
@@ -184,3 +185,20 @@ def swagger_spec():
             }
         }
     })
+
+
+@api_bp.route('/configuration', methods=['GET'])
+def get_configuration():
+    ajustes = obtener_ajustes()
+    if ajustes is None:
+        return jsonify({
+            "items_por_pagina": 25,
+            "sitio_deshabilitado": False,
+            "mensaje_mantenimiento": "El sitio se encuentra en mantenimiento. Por favor, vuelva más tarde."
+        }), 200
+
+    return jsonify({
+        "items_por_pagina": ajustes.items_por_pagina,
+        "sitio_deshabilitado": ajustes.sitio_deshabilitado,
+        "mensaje_mantenimiento": ajustes.mensaje_mantenimiento
+    }), 200
