@@ -1,219 +1,228 @@
 {% extends "layout.html" %}
 
-{% block title %}Gestión de Personal - Sistema de Alimentación{% endblock %}
+{% block title %}Personal · Sistema de Alimentación{% endblock %}
 {% block page_title %}Gestión de Personal{% endblock %}
 {% block page_subtitle %}Módulo de administración del personal hospitalario{% endblock %}
 
 {% block content %}
-<section class="staff-container" aria-labelledby="staff-heading">
-  <h2 id="staff-heading" class="sr-only">Listado y administración de personal</h2>
-  
-  <!-- Acciones superiores -->
-  <header class="actions-bar">
-    <button 
-      type="button" 
-      class="btn btn--secondary" 
-      onclick="document.getElementById('modal-import').showModal()"
-      aria-haspopup="dialog"
-      aria-controls="modal-import"
-    >
-      Importar CSV
-    </button>
-    <a href="#" class="btn btn--primary">
-      + Nuevo Personal
-    </a>
-  </header>
 
-  <!-- Formulario de Búsqueda, Filtros y Ordenamiento -->
-  <section class="filters-section" aria-labelledby="filters-heading">
-    <h3 id="filters-heading" class="sr-only">Filtros de búsqueda</h3>
-    
-    <form method="GET" action="{{ url_for('personal.index') }}" role="search" class="filters-form">
-      
-      <!-- DNI -->
-      <div class="form-group">
-        <label for="filter-dni">DNI</label>
-        <input 
-          type="text" 
-          id="filter-dni" 
-          name="dni" 
-          placeholder="Ej: 12345678" 
-          value="{{ request.args.get('dni', '') }}"
-          class="form-control"
-        >
-      </div>
-      
-      <!-- Nombre / Apellido -->
-      <div class="form-group">
-        <label for="filter-nombre">Nombre o Apellido</label>
-        <input 
-          type="text" 
-          id="filter-nombre" 
-          name="nombre" 
-          placeholder="Nombre o Apellido" 
-          value="{{ request.args.get('nombre', '') }}"
-          class="form-control"
-        >
-      </div>
-
-      <!-- Sector -->
-      <div class="form-group">
-        <label for="filter-sector">Sector</label>
-        <select id="filter-sector" name="sector" class="form-control">
-          <option value="">Todos los sectores</option>
-          {% for sec in sectores %}
-            <option value="{{ sec.id }}" {% if request.args.get('sector') == sec.id|string %}selected{% endif %}>
-              {{ sec.nombre }}
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <!-- Tipo de Personal -->
-      <div class="form-group">
-        <label for="filter-tipo-personal">Tipo de Personal</label>
-        <select id="filter-tipo-personal" name="tipo_personal" class="form-control">
-          <option value="">Todos los tipos de personal</option>
-          {% for tp in tipos_personal %}
-            <option value="{{ tp.id }}" {% if request.args.get('tipo_personal') == tp.id|string %}selected{% endif %}>
-              {{ tp.nombre }}
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <!-- Estado -->
-      <div class="form-group">
-        <label for="filter-estado">Estado</label>
-        <select id="filter-estado" name="estado" class="form-control">
-          <option value="">Todos los estados</option>
-          <option value="1" {% if request.args.get('estado') in ['1', 'activo', 'true'] %}selected{% endif %}>Activo</option>
-          <option value="0" {% if request.args.get('estado') in ['0', 'inactivo', 'false'] %}selected{% endif %}>Inactivo</option>
-        </select>
-      </div>
-
-      <!-- Criterio de Ordenamiento -->
-      <div class="form-group">
-        <label for="filter-order-by">Ordenar por</label>
-        <select id="filter-order-by" name="order_by" class="form-control">
-          <option value="apellido_nombre" {% if request.args.get('order_by', 'apellido_nombre') == 'apellido_nombre' %}selected{% endif %}>Apellido y Nombre</option>
-          <option value="dni" {% if request.args.get('order_by') == 'dni' %}selected{% endif %}>DNI</option>
-          <option value="created_at" {% if request.args.get('order_by') == 'created_at' %}selected{% endif %}>Fecha de creación</option>
-        </select>
-      </div>
-
-      <!-- Sentido del Ordenamiento -->
-      <div class="form-group">
-        <label for="filter-order-dir">Sentido</label>
-        <select id="filter-order-dir" name="order_dir" class="form-control">
-          <option value="asc" {% if request.args.get('order_dir', 'asc') == 'asc' %}selected{% endif %}>Ascendente (A-Z / Menor a Mayor)</option>
-          <option value="desc" {% if request.args.get('order_dir') == 'desc' %}selected{% endif %}>Descendente (Z-A / Mayor a Menor)</option>
-        </select>
-      </div>
-
-      <!-- Acciones de Filtro -->
-      <div class="form-actions">
-        <button type="submit" class="btn btn--primary">Buscar</button>
-        <a href="{{ url_for('personal.index') }}" class="btn btn--link">Limpiar</a>
-      </div>
-    </form>
-  </section>
-
-  <!-- Tabla de Resultados -->
-  <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla de resultados de personal">
-    <table class="table">
-      <caption class="sr-only">Nómina de personal registrado con estado y opciones de edición</caption>
-      <thead>
-        <tr>
-          <th scope="col">DNI</th>
-          <th scope="col">Apellido y Nombre</th>
-          <th scope="col">Tipo</th>
-          <th scope="col">Sector</th>
-          <th scope="col">Menú Predeterminado</th>
-          <th scope="col">Estado</th>
-          <th scope="col">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for p in personas %}
-          <tr>
-            <td><code>{{ p.dni }}</code></td>
-            <th scope="row" class="text-bold">{{ p.apellido }}, {{ p.nombre }}</th>
-            <td>{{ p.tipo_personal if p.tipo_personal else 'N/A' }}</td>
-            <td>{{ p.sector if p.sector else 'Sin sector' }}</td>
-            <td>{{ p.tipo_menu if p.tipo_menu else 'Sin asignar' }}</td>
-            <td>
-              {% if p.activo %}
-                <span class="badge badge--success">Activo</span>
-              {% else %}
-                <span class="badge badge--danger">Inactivo</span>
-              {% endif %}
-            </td>
-            <td>
-              <a href="{{ url_for('personal.detalle', person_id=p.id) }}" class="btn btn--sm" aria-label="Ver detalle de {{ p.nombre }} {{ p.apellido }}">Detalle</a>
-            </td>
-          </tr>
-        {% else %}
-          <tr>
-            <td colspan="7" class="table-empty-cell">No se encontraron registros de personal.</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <!-- Tarjetas de estadísticas superiores -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <span class="stat-card__label">Personal total</span>
+      <span class="stat-card__value">{{ total if total is defined else personas | length }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card__label">Personal activo</span>
+      <span class="stat-card__value">{{ personas | selectattr('activo') | list | length }}</span>
+    </div>
   </div>
 
-  <!-- Paginación Segura (Mantiene ordenamiento al navegar) -->
-  {% set total_pages = ((total - 1) // per_page) + 1 if total and per_page and total > 0 else 1 %}
-  {% if total_pages > 1 %}
-    <nav class="pagination-container" aria-label="Navegación de páginas">
-      <ul class="pagination">
+  <!-- Formulario de Búsqueda Avanzada -->
+  <div class="card">
+    <form method="get" action="{{ url_for('personal.index') }}" class="filters-form">
+        
+        <!-- DNI -->
+        <div class="form-group">
+          <label>DNI</label>
+          <input type="text" name="dni" value="{{ request.args.get('dni', '') }}" placeholder="Número sin puntos">
+        </div>
+
+        <!-- Nombre o Apellido -->
+        <div class="form-group">
+          <label>Nombre o Apellido</label>
+          <input type="text" name="nombre" value="{{ request.args.get('nombre', '') }}" placeholder="Buscar por texto...">
+        </div>
+
+        <!-- Sector -->
+        <div class="form-group">
+          <label>Sector</label>
+          <select name="sector">
+              <option value="">-- Todos --</option>
+              {% for sector in sectores %}
+                <option value="{{ sector.id }}" {% if request.args.get('sector')|string == sector.id|string %}selected{% endif %}>{{ sector.nombre }}</option>
+              {% endfor %}
+          </select>
+        </div>
+
+        <!-- Tipo de Personal -->
+        <div class="form-group">
+          <label>Tipo de Personal</label>
+          <select name="tipo_personal">
+              <option value="">-- Todos --</option>
+              {% for tp in tipos_personal %}
+                <option value="{{ tp.id }}" {% if request.args.get('tipo_personal')|string == tp.id|string %}selected{% endif %}>{{ tp.nombre }}</option>
+              {% endfor %}
+          </select>
+        </div>
+
+        <!-- Estado -->
+        <div class="form-group">
+          <label>Estado</label>
+          <select name="estado">
+              <option value="">-- Todos --</option>
+              <option value="1" {% if request.args.get('estado') in ['1', 'true', 'activo'] %}selected{% endif %}>Activo</option>
+              <option value="0" {% if request.args.get('estado') in ['0', 'false', 'inactivo'] %}selected{% endif %}>Inactivo</option>
+          </select>
+        </div>
+
+        <!-- Ordenar por -->
+        <div class="form-group">
+          <label class="label-accent">Ordenar por</label>
+          <select name="order_by">
+              <option value="apellido_nombre" {% if request.args.get('order_by', 'apellido_nombre') == 'apellido_nombre' %}selected{% endif %}>Apellido y Nombre</option>
+              <option value="dni" {% if request.args.get('order_by') == 'dni' %}selected{% endif %}>DNI</option>
+          </select>
+        </div>
+
+        <!-- Sentido -->
+        <div class="form-group">
+          <label class="label-accent">Sentido</label>
+          <select name="order_dir">
+              <option value="asc" {% if request.args.get('order_dir', 'asc') == 'asc' %}selected{% endif %}>Ascendente (A-Z)</option>
+              <option value="desc" {% if request.args.get('order_dir') == 'desc' %}selected{% endif %}>Descendente (Z-A)</option>
+          </select>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Filtrar</button>
+          <a href="{{ url_for('personal.index') }}" class="btn btn-secondary">Limpiar</a>
+        </div>
+    </form>
+  </div>
+
+  <!-- Contenedor principal de la tabla -->
+  <div class="card">
+    
+    <!-- Barra de herramientas superior -->
+    <div class="toolbar">
+      <span class="toolbar-title">Nómina de Personal</span>
+      
+      <div class="toolbar-actions">
+        <!-- Botón Importar CSV (Abre el diálogo modal) -->
+        <button 
+          type="button" 
+          class="btn btn-secondary" 
+          onclick="document.getElementById('modal-import').showModal()"
+        >
+          Importar CSV
+        </button>
+
+        <!-- Botón Nuevo Personal -->
+        <a href="{{ url_for('personal.nuevo') }}" class="btn btn-primary">
+          + Registrar Personal
+        </a>
+      </div>
+    </div>
+
+    <!-- Tabla interactiva con scroll responsive -->
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="mono">DNI</th>
+            <th>Apellido y Nombre</th>
+            <th>Tipo</th>
+            <th>Sector</th>
+            <th>Menú Predeterminado</th>
+            <th>Estado</th>
+            <th><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in personas %}
+            <tr>
+              <td class="mono is-muted"><code>{{ p.dni }}</code></td>
+              <td class="text-bold">{{ p.apellido }}, {{ p.nombre }}</td>
+              <td>{{ p.tipo_personal if p.tipo_personal else '—' }}</td>
+              <td>{{ p.sector if p.sector else 'Sin sector (Residente)' }}</td>
+              <td>{{ p.tipo_menu if p.tipo_menu else 'Sin asignar' }}</td>
+              <td>
+                {% if p.activo %}
+                  <span class="badge badge--success">Activo</span>
+                {% else %}
+                  <span class="badge badge--neutral">Inactivo</span>
+                {% endif %}
+              </td>
+              <td class="is-actions">
+                <!-- Botón Editar -->
+                <a href="{{ url_for('personal.editar', person_id=p.id) }}" class="btn btn-secondary">
+                    Editar
+                </a>
+                
+                <!-- Botón Eliminar / Desactivar con confirmación JS -->
+                <form method="post" action="{{ url_for('personal.eliminar', person_id=p.id) }}" class="inline-form" onsubmit="return confirm('¿Estás seguro de que querés eliminar/desactivar este registro de personal?');">
+                    <button type="submit" class="btn btn-danger">
+                      Eliminar
+                    </button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="7" class="is-muted text-center">No se encontraron registros de personal.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginación estilo Card -->
+    {% set total_paginas = ((total - 1) // per_page) + 1 if total and per_page and total > 0 else 1 %}
+    <div class="pagination">
+      <div>
+        Mostrando página <strong>{{ page }}</strong> de <strong>{{ total_paginas }}</strong>
+      </div>
+      
+      <div class="pagination__pages">
         <!-- Botón Anterior -->
         {% if page > 1 %}
-          <li>
-            <a href="{{ url_for('personal.index', page=page-1, dni=request.args.get('dni'), nombre=request.args.get('nombre'), sector=request.args.get('sector'), tipo_personal=request.args.get('tipo_personal'), estado=request.args.get('estado'), order_by=request.args.get('order_by'), order_dir=request.args.get('order_dir')) }}" class="btn btn--sm">
-              &laquo; Anterior
-            </a>
-          </li>
+          <a href="{{ url_for('personal.index', page=page-1, dni=request.args.get('dni'), nombre=request.args.get('nombre'), sector=request.args.get('sector'), tipo_personal=request.args.get('tipo_personal'), estado=request.args.get('estado'), order_by=request.args.get('order_by'), order_dir=request.args.get('order_dir')) }}" class="pagination__page">&laquo;</a>
+        {% else %}
+          <span class="pagination__page is-disabled">&laquo;</span>
         {% endif %}
 
-        <!-- Indicador de Página -->
-        <li class="pagination-info">
-          <span>Página {{ page }} de {{ total_pages }} (Total: {{ total }})</span>
-        </li>
+        <!-- Números de Páginas -->
+        {% for p in range(1, total_paginas + 1) %}
+          {% if p == page %}
+            <span class="pagination__page is-active">{{ p }}</span>
+          {% else %}
+            <a href="{{ url_for('personal.index', page=p, dni=request.args.get('dni'), nombre=request.args.get('nombre'), sector=request.args.get('sector'), tipo_personal=request.args.get('tipo_personal'), estado=request.args.get('estado'), order_by=request.args.get('order_by'), order_dir=request.args.get('order_dir')) }}" class="pagination__page">{{ p }}</a>
+          {% endif %}
+        {% endfor %}
 
         <!-- Botón Siguiente -->
-        {% if page < total_pages %}
-          <li>
-            <a href="{{ url_for('personal.index', page=page+1, dni=request.args.get('dni'), nombre=request.args.get('nombre'), sector=request.args.get('sector'), tipo_personal=request.args.get('tipo_personal'), estado=request.args.get('estado'), order_by=request.args.get('order_by'), order_dir=request.args.get('order_dir')) }}" class="btn btn--sm">
-              Siguiente &raquo;
-            </a>
-          </li>
+        {% if page < total_paginas %}
+          <a href="{{ url_for('personal.index', page=page+1, dni=request.args.get('dni'), nombre=request.args.get('nombre'), sector=request.args.get('sector'), tipo_personal=request.args.get('tipo_personal'), estado=request.args.get('estado'), order_by=request.args.get('order_by'), order_dir=request.args.get('order_dir')) }}" class="pagination__page">&raquo;</a>
+        {% else %}
+          <span class="pagination__page is-disabled">&raquo;</span>
         {% endif %}
-      </ul>
-    </nav>
-  {% endif %}
-
-</section>
-
-<!-- Modal Importación Masiva CSV -->
-<dialog id="modal-import" class="modal-dialog" aria-labelledby="modal-import-title" aria-describedby="modal-import-desc">
-  <div class="modal-content">
-    <h3 id="modal-import-title">Importación masiva de personal</h3>
-    <p id="modal-import-desc" class="help-text">
-      Seleccione un archivo CSV con las columnas: <code>dni, nombre, apellido, tipo_personal, sector, tipo_menu</code>.
-    </p>
-    
-    <form action="#" method="POST" enctype="multipart/form-data">
-      <div class="form-group">
-        <label for="archivo_csv">Archivo CSV:</label>
-        <input type="file" id="archivo_csv" name="archivo_csv" accept=".csv" required class="form-control">
       </div>
-      
-      <footer class="modal-actions">
-        <button type="button" class="btn btn--secondary" onclick="document.getElementById('modal-import').close()">Cancelar</button>
-        <button type="submit" class="btn btn--primary">Importar</button>
-      </footer>
-    </form>
+    </div>
+
   </div>
-</dialog>
+
+  <!-- Modal Importación Masiva CSV -->
+  <dialog id="modal-import" class="modal-dialog" aria-labelledby="modal-import-title">
+    <div class="modal-content">
+      <h3 id="modal-import-title">Importación masiva de personal</h3>
+      <p class="modal-desc">
+        Seleccione un archivo CSV con las columnas: <code>dni, nombre, apellido, tipo_personal, sector, tipo_menu</code>.
+      </p>
+      
+      <form action="{{ url_for('personal.importar_csv') }}" method="POST" enctype="multipart/form-data">
+        <div class="form-group">
+          <label for="archivo_csv">Archivo CSV:</label>
+          <input type="file" id="archivo_csv" name="archivo_csv" accept=".csv" required>
+        </div>
+        
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-import').close()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Importar</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
 {% endblock %}
