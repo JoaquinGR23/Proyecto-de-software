@@ -1,6 +1,6 @@
 from datetime import date
 from src.core.models.pedido import Pedido
-from src.core.repository.pedido_repository import crear_pedido, obtener_pedido
+from src.core.Repository.pedido_repository import crear_pedido, obtener_pedido
 
 def run():
     if not obtener_pedido(sector_id=1, fecha=date.today()):

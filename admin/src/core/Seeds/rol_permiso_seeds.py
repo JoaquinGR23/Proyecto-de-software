@@ -1,6 +1,6 @@
-from src.core.repository.roles_repository import listar_roles
-from src.core.repository.permisos_repository import listar_permisos
-from src.core.repository.rol_permiso_repository import asignar_permiso
+from src.core.Repository.roles_repository import listar_roles
+from src.core.Repository.permisos_repository import listar_permisos
+from src.core.Repository.rol_permiso_repository import asignar_permiso
 
 def run():
     roles = listar_roles()

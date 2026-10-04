@@ -1,5 +1,5 @@
 from src.core.models.permiso import Permiso
-from src.core.repository.permisos_repository import crear_permiso, obtener_permiso_especifico
+from src.core.Repository.permisos_repository import crear_permiso, obtener_permiso_especifico
 
 def run():
     modulos = {

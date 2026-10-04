@@ -1,10 +1,10 @@
-from src.core.repository.usuarios_repository import (
+from src.core.Repository.usuarios_repository import (
     obtener_usuario_por_id,
     email_en_uso_por_otro,
     editar_usuario as repo_editar_usuario,
 )
-from src.core.repository.roles_repository import listar_roles, obtener_rol_por_id
-from src.core.repository.sectores_repository import listar_sectores
+from src.core.Repository.roles_repository import listar_roles, obtener_rol_por_id
+from src.core.Repository.sectores_repository import listar_sectores
 from src.core.models.usuarios import Usuarios
 
 ROL_JEFE = "Jefe de Servicio"

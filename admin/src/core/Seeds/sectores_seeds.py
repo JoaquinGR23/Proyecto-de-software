@@ -1,5 +1,5 @@
 from src.core.models.sectores import Sectores
-from src.core.repository.sectores_repository import crear_sector
+from src.core.Repository.sectores_repository import crear_sector
 
 
 def run():

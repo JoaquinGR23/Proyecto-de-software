@@ -6,14 +6,14 @@ from src.core.services.session_service import login_required
 from src.core.services.permisos_service import permission_required
 
 #se importa la función obtener_todos_los_usuarios 
-from src.core.repository.usuarios_repository import (   
+from src.core.Repository.usuarios_repository import (   
     listar_usuarios_busqueda,
     cambiar_rol_de_usuario, 
     crear_usuario,
     obtener_usuario_por_id
 )
-from src.core.repository.roles_repository import listar_roles
-from src.core.repository.sectores_repository import listar_sectores
+from src.core.Repository.roles_repository import listar_roles
+from src.core.Repository.sectores_repository import listar_sectores
 from src.core.services.usuario_service import editar_usuario as service_editar_usuario
 
 import re, math
