@@ -1,0 +1,202 @@
+{% extends "layout.html" %}
+
+{% block title %}Usuarios · Sistema de Alimentación{% endblock %}
+{% block page_title %}Usuarios{% endblock %}
+{% block page_subtitle %}Gestión y control de usuarios del sistema{% endblock %}
+
+{% block content %}
+
+  <!-- Tarjetas de estadísticas superiores -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <span class="stat-card__label">Usuarios totales</span>
+      <span class="stat-card__value">{{ usuarios | length }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card__label">Usuarios activos</span>
+      <span class="stat-card__value">{{ usuarios | selectattr('activo') | list | length }}</span>
+    </div>
+  </div>
+
+  <!-- NUEVA UBICACIÓN: Formulario de Búsqueda Avanzada Avanzada (Fuera de la toolbar) -->
+  <div class="card" style="margin-bottom: 20px; padding: 20px;">
+    <form method="get" action="{{ url_for('admin.lista_usuarios') }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: flex-end;">
+        
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600;">Nombre o Apellido</label>
+          <input type="text" name="nombre_apellido" value="{{ filtros_activos.get('nombre_apellido', '') }}" placeholder="Buscar por texto...">
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600;">Email</label>
+          <input type="text" name="email" value="{{ filtros_activos.get('email', '') }}" placeholder="ejemplo@mail.com">
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600;">DNI</label>
+          <input type="text" name="dni" value="{{ filtros_activos.get('dni', '') }}" placeholder="Número sin puntos">
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600;">Estado</label>
+          <select name="activo">
+              <option value="">-- Todos --</option>
+              <option value="true" {% if filtros_activos.get('activo') == 'true' %}selected{% endif %}>Activo (Desbloqueado)</option>
+              <option value="false" {% if filtros_activos.get('activo') == 'false' %}selected{% endif %}>Inactivo (Bloqueado)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600;">Rol</label>
+          <select name="rol_id">
+              <option value="">-- Todos --</option>
+              {% for rol in roles %}
+                <option value="{{ rol.id }}" {% if filtros_activos.get('rol_id')|int == rol.id %}selected{% endif %}>{{ rol.nombre }}</option>
+              {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600;">Sector</label>
+          <select name="sector_id">
+              <option value="">-- Todos --</option>
+              {% for sector in sectores %}
+                <option value="{{ sector.id }}" {% if filtros_activos.get('sector_id')|int == sector.id %}selected{% endif %}>{{ sector.nombre }}</option>
+              {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600; color: var(--accent);">Ordenar por</label>
+          <select name="sort">
+              <option value="fecha" {% if filtros_activos.get('sort') == 'fecha' %}selected{% endif %}>Fecha de Creación</option>
+              <option value="apellido_nombre" {% if filtros_activos.get('sort') == 'apellido_nombre' %}selected{% endif %}>Apellido y Nombre</option>
+              <option value="email" {% if filtros_activos.get('sort') == 'email' %}selected{% endif %}>Correo Electrónico</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600; color: var(--accent);">Sentido</label>
+          <select name="order">
+              <option value="desc" {% if filtros_activos.get('order') == 'desc' %}selected{% endif %}>Descendente (Z-A / Nuevo)</option>
+              <option value="asc" {% if filtros_activos.get('order') == 'asc' %}selected{% endif %}>Ascendente (A-Z / Viejo)</option>
+          </select>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <button type="submit" class="btn btn-primary" style="flex: 1; justify-content: center; height: 38px;">Filtrar</button>
+          <a href="{{ url_for('admin.lista_usuarios') }}" class="btn btn-secondary" style="flex: 1; justify-content: center; height: 38px; display: inline-flex; align-items: center;">Limpiar</a>
+        </div>
+    </form>
+  </div>
+
+  <!-- Contenedor principal de la tabla -->
+  <div class="card">
+    
+    <!-- Barra de herramientas superior (Limpia y alineada) -->
+    <div class="toolbar" style="padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; width: 100%;">
+      <span style="font-size: 15px; font-weight: 600; color: var(--text-primary);">Listado de Usuarios</span>
+      
+      <!-- Botón de Registro ubicado correctamente a la derecha -->
+      <a href="{{ url_for('admin.admin_crear_usuario_form') }}" class="btn btn-primary" style="background-color: var(--accent); color: white; padding: 6px 12px; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: 500;">
+        + Registrar Usuario
+      </a>
+    </div>
+
+    <!-- Tabla interactiva con scroll responsive -->
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Email</th>
+            <th class="mono">DNI</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for usuario in usuarios %}
+            <tr>
+              <td style="font-weight: 600;">{{ usuario.nombre }} {{ usuario.apellido }}</td>
+              <td class="is-muted">{{ usuario.email }}</td>
+              <td class="mono is-muted">{{ usuario.dni }}</td>
+              <td>{{ usuario.rol.nombre if usuario.rol else '—' }}</td>
+              <td>
+                {% if usuario.activo %}
+                  <span class="badge badge--success">Activo</span>
+                {% else %}
+                  <span class="badge badge--neutral">Inactivo</span>
+                {% endif %}
+              </td>
+              <td class="is-actions">
+                <!-- Botón Activar / Desactivar Inteligente -->
+                <form method="post" action="{{ url_for('admin.toggle_usuario', user_id=usuario.id) }}" style="display: inline-block; margin: 0;">
+                    <button type="submit" class="btn btn-secondary" 
+                            {% if usuario.rol_id == 1 and usuario.activo %} 
+                            disabled 
+                            title="Los administradores no pueden ser bloqueados" 
+                            style="opacity: 0.5; cursor: not-allowed;"
+                            {% endif %}>
+                    {{ 'Desactivar' if usuario.activo else 'Activar' }}
+                    </button>
+                </form>
+                
+                <!-- Botón Editar -->
+                <a href="{{ url_for('admin.admin_editar_usuario', user_id=usuario.id) }}" class="btn btn-secondary" style="display: inline-flex; align-items: center; margin: 0;">
+                    Editar
+                </a>
+                
+                <!-- Botón Eliminar con confirmación de JavaScript -->
+                <form method="post" action="{{ url_for('admin.eliminar_usuario', user_id=usuario.id) }}" style="display: inline-block; margin: 0;" onsubmit="return confirm('¿Estás seguro de que querés eliminar permanentemente a este usuario?');">
+                    <button type="submit" class="btn btn-danger" style="color: var(--danger-fg); border: 1px solid var(--danger-fg); background: transparent; padding: 0 16px; height: 38px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 13.5px;">
+                      Eliminar
+                    </button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6" class="is-muted" style="text-align: center;">No se encontraron usuarios.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <div>
+        Mostrando página <strong>{{ pagina_actual }}</strong> de <strong>{{ total_paginas }}</strong>
+      </div>
+      
+      <div class="pagination__pages">
+        <!-- Botón Anterior -->
+        {% if pagina_actual > 1 %}
+          <a href="{{ url_for('admin.lista_usuarios', **dict(filtros_activos, page=pagina_actual - 1)) }}" class="pagination__page">&laquo;</a>
+        {% else %}
+          <span class="pagination__page is-disabled">&laquo;</span>
+        {% endif %}
+
+        <!-- Números de Páginas -->
+        {% for p in range(1, total_paginas + 1) %}
+          {% if p == pagina_actual %}
+            <span class="pagination__page is-active">{{ p }}</span>
+          {% else %}
+            <a href="{{ url_for('admin.lista_usuarios', **dict(filtros_activos, page=p)) }}" class="pagination__page">{{ p }}</a>
+          {% endif %}
+        {% endfor %}
+
+        <!-- Botón Siguiente -->
+        {% if pagina_actual < total_paginas %}
+          <a href="{{ url_for('admin.lista_usuarios', **dict(filtros_activos, page=pagina_actual + 1)) }}" class="pagination__page">&raquo;</a>
+        {% else %}
+          <span class="pagination__page is-disabled">&raquo;</span>
+        {% endif %}
+      </div>
+    </div>
+
+
+  </div>
+
+{% endblock %}

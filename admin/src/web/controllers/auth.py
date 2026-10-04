@@ -20,7 +20,9 @@ def authenticate():
     if not user:
         flash('Usuario o contraseña incorrectos', 'error')
         return redirect(url_for('auth.login'))
-    
+    elif not user.activo:
+        flash('Usuario inactivo', 'error')
+        return redirect(url_for('auth.login'))
     # Inicializamos la sesión con los datos del usuario
     inicializar_sesion_con_usuario(user, session)
     return redirect(url_for('admin.dashboard'))

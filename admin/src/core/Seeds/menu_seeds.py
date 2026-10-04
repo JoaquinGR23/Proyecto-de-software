@@ -1,5 +1,5 @@
 from src.core.models.tipo_menu import TipoMenu
-from src.core.repository.menu_repository import crear_tipo_menu, obtener_tipo_menu_por_nombre
+from src.core.Repository.menu_repository import crear_tipo_menu, obtener_tipo_menu_por_nombre
 
 def run():
     nombres = ["General", "Vegetariano", "Celíaco"] 
