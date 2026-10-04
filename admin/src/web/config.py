@@ -7,7 +7,7 @@ class Config:
     SESSION_TYPE = "filesystem"
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_size": 10, 
-        "pool_recycled": 60, 
+        "pool_recycle": 60, 
         "pool_pre_ping": True
     }
 
