@@ -1,21 +1,25 @@
 from flask import Blueprint, render_template, request, flash, redirect, url_for, abort
 from datetime import date
+import math
 from src.core.Repository.personal.personal_repository import listar_personal, obtener_personal_por_id, crear_personal, eliminar_o_desactivar_personal, actualizar_personal, importar_personal_csv
 from src.core.Repository.sectores_repository import listar_sectores
 from src.core.Repository.tipos_personal_repository import listar_tipos_personal
 from src.core.Repository.menu_repository import listar_tipos_menu
 from src.core.services.session_service import login_required
+from src.core.services.permisos_service import permission_required
 
 
-bp = Blueprint('personal', __name__, url_prefix='/personnel')
+bp = Blueprint('personal', __name__, url_prefix='/personal')
 
 @bp.get('/')
 @login_required
+@permission_required('personal', 'ver')
 def index():
-    # 1. Obtener la página actual
-    page = request.args.get('page', 1, type=int)
+    # 1. Capturamos los filtros limpios de la URL para reinsertarlos en el HTML y la paginación
+    filtros_activos = request.args.to_dict()
 
     # 2. Extraer parámetros de búsqueda de la URL
+    page = request.args.get('page', 1, type=int)
     dni = request.args.get('dni', type=str)
     nombre = request.args.get('nombre', type=str)
     sector_id = request.args.get('sector', type=int)
@@ -23,8 +27,8 @@ def index():
     tipo_menu_id = request.args.get('tipo_menu', type=int)
     
     # Parámetros opcionales de ordenamiento
-    order_by = request.args.get('order_by', 'apellido_nombre', type=str)
-    order_dir = request.args.get('order_dir', 'asc', type=str)
+    order_by = request.args.get('sort', 'apellido_nombre', type=str)
+    order_dir = request.args.get('order', 'asc', type=str)
 
     # Manejo del booleano para 'activo'
     estado = request.args.get('estado', type=str)
@@ -36,8 +40,7 @@ def index():
         elif estado_clean in ['inactivo', '0', 'false']:
             activo = False
 
-    # 3. Llamar al repository desplegando los parámetros nombrados
-    # `listar_personal` retorna: (items, total, page, per_page)
+    # 3. Llamada al repositorio
     lista, total, page, per_page = listar_personal(
         page=page,
         dni=dni,
@@ -49,51 +52,31 @@ def index():
         order_dir=order_dir
     )
 
-    # 4. Formatear la lista de objetos persona para la plantilla
-    personas = [
-        {
-            "id": p.id, 
-            "dni": p.dni, 
-            "nombre": p.nombre, 
-            "apellido": p.apellido,
-            "tipo_personal": p.tipo_personal.nombre if p.tipo_personal else None,
-            "sector": p.sector.nombre if p.sector else "Sin sector (Residente)",
-            "tipo_menu": p.tipo_menu.nombre if p.tipo_menu else None,
-            "activo": p.activo
-        }
-        for p in lista
-    ]
+    # 4. Cálculo de total de páginas para la paginación del HTML
+    total_paginas = math.ceil(total / per_page) if total > 0 else 1
 
-    # 5. Cargar datos auxiliares para los select/filtros
+    # 5. Cargar datos auxiliares para los select de filtros
     sectores = listar_sectores()
     tipos_personal = listar_tipos_personal()
     tipos_menu = listar_tipos_menu()
 
     return render_template(
         'personal/index.html', 
-        personas=personas, 
+        personas=lista,                       # Pasamos las instancias directas de SQLAlchemy
         sectores=sectores,
         tipos_personal=tipos_personal,
         tipos_menu=tipos_menu,
-        page=page,
+        pagina_actual=page,                  # Requerido por la paginación
+        total_paginas=total_paginas,          # Requerido por la paginación
         total=total,
-        per_page=per_page,
-        # Mantener los valores seleccionados en el formulario HTML
-        filters={
-            "dni": dni,
-            "nombre": nombre,
-            "sector": sector_id,
-            "tipo_personal": tipo_personal_id,
-            "tipo_menu": tipo_menu_id,
-            "estado": estado,
-            "order_by": order_by,
-            "order_dir": order_dir
-        }
+        filtros_activos=filtros_activos       # Mantiene los selects e inputs seleccionados
     )
 
 @bp.route("/nuevo", methods=["GET", "POST"])
 @login_required
+@permission_required('personal', 'crear')
 def nuevo():
+    errores = {}
     if request.method == "POST":
         payload = {
             "dni": request.form.get("dni"),
@@ -120,7 +103,9 @@ def nuevo():
     sectores = listar_sectores()
 
     return render_template(
-        "personal/nuevo.html",
+        "personal/form.html",
+        persona={},
+        errores=errores,
         tipos_personal=tipos_personal,
         tipos_menu=tipos_menu,
         sectores=sectores,
@@ -128,7 +113,9 @@ def nuevo():
 
 @bp.route("/<int:person_id>/editar", methods=["GET", "POST"])
 @login_required
+@permission_required('personal', 'editar')
 def editar(person_id):
+    errores = {}
     persona = obtener_personal_por_id(person_id)
     if not persona:
         abort(404)
@@ -158,8 +145,9 @@ def editar(person_id):
     sectores = listar_sectores()
 
     return render_template(
-        "personal/editar.html",
+        "personal/form.html",
         persona=persona,
+        errores=errores,
         tipos_personal=tipos_personal,
         tipos_menu=tipos_menu,
         sectores=sectores,
@@ -235,6 +223,7 @@ def listar_personal_sector(sector_id):
 
 @bp.post("/<int:person_id>/eliminar")
 @login_required
+@permission_required('personal', 'eliminar')
 def eliminar(person_id):
     exito, accion, mensaje = eliminar_o_desactivar_personal(person_id)
     

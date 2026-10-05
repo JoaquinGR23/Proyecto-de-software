@@ -1,3 +1,5 @@
+import re
+
 from src.core.database import db
 import io
 import csv
@@ -205,99 +207,108 @@ def activar_personal(person_id: int):
     session.commit()
     return True, persona
 
-def importar_personal_csv(archivo_csv_stream):
-    """
-    Lee un archivo CSV de personal, valida cada fila con las reglas de negocio
-    y retorna un resumen con procesados, importados y rechazados con sus motivos.
-    """
-    session = db.session
-    
-    # 1. Cargar diccionarios auxiliares para mapear nombres de texto en el CSV a sus IDs en BD
-    tipos_personal = {tp.nombre.strip().lower(): tp.id for tp in session.query(TipoPersonal).all()}
-    tipos_menu = {tm.nombre.strip().lower(): tm.id for tm in session.query(TipoMenu).all()}
-    sectores = {sec.nombre.strip().lower(): sec.id for sec in session.query(Sectores).all()}
 
-    # 2. Leer el stream del archivo subido (asumiendo formato UTF-8)
-    if isinstance(archivo_csv_stream, bytes):
-        archivo_text = io.StringIO(archivo_csv_stream.decode("utf-8-sig"))
-    elif isinstance(archivo_csv_stream, str):
-        archivo_text = io.StringIO(archivo_csv_stream)
-    else:
-        archivo_text = io.TextIOWrapper(archivo_csv_stream, encoding="utf-8-sig")
+def importar_personal_csv(file_stream):
+    reporte = {
+        "procesados": 0,
+        "importados": 0,
+        "rechazados_cant": 0,
+        "errores_detalle": []
+    }
 
-    reader = csv.DictReader(archivo_text)
+    # 1. Mapeos de nombres a IDs (Nombre -> ID)
+    mapa_sectores = {s.nombre.strip().lower(): s.id for s in db.session.query(Sectores).all()}
+    mapa_tipos_personal = {tp.nombre.strip().lower(): tp.id for tp in db.session.query(TipoPersonal).all()}
+    mapa_tipos_menu = {tm.nombre.strip().lower(): tm.id for tm in db.session.query(TipoMenu).all()}
 
-    registros_procesados = 0
-    registros_importados = 0
-    registros_rechazados = []
+    # 2. Parsear el archivo CSV
+    stream = io.TextIOWrapper(file_stream, encoding='utf-8-sig')
+    reader = csv.DictReader(stream)
 
-    # 3. Procesar fila por fila
-    for numero_fila, fila in enumerate(reader, start=2):  # start=2 considerando el encabezado en la fila 1
-        registros_procesados += 1
+    for i, fila in enumerate(reader, start=2):
+        reporte["procesados"] += 1
 
-        # Extraer campos limpios del CSV
         dni = fila.get("dni", "").strip()
         nombre = fila.get("nombre", "").strip()
         apellido = fila.get("apellido", "").strip()
-        str_tipo_personal = fila.get("tipo_personal", "").strip().lower()
-        str_sector = fila.get("sector", "").strip().lower()
-        str_tipo_menu = fila.get("tipo_menu", "").strip().lower()
+        
+        nombre_tipo_personal = fila.get("tipo_personal", "").strip().lower()
+        nombre_sector = fila.get("sector", "").strip().lower()
+        nombre_tipo_menu = fila.get("tipo_menu", "").strip().lower()
 
-        # Resolver IDs a partir de los nombres ingresados en el CSV
-        staff_type_id = tipos_personal.get(str_tipo_personal)
-        menu_type_id = tipos_menu.get(str_tipo_menu)
-        sector_id = sectores.get(str_sector) if str_sector else None
+        # Pre-mapeo de nombres del CSV a sus IDs en BD
+        tipo_personal_id = mapa_tipos_personal.get(nombre_tipo_personal)
+        sector_id = mapa_sectores.get(nombre_sector) if nombre_sector else None
+        tipo_menu_id = mapa_tipos_menu.get(nombre_tipo_menu) if nombre_tipo_menu else None
 
+        # Si mandaron texto en sector o menú pero no existe en los mapas, rechazamos temprano
+        if nombre_sector and not sector_id:
+            reporte["rechazados_cant"] += 1
+            reporte["errores_detalle"].append({
+                "fila": i,
+                "dni": dni,
+                "error": f"El sector '{fila.get('sector')}' no existe en el sistema."
+            })
+            continue
+
+        if nombre_tipo_menu and not tipo_menu_id:
+            reporte["rechazados_cant"] += 1
+            reporte["errores_detalle"].append({
+                "fila": i,
+                "dni": dni,
+                "error": f"El tipo de menú '{fila.get('tipo_menu')}' no existe en el sistema."
+            })
+            continue
+
+        # 3. Armar el payload para la función de validación
         payload = {
             "dni": dni,
             "firstname": nombre,
             "lastname": apellido,
-            "staff_type_id": staff_type_id,
-            "menu_type_id": menu_type_id,
+            "staff_type_id": tipo_personal_id,
             "sector_id": sector_id,
+            "menu_type_id": tipo_menu_id,
             "is_active": True
         }
 
-        # Aplicar el validador del dominio
-        is_valid, errors, cleaned_data = validate_person_payload(payload, session)
+        # 4. REUTILIZACIÓN DE VALIDATOR: Delegamos la lógica al validador central
+        es_valido, errores_dict, cleaned_data = validate_person_payload(payload, db.session)
 
-        # Validaciones de resolución de nombres adicionales si no se encontraron en BD
-        if not staff_type_id and str_tipo_personal:
-            errors["tipo_personal"] = f"El tipo de personal '{fila.get('tipo_personal')}' no existe en la base de datos."
-        if not menu_type_id and str_tipo_menu:
-            errors["tipo_menu"] = f"El tipo de menú '{fila.get('tipo_menu')}' no existe en la base de datos."
-        if str_sector and not sector_id:
-            errors["sector"] = f"El sector '{fila.get('sector')}' no existe en la base de datos."
-
-        if errors:
-            registros_rechazados.append({
-                "fila": numero_fila,
+        if not es_valido:
+            # Unificamos los errores devueltos por el validador
+            mensaje_error = " | ".join(f"{campo}: {msj}" for campo, msj in errores_dict.items())
+            reporte["rechazados_cant"] += 1
+            reporte["errores_detalle"].append({
+                "fila": i,
                 "dni": dni,
-                "nombre_completo": f"{apellido}, {nombre}",
-                "errores": list(errors.values())
+                "error": mensaje_error
             })
             continue
 
-        # Crear y persistir el objeto Personal
-        persona = Personal(
+        # 5. Si es válido, instanciamos usando cleaned_data
+        nueva_persona = Personal(
             dni=cleaned_data["dni"],
             nombre=cleaned_data["firstname"],
             apellido=cleaned_data["lastname"],
             tipo_personal_id=cleaned_data["staff_type_id"],
-            tipo_menu_id=cleaned_data["menu_type_id"],
             sector_id=cleaned_data.get("sector_id"),
-            activo=True
+            tipo_menu_id=cleaned_data["menu_type_id"],
+            activo=cleaned_data["is_active"]
         )
-        session.add(persona)
-        registros_importados += 1
+        db.session.add(nueva_persona)
+        reporte["importados"] += 1
 
-    # Si hubo al menos un alta exitosa, confirmamos la transacción
-    if registros_importados > 0:
-        session.commit()
+    # 6. Guardar en la base de datos
+    try:
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        reporte["importados"] = 0
+        reporte["rechazados_cant"] = reporte["procesados"]
+        reporte["errores_detalle"].append({
+            "fila": 0,
+            "dni": "-",
+            "error": f"Error al guardar en la base de datos: {str(e)}"
+        })
 
-    return {
-        "procesados": registros_procesados,
-        "importados": registros_importados,
-        "rechazados_cant": len(registros_rechazados),
-        "errores_detalle": registros_rechazados
-    }
+    return reporte

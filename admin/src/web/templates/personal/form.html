@@ -1,104 +1,104 @@
 {% extends "layout.html" %}
 
-{% block title %}{{ 'Editar' if persona else 'Nuevo' }} Personal - Sistema de Alimentación{% endblock %}
-{% block page_title %}{{ 'Editar' if persona else 'Registrar' }} Personal{% endblock %}
+{% set es_edicion = persona.id is defined and persona.id is not none %}
+
+{% block title %}{{ 'Editar' if es_edicion else 'Registrar' }} personal · Sistema de Alimentación{% endblock %}
+{% block page_title %}Personal{% endblock %}
+{% block page_subtitle %}{{ 'Editar datos de personal' if es_edicion else 'Registrar nuevo integrante del personal' }}{% endblock %}
 
 {% block content %}
-<div style="max-width: 700px; margin: 0 auto; background: #fff; padding: 1.5rem; border-radius: 8px; border: 1px solid #e0e0e0;">
-  
-  <form method="POST" action="{{ url_for('staff.edit', id=persona.id) if persona else url_for('staff.create') }}">
-    
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
-      <div>
-        <label for="dni">DNI *</label>
-        <input type="text" id="dni" name="dni" value="{{ request.form.get('dni', persona.dni if persona else '') }}" required pattern="[0-9]{7,8}" title="Debe contener entre 7 y 8 dígitos numéricos" class="form-control">
-      </div>
+<div class="card">
+  <form method="post" class="form-grid" novalidate>
 
-      <div>
-        <label for="activo">Estado</label>
-        <select id="activo" name="activo" class="form-control">
-          <option value="1" {{ 'selected' if (persona and persona.activo) or not persona else '' }}>Activo</option>
-          <option value="0" {{ 'selected' if persona and not persona.activo else '' }}>Inactivo</option>
-        </select>
-      </div>
+    <!-- DNI -->
+    <div class="form-group">
+      <label for="dni">DNI <span class="required">*</span></label>
+      <input type="text" id="dni" name="dni" value="{{ request.form.dni if request.form.dni else (persona.dni if es_edicion else '') }}" required pattern="^\d{7,8}$">
+      {% if errores and errores.dni %}
+        <span class="error-message">⚠️ {{ errores.dni }}</span>
+      {% endif %}
     </div>
 
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
-      <div>
-        <label for="nombre">Nombre *</label>
-        <input type="text" id="nombre" name="nombre" value="{{ request.form.get('nombre', persona.nombre if persona else '') }}" required class="form-control">
-      </div>
-
-      <div>
-        <label for="apellido">Apellido *</label>
-        <input type="text" id="apellido" name="apellido" value="{{ request.form.get('apellido', persona.apellido if persona else '') }}" required class="form-control">
-      </div>
+    <!-- Nombre -->
+    <div class="form-group">
+      <label for="nombre">Nombre <span class="required">*</span></label>
+      <input type="text" id="nombre" name="nombre" value="{{ request.form.nombre if request.form.nombre else (persona.nombre if es_edicion else '') }}" required>
+      {% if errores and errores.nombre %}
+        <span class="error-message">⚠️ {{ errores.nombre }}</span>
+      {% endif %}
     </div>
 
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
-      <div>
-        <label for="staff_type_id">Tipo de Personal *</label>
-        <select id="staff_type_id" name="staff_type_id" required class="form-control" onchange="toggleSectorSelect(this)">
-          <option value="">Seleccione un tipo</option>
-          {% for tipo in tipos_personal %}
-            <option value="{{ tipo.id }}" data-es-residente="{{ '1' if tipo.es_residente else '0' }}" {{ 'selected' if (request.form.get('staff_type_id')|string == tipo.id|string) or (persona and persona.staff_type_id == tipo.id) else '' }}>
-              {{ tipo.nombre }}
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div>
-        <label for="sector_id">Sector</label>
-        <select id="sector_id" name="sector_id" class="form-control">
-          <option value="">Sin Sector / No aplica</option>
-          {% for sector in sectores %}
-            <option value="{{ sector.id }}" {{ 'selected' if (request.form.get('sector_id')|string == sector.id|string) or (persona and persona.sector_id == sector.id) else '' }}>
-              {{ sector.nombre }}
-            </option>
-          {% endfor %}
-        </select>
-      </div>
+    <!-- Apellido -->
+    <div class="form-group">
+      <label for="apellido">Apellido <span class="required">*</span></label>
+      <input type="text" id="apellido" name="apellido" value="{{ request.form.apellido if request.form.apellido else (persona.apellido if es_edicion else '') }}" required>
+      {% if errores and errores.apellido %}
+        <span class="error-message">⚠️ {{ errores.apellido }}</span>
+      {% endif %}
     </div>
 
-    <div style="margin-bottom: 1.5rem;">
-      <label for="menu_id">Tipo de Menú Predeterminado *</label>
-      <select id="menu_id" name="menu_id" required class="form-control">
-        <option value="">Seleccione un menú</option>
-        {% for m in menus %}
-          <option value="{{ m.id }}" {{ 'selected' if (request.form.get('menu_id')|string == m.id|string) or (persona and persona.menu_id == m.id) else '' }}>
-            {{ m.nombre }}
-          </option>
+    <!-- Tipo de Personal -->
+    <div class="form-group">
+      <label for="tipo_personal_id">Tipo de Personal <span class="required">*</span></label>
+      <select id="tipo_personal_id" name="tipo_personal_id" required>
+        <option value="">-- Seleccionar --</option>
+        {% for tp in tipos_personal %}
+        <option value="{{ tp.id }}" {% if (request.form.tipo_personal_id|int if request.form.tipo_personal_id else (persona.tipo_personal_id if es_edicion else 0)) == tp.id %}selected{% endif %}>
+          {{ tp.nombre }}
+        </option>
         {% endfor %}
       </select>
+      {% if errores and errores.tipo_personal_id %}
+        <span class="error-message">⚠️ {{ errores.tipo_personal_id }}</span>
+      {% endif %}
     </div>
 
-    <div style="display: flex; gap: 1rem; justify-content: flex-end;">
-      <a href="{{ url_for('staff.index') }}" class="btn btn--secondary">Cancelar</a>
-      <button type="submit" class="btn btn--primary">Guardar</button>
+    <!-- Sector (Opcional según tipo de personal, validado en backend) -->
+    <div class="form-group">
+      <label for="sector_id">Sector</label>
+      <select id="sector_id" name="sector_id">
+        <option value="">-- Seleccionar (No aplica a Residentes) --</option>
+        {% for sector in sectores %}
+        <option value="{{ sector.id }}" {% if (request.form.sector_id|int if request.form.sector_id else (persona.sector_id if (es_edicion and persona.sector_id) else '')) == sector.id %}selected{% endif %}>
+          {{ sector.nombre }}
+        </option>
+        {% endfor %}
+      </select>
+      {% if errores and errores.sector_id %}
+        <span class="error-message">⚠️ {{ errores.sector_id }}</span>
+      {% endif %}
     </div>
 
+    <!-- Tipo de Menú -->
+    <div class="form-group">
+      <label for="tipo_menu_id">Tipo de Menú<span class="required">*</span></label>
+      <select id="tipo_menu_id" name="tipo_menu_id">
+        <option value="">-- Seleccionar --</option>
+        {% for menu in tipos_menu %}
+        <option value="{{ menu.id }}" {% if (request.form.tipo_menu_id|int if request.form.tipo_menu_id else (persona.tipo_menu_id if (es_edicion and persona.tipo_menu_id) else '')) == menu.id %}selected{% endif %}>
+          {{ menu.nombre }}
+        </option>
+        {% endfor %}
+      </select>
+      {% if errores and errores.tipo_menu_id %}
+        <span class="error-message">⚠️ {{ errores.tipo_menu_id }}</span>
+      {% endif %}
+    </div>
+
+    {% if es_edicion %}
+    <!-- Estado Activo/Inactivo (Solo en modo edición) -->
+    <div class="form-group form-group--checkbox">
+      <label for="activo">
+        <input type="checkbox" id="activo" name="activo" value="true" {% if request.form.get('activo') == 'true' or (persona.activo and not request.form) %}checked{% endif %}>
+        Personal activo
+      </label>
+    </div>
+    {% endif %}
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ 'Guardar cambios' if es_edicion else 'Registrar' }}</button>
+      <a href="{{ url_for('personal.index') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
   </form>
 </div>
-
-<script>
-  function toggleSectorSelect(selectElem) {
-    const selectedOption = selectElem.options[selectElem.selectedIndex];
-    const esResidente = selectedOption ? selectedOption.getAttribute('data-es-residente') === '1' : false;
-    const sectorSelect = document.getElementById('sector_id');
-
-    if (esResidente) {
-      sectorSelect.value = "";
-      sectorSelect.disabled = true;
-    } else {
-      sectorSelect.disabled = false;
-    }
-  }
-
-  // Ejecutar al cargar la página para aplicar reglas en caso de edición
-  document.addEventListener('DOMContentLoaded', function() {
-    const selectTipo = document.getElementById('staff_type_id');
-    if (selectTipo) toggleSectorSelect(selectTipo);
-  });
-</script>
 {% endblock %}
