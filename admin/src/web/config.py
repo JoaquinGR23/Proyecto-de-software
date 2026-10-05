@@ -12,7 +12,7 @@ class Config:
     }
 
 class ProductionConfig(Config):
-    SQLALCHEMY_ENGINES = {"default": environ.get("DATABASE_URL") }
+    SQLALCHEMY_ENGINES = {"default": environ.get("URL") or environ.get("DATABASE_URL")}
 
 class DevelopmentConfig(Config):
 
