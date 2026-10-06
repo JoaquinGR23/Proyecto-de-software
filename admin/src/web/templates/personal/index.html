@@ -66,6 +66,7 @@
           <select name="sort">
               <option value="apellido_nombre" {% if filtros_activos.get('sort') == 'apellido_nombre' %}selected{% endif %}>Apellido y Nombre</option>
               <option value="dni" {% if filtros_activos.get('sort') == 'dni' %}selected{% endif %}>DNI</option>
+              <option value="fecha_creacion" {% if filtros_activos.get('sort') == 'fecha_creacion' %}selected{% endif %}>Fecha de Creación</option>
           </select>
         </div>
 

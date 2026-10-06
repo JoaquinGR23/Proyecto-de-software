@@ -93,7 +93,7 @@ def listar_personal(
 
     if order_by == "dni":
         query = query.order_by(direccion(Personal.dni))
-    elif order_by == "created_at":
+    elif order_by == "fecha_creacion":
         query = query.order_by(direccion(Personal.created_at))
     else:  # Por defecto: Apellido y Nombre
         if order_dir == "asc":
