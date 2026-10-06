@@ -7,7 +7,7 @@ from src.core.Repository.tipos_personal_repository import listar_tipos_personal
 from src.core.Repository.menu_repository import listar_tipos_menu
 from src.core.services.session_service import login_required
 from src.core.services.permisos_service import permission_required
-
+from src.core.Repository.ajuste_repository import obtener_ajustes
 
 bp = Blueprint('personal', __name__, url_prefix='/personal')
 
@@ -18,13 +18,23 @@ def index():
     # 1. Capturamos los filtros limpios de la URL para reinsertarlos en el HTML y la paginación
     filtros_activos = request.args.to_dict()
 
+    # 1. Capturamos la página actual de la URL
+    try:
+        page = int(request.args.get('page', 1))
+        if page < 1:
+            page = 1
+    except ValueError:
+        page = 1
+
+    # Definir la cantidad de elementos por página (dinámico o fijo)
+    ajustes = obtener_ajustes() 
+    POR_PAGINA = ajustes.items_por_pagina if ajustes else 10
+
     # 2. Extraer parámetros de búsqueda de la URL
-    page = request.args.get('page', 1, type=int)
     dni = request.args.get('dni', type=str)
     nombre = request.args.get('nombre', type=str)
     sector_id = request.args.get('sector', type=int)
     tipo_personal_id = request.args.get('tipo_personal', type=int)
-    tipo_menu_id = request.args.get('tipo_menu', type=int)
     
     # Parámetros opcionales de ordenamiento
     order_by = request.args.get('sort', 'apellido_nombre', type=str)
@@ -43,6 +53,7 @@ def index():
     # 3. Llamada al repositorio
     lista, total, page, per_page = listar_personal(
         page=page,
+        per_page=POR_PAGINA,
         dni=dni,
         nombre_o_apellido=nombre,
         sector_id=sector_id,
@@ -53,7 +64,7 @@ def index():
     )
 
     # 4. Cálculo de total de páginas para la paginación del HTML
-    total_paginas = math.ceil(total / per_page) if total > 0 else 1
+    total_paginas = math.ceil(total / POR_PAGINA) if total > 0 else 1
 
     # 5. Cargar datos auxiliares para los select de filtros
     sectores = listar_sectores()
