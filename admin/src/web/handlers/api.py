@@ -157,6 +157,12 @@ def swagger_spec():
             "version": "1.0.0",
             "description": "Documentación interactiva de los métodos de la API."
         },
+        "servers": [
+            {
+                "url": "/", 
+                "description": "Servidor actual (Local o Producción)"
+            }
+        ],
         "components": {
             "securitySchemes": {
                 "BearerAuth": {
