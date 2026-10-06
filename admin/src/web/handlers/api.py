@@ -9,8 +9,41 @@ from src.core.Repository.usuarios_repository import (
 )
 from src.core.services.login_service import autenticar_usuario
 
+#token 
+import jwt
+import datetime
+from functools import wraps
+from flask import current_app 
+
+SECRET_KEY = "clave_secreta_hospital_grupo16"  # Cambiar a una clave más segura en producción
 
 api_bp = Blueprint('api', __name__, url_prefix='/api/v1')
+
+def token_requerido(f):
+    @wraps(f)
+    def decorada(*args, **kwargs):
+        token = None
+        if 'Authorization' in request.headers:
+            auth_header = request.headers['Authorization']
+            try:
+                # Se queda solo con la cadena del token después de "Bearer "
+                token = auth_header.split(" ")[1]
+            except IndexError:
+                return jsonify({"status": "error", "message": "Formato inválido. Debe ser Bearer <token>"}), 401
+
+        if not token:
+            return jsonify({"status": "error", "message": "Falta el token de acceso"}), 401
+
+        try:
+            datos = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+            request.usuario_actual = datos
+        except jwt.ExpiredSignatureError:
+            return jsonify({"status": "error", "message": "El token ha expirado"}), 401
+        except jwt.InvalidTokenError:
+            return jsonify({"status": "error", "message": "Token inválido"}), 401
+
+        return f(*args, **kwargs)
+    return decorada
 
 @api_bp.route('/status')
 def status():
@@ -25,24 +58,36 @@ def api_login():
     user = autenticar_usuario(email, password)
     if user is None:
         return jsonify({"status": "error", "message": "Usuario o contraseña incorrectos"}), 401
-    else:
-        return jsonify({
-            "status": "success",
-            "message": "Autenticación exitosa",
-            "user_id": user.id,
-            "nombre": user.nombre,
-            "apellido": user.apellido,
-            "rol": user.rol.nombre
-        }), 200
+    
+    # La API no usa session. Genera un Token JWT y lo devuelve
+    token = jwt.encode({
+        "user_id": user.id,
+        "email": user.email,
+        "rol": user.rol.nombre,
+        "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=2)
+    }, SECRET_KEY, algorithm="HS256")
+    
+    return jsonify({
+        "status": "success",
+        "message": "Autenticación exitosa",
+        "token": token
+    }), 200
 
 @api_bp.route('/auth/logout', methods=['POST'])
+@token_requerido
 def api_logout():
-    # Aquí podrías implementar la lógica de cierre de sesión si estás usando tokens o sesiones.
-    return jsonify({"status": "success", "message": "Cierre de sesión exitoso"}), 200
+    return jsonify({
+        "status": "success", 
+        "message": f"Cierre de sesión exitoso para el usuario {request.usuario_actual['email']}."
+    }), 200
 
 
 @api_bp.route('/usuarios/cambiar-rol', methods=['POST'])
+@token_requerido
 def api_cambiar_rol():
+    if request.usuario_actual["rol"] != "Administrador":
+        return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
+
     datos = request.get_json() or {}
     user_id = datos.get("user_id", 1)       # Por defecto el usuario 1
     nuevo_rol_id = datos.get("rol_id", 2)   # Por defecto le ponemos el rol 2
@@ -55,14 +100,35 @@ def api_cambiar_rol():
         }), 200
     return jsonify({"status": "error", "message": "Usuario no encontrado"}), 404
 
-@api_bp.route('/usuarios',methods=['GET'])
+@api_bp.route('/usuarios', methods=['GET'])
+@token_requerido
 def listar_usuarios_api():
-    lista = listar_usuarios_busqueda({})  # Llamamos a la función de búsqueda sin filtros para obtener todos los usuarios
-    resultado = [{"id": u.id, "email": u.email, "nombre_completo": f"{u.nombre} {u.apellido}", "rol_id": u.rol_id} for u in lista]
-    return jsonify(resultado)
+    # 1. Validamos usando el nombre exacto de tu seed
+    if request.usuario_actual["rol"] != "Administrador":
+        return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
 
-@api_bp.route('/usuarios', methods=['POST'])     
+    # 2. Desempaquetamos la tupla (Ignoramos el conteo total usando _)
+    usuarios_paginados, _ = listar_usuarios_busqueda({})
+    
+    # 3. Recorremos los objetos Usuarios puros que están adentro de usuarios_paginados
+    resultado = []
+    for u in usuarios_paginados:
+        resultado.append({
+            "id": u.id,
+            "email": u.email,
+            "nombre_completo": f"{u.nombre} {u.apellido}",
+            "rol_id": u.rol_id
+        })
+
+    return jsonify(resultado), 200
+
+
+@api_bp.route('/usuarios', methods=['POST'])    
+@token_requerido 
 def api_crear_usuario():
+    if request.usuario_actual["rol"] != "Administrador":
+        return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
+    
     datos = request.get_json() or {}
     
     nombre = datos.get("nombre", "Usuario")
@@ -91,6 +157,19 @@ def swagger_spec():
             "version": "1.0.0",
             "description": "Documentación interactiva de los métodos de la API."
         },
+        "components": {
+            "securitySchemes": {
+                "BearerAuth": {
+                    "type": "http",
+                    "scheme": "bearer",
+                    "bearerFormat": "JWT"
+                }
+            }
+        },
+        "security": [
+            {"BearerAuth": []}
+        ]
+        ,
         "paths": {
             "/api/v1/status": {
                 "get": {
@@ -154,7 +233,7 @@ def swagger_spec():
             },
             "/api/v1/auth/login": {
                 "post": {
-                    "summary": "Autenticar un usuario",
+                    "summary": "Iniciar sesión de un usuario y obtener un token JWT",
                     "requestBody": {
                         "required": True,
                         "content": {
@@ -162,10 +241,10 @@ def swagger_spec():
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "email": {"type": "string", "example": "usuario"},
+                                        "email": {"type": "string", "example": "usuario@example.com"},
                                         "password": {"type": "string", "example": "123456"}
                                     },
-                                    "required": ["username", "password"]
+                                    "required": ["email", "password"]
                                 }
                             }
                         }
