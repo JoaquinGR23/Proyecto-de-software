@@ -58,7 +58,7 @@
         ('idcard', 'Personal', '#'),
         ('list', 'Tipos de menú', '#'),
         ('clipboard', 'Cupos', '#'),
-        ('gear', 'Ajustes', '#'),
+        ('gear', 'Ajustes', url_for('admin.ajustes_form')),
       ] %}
       {% for icon_name, label, href in nav_items %}
         {% set active = href != '#' and request.path == href %}

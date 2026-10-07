@@ -4,6 +4,7 @@ from flask import session
 from src.core.services.login_service import autenticar_usuario, desloguear_usuario
 from src.core.services.session_service import inicializar_sesion_con_usuario
 import requests
+from src.core.Repository.ajuste_repository import obtener_ajustes
 #from src.core import auth
 
 bp = Blueprint('auth', __name__, url_prefix='/auth')
@@ -25,6 +26,9 @@ def authenticate():
         return redirect(url_for('auth.login'))
     # Inicializamos la sesión con los datos del usuario
     inicializar_sesion_con_usuario(user, session)
+    ajustes = obtener_ajustes()
+    if ajustes and ajustes.sitio_deshabilitado and user.rol and user.rol.nombre == "Administrador":
+        return redirect(url_for('admin.ajustes_form'))
     return redirect(url_for('admin.dashboard'))
 
     
