@@ -1,0 +1,172 @@
+from sqlalchemy.exc import IntegrityError
+from src.core import database
+from src.core.Repository.cupo_repository import (
+    crear_cupo,
+    obtener_cupo,
+    obtener_cupo_por_id,
+    actualizar_cupo as repo_actualizar_cupo,
+    listar_cupos_busqueda,
+    eliminar_cupo as repo_eliminar_cupo,
+)
+from src.core.Repository.sectores_repository import obtener_sector_por_id
+from src.core.Repository.ajuste_repository import obtener_ajustes
+from src.core.models.enums import TipoComida
+from src.core.models.cupo import Cupo
+
+db = database.db
+
+TIPOS_COMIDA_VALIDOS = {t.value for t in TipoComida}
+MAX_POR_PAGINA = 25
+
+
+def _validar_cantidad(cantidad_raw) -> tuple[int | None, str | None]:
+    if cantidad_raw is None or str(cantidad_raw).strip() == "":
+        return None, "La cantidad es obligatoria."
+    try:
+        cantidad = int(cantidad_raw)
+    except (TypeError, ValueError):
+        return None, "La cantidad debe ser un número entero."
+    if cantidad <= 0:
+        return None, "La cantidad debe ser mayor a cero."
+    return cantidad, None
+
+
+def _validar_unicidad(sector_id: int, tipo_comida: str, excluir_id: int | None = None) -> str | None:
+    existente = obtener_cupo(sector_id, tipo_comida)
+    if existente and (excluir_id is None or existente.id != excluir_id):
+        return "Ya existe un cupo vigente para este sector y tipo de comida."
+    return None
+
+
+def crear_cupo(datos: dict) -> tuple[Cupo | None, list[str]]:
+    errores = []
+
+    sector_id_raw = datos.get("sector_id")
+    if not sector_id_raw:
+        errores.append("El sector es obligatorio.")
+    else:
+        try:
+            sector_id = int(sector_id_raw)
+        except (TypeError, ValueError):
+            sector_id = None
+            errores.append("El sector seleccionado no es válido.")
+        if sector_id is not None:
+            sector = obtener_sector_por_id(sector_id)
+            if sector is None:
+                errores.append("El sector seleccionado no existe.")
+            elif not sector.activo:
+                errores.append("No se puede crear un cupo para un sector inactivo.")
+
+    tipo_comida = str(datos.get("tipo_comida", "")).strip()
+    if not tipo_comida:
+        errores.append("El tipo de comida es obligatorio.")
+    elif tipo_comida not in TIPOS_COMIDA_VALIDOS:
+        errores.append("El tipo de comida es inválido.")
+
+    cantidad, err_cant = _validar_cantidad(datos.get("cantidad"))
+    if err_cant:
+        errores.append(err_cant)
+
+    if not errores:
+        err_uniq = _validar_unicidad(sector_id, tipo_comida)
+        if err_uniq:
+            errores.append(err_uniq)
+
+    if errores:
+        return None, errores
+
+    cupo = Cupo(
+        sector_id=sector_id,
+        tipo_comida=tipo_comida,
+        cantidad=cantidad,
+    )
+
+    try:
+        cupo_creado = crear_cupo(cupo)
+    except IntegrityError:
+        db.session.rollback()
+        return None, ["Ya existe un cupo vigente para este sector y tipo de comida."]
+
+    return cupo_creado, []
+
+
+def editar_cupo(cupo_id: int, datos: dict) -> tuple[Cupo | None, list[str]]:
+    errores = []
+
+    cupo = obtener_cupo_por_id(cupo_id)
+    if cupo is None:
+        return None, ["Cupo no encontrado."]
+
+    sector_id_raw = datos.get("sector_id")
+    if sector_id_raw:
+        try:
+            sector_id = int(sector_id_raw)
+        except (TypeError, ValueError):
+            sector_id = None
+            errores.append("El sector seleccionado no es válido.")
+    else:
+        sector_id = cupo.sector_id
+
+    if sector_id is not None:
+        sector = obtener_sector_por_id(sector_id)
+        if sector is None:
+            errores.append("El sector seleccionado no existe.")
+        elif not sector.activo:
+            errores.append("No se puede crear un cupo para un sector inactivo.")
+
+    tipo_comida = str(datos.get("tipo_comida", "")).strip()
+    if not tipo_comida:
+        errores.append("El tipo de comida es obligatorio.")
+    elif tipo_comida not in TIPOS_COMIDA_VALIDOS:
+        errores.append("El tipo de comida es inválido.")
+
+    cantidad, err_cant = _validar_cantidad(datos.get("cantidad"))
+    if err_cant:
+        errores.append(err_cant)
+
+    if not errores:
+        err_uniq = _validar_unicidad(sector_id, tipo_comida, excluir_id=cupo_id)
+        if err_uniq:
+            errores.append(err_uniq)
+
+    if errores:
+        return cupo, errores
+
+    try:
+        actualizado = repo_actualizar_cupo(
+            cupo_id,
+            sector_id=sector_id,
+            tipo_comida=tipo_comida,
+            cantidad=cantidad,
+        )
+    except IntegrityError:
+        db.session.rollback()
+        return cupo, ["Ya existe un cupo vigente para este sector y tipo de comida."]
+
+    return actualizado, []
+
+
+def listar_cupos(filtros: dict, pagina: int) -> tuple[list[Cupo], int, int, int]:
+    try:
+        page = max(1, int(pagina))
+    except (TypeError, ValueError):
+        page = 1
+
+    ajustes = obtener_ajustes()
+    por_pagina = ajustes.items_por_pagina if ajustes else 25
+    if por_pagina > MAX_POR_PAGINA:
+        por_pagina = MAX_POR_PAGINA
+
+    cupos, total = listar_cupos_busqueda(filtros, pagina_actual=page, por_pagina=por_pagina)
+    total_paginas = (total + por_pagina - 1) // por_pagina if total > 0 else 1
+    return cupos, total, page, total_paginas
+
+
+def eliminar_cupo(cupo_id: int) -> tuple[bool, list[str]]:
+    cupo = obtener_cupo_por_id(cupo_id)
+    if cupo is None:
+        return False, ["Cupo no encontrado."]
+    ok = repo_eliminar_cupo(cupo_id)
+    if not ok:
+        return False, ["No se pudo eliminar el cupo."]
+    return True, []
