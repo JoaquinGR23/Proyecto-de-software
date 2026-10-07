@@ -124,7 +124,7 @@
 
     // --- Desvanecer mensajes flash automáticamente ---
     // Buscamos todos los elementos que tengan la clase 'badge--success' o 'badge--danger' dentro de las alertas
-    const alertas = document.querySelectorAll('.content .badge');
+      const alertas = document.querySelectorAll('[aria-live="polite"] .badge');
     
     alertas.forEach(function(alerta) {
       // Configuramos un temporizador de 4000 milisegundos (4 segundos)

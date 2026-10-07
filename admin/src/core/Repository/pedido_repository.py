@@ -20,3 +20,16 @@ def actualizar_pedido(id: int, **campos) -> Pedido | None:
         setattr(pedido, campo, valor)
     db.session.commit()
     return pedido
+
+def crear_pedido_con_detalles(pedido: Pedido, detalles: list) -> Pedido:
+    try:
+        db.session.add(pedido)
+        db.session.flush()   # genera pedido.id sin cerrar la transacción
+        for d in detalles:
+            d.pedido_id = pedido.id
+            db.session.add(d)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    return pedido
