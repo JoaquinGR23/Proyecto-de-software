@@ -2,11 +2,7 @@ from flask import Blueprint, jsonify, request
 from requests import post  
 from src.core.database import db
 from src.core.models.usuarios import Usuarios
-from src.core.Repository.usuarios_repository import (
-    crear_usuario,  
-    listar_usuarios_busqueda,
-    actualizar_usuario
-)
+from src.core.Repository.usuarios_repository import crear_usuario, listar_usuarios_busqueda, actualizar_usuario
 from src.core.services.login_service import autenticar_usuario
 
 #token 
@@ -22,11 +18,12 @@ from src.core.models.pedido import Pedido
 from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.enums import TipoComida, Condicion, EstadoPedido
 from src.core.Repository.usuarios_repository import obtener_usuario_por_id
-from src.core.Repository.pedido_repository import obtener_pedido, crear_pedido_con_detalles
 from src.core.Repository.personal_repository import obtener_personal_por_id
 from src.core.Repository.cupo_repository import obtener_cupo
+from src.core.Repository.pedido_repository import obtener_pedido, crear_pedido_con_detalles, obtener_pedido_por_id,reemplazar_detalles_de_pedido
+from src.core.Repository.detalle_pedido_repository import listar_detalles_de_pedido, listar_detalles_con_persona
+from src.core.services.pedido_service import armar_filas_pedido
 
-TIPO_PERSONAL_FIJO = 2   # id de "Personal Fijo" en tipos_personal
 SECRET_KEY = "clave_secreta_hospital_grupo16"  # Cambiar a una clave más segura en producción
 
 api_bp = Blueprint('api', __name__, url_prefix='/api/v1')
@@ -61,6 +58,8 @@ def token_requerido(f):
 def status():
     return jsonify({"status": "ok", "message": "API de Gestión de Comidas activa"})
 
+#region - AUTH - Endpoints
+
 @api_bp.route('/auth/login', methods=['POST'])
 def api_login():
     datos = request.get_json() or {}
@@ -93,7 +92,25 @@ def api_logout():
         "message": f"Cierre de sesión exitoso para el usuario {request.usuario_actual['email']}."
     }), 200
 
+@api_bp.route('/auth/me', methods=['GET'])
+@token_requerido
+def api_me():
+    usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
+    if usuario is None or not usuario.activo:
+        return jsonify({"status": "error", "message": "Usuario inexistente o bloqueado"}), 401
 
+    return jsonify({
+        "id": usuario.id,
+        "nombre": usuario.nombre,
+        "apellido": usuario.apellido,
+        "email": usuario.email,
+        "rol": usuario.rol.nombre,
+        "sector": {"id": usuario.sector.id, "nombre": usuario.sector.nombre} if usuario.sector else None,
+    }), 200
+
+#endregion - AUTH - Endpoints
+
+#region - USUARIOS - Endpoints
 @api_bp.route('/usuarios/cambiar-rol', methods=['POST'])
 @token_requerido
 def api_cambiar_rol():
@@ -157,9 +174,9 @@ def api_crear_usuario():
         "message": f"Usuario {nuevo.nombre} creado con éxito desde la API.",
         "id": nuevo.id
     }), 201
-#---------------------
-#Requests de PEDIDOS
-#---------------------
+#endregion - USUARIOS - Endpoints
+
+#region - Requests de PEDIDOS
 @api_bp.route('/requests', methods=['POST'])
 @token_requerido
 def api_crear_pedido():
@@ -182,31 +199,11 @@ def api_crear_pedido():
         return jsonify({"status": "error", "message": "Falta el detalle de comidas"}), 400
 
     if obtener_pedido(usuario.sector_id, fecha):
-        return jsonify({"status": "error", "message": "Ya existe un pedido de tu sector para esa fecha"}), 409
+        return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para esa fecha"}), 409
 
-    tipos_validos = [t.value for t in TipoComida]
-    detalle = []   # lista de (persona, tipo_comida, condicion)
-
-    for tipo_comida, ids in comidas.items():
-        if tipo_comida not in tipos_validos:
-            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
-        if not isinstance(ids, list) or len(set(ids)) != len(ids):
-            return jsonify({"status": "error", "message": f"La lista de {tipo_comida} es inválida o tiene personas repetidas"}), 400
-
-        cupo = obtener_cupo(usuario.sector_id, tipo_comida)
-        cantidad_cupo = cupo.cantidad if cupo else 0
-
-        for posicion, persona_id in enumerate(ids):
-            persona = obtener_personal_por_id(persona_id)
-            if persona is None:
-                return jsonify({"status": "error", "message": f"La persona {persona_id} no existe"}), 400
-            if not persona.activo:
-                return jsonify({"status": "error", "message": f"La persona {persona.nombre+' '+ persona.apellido} está inactiva"}), 400
-            if persona.tipo_personal_id == TIPO_PERSONAL_FIJO and persona.sector_id != usuario.sector_id:
-                return jsonify({"status": "error", "message": f"El empleado {persona.nombre+' '+ persona.apellido} no pertenece a tu sector"}), 400
-
-            condicion = Condicion.regular.value if posicion < cantidad_cupo else Condicion.excepcion.value
-            detalle.append((persona, tipo_comida, condicion))
+        filas, mensaje = armar_filas_pedido(comidas, usuario)
+    if mensaje:
+        return jsonify({"status": "error", "message": mensaje}), 400
 
     pedido = Pedido(
         sector_id=usuario.sector_id,
@@ -214,21 +211,10 @@ def api_crear_pedido():
         estado=EstadoPedido.confirmado.value,
         creado_por=usuario.id,
     )
-    filas = [
-        DetallePedido(
-            persona_id=p.id,
-            tipo_comida=c,
-            tipo_menu_id=p.tipo_menu_id,
-            condicion=cond,
-            autorizado=False,
-        )
-        for p, c, cond in detalle
-    ]
-
     try:
         crear_pedido_con_detalles(pedido, filas)
     except IntegrityError:
-        return jsonify({"status": "error", "message": "Ya existe un pedido de tu sector para esa fecha"}), 409
+        return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para esa fecha"}), 409
 
     return jsonify({
         "status": "success",
@@ -238,9 +224,105 @@ def api_crear_pedido():
         "estado": pedido.estado,
         "total_detalles": len(filas)
     }), 201
-#---------------------
-#FIN -Requests de PEDIDOS
-#---------------------
+
+@api_bp.route('/requests/<int:request_id>', methods=['GET'])
+@token_requerido
+def api_obtener_pedido(request_id):
+    if request.usuario_actual["rol"] != "Jefe de Servicio":
+        return jsonify({"status": "error", "message": "Ud. no posee permisos para consultar pedidos"}), 403
+
+    usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
+
+    pedido = obtener_pedido_por_id(request_id)
+    if pedido is None:
+        return jsonify({"status": "error", "message": "El pedido no existe"}), 404
+    if pedido.sector_id != usuario.sector_id:
+        return jsonify({"status": "error", "message": "El pedido no pertenece a su sector"}), 403
+
+    comidas = {}                 # personas por comida (lo pedido)
+    totales_pedidos = {}         # cantidad por comida y tipo de menú
+    totales_autorizados = {}     # lo mismo, solo lo autorizado
+
+    for d, persona in listar_detalles_con_persona(pedido.id):
+        comidas.setdefault(d.tipo_comida, []).append({
+            "persona_id": persona.id,
+            "nombre": persona.nombre,
+            "apellido": persona.apellido,
+            "dni": persona.dni,
+            "tipo_menu_id": d.tipo_menu_id,
+            "condicion": d.condicion,
+        })
+
+        menu = str(d.tipo_menu_id)
+        por_menu = totales_pedidos.setdefault(d.tipo_comida, {})
+        por_menu[menu] = por_menu.get(menu, 0) + 1
+
+        if d.autorizado:
+            por_menu_aut = totales_autorizados.setdefault(d.tipo_comida, {})
+            por_menu_aut[menu] = por_menu_aut.get(menu, 0) + 1
+
+    respuesta = {
+        "id": pedido.id,
+        "fecha": pedido.fecha.isoformat(),
+        "estado": pedido.estado,
+        "comidas": comidas,
+        "totales_pedidos": totales_pedidos,
+    }
+
+    # Solo si Alimentación ya lo revisó, se agrega lo autorizado (aparte, sin mezclar)
+    if pedido.estado != EstadoPedido.confirmado.value:
+        respuesta["totales_autorizados"] = totales_autorizados
+
+    return jsonify(respuesta), 200
+
+@api_bp.route('/requests/<int:request_id>', methods=['PUT'])
+@token_requerido
+def api_modificar_pedido(request_id):
+    if request.usuario_actual["rol"] != "Jefe de Servicio":
+        return jsonify({"status": "error", "message": "Ud. no posee permisos para modificar pedidos"}), 403
+
+    usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
+
+    pedido = obtener_pedido_por_id(request_id)
+    
+    if pedido is None:
+        return jsonify({"status": "error", "message": "El pedido no existe"}), 404
+    if pedido.sector_id != usuario.sector_id:
+        return jsonify({"status": "error", "message": "El pedido no pertenece a tu sector"}), 403
+    if pedido.estado != EstadoPedido.confirmado.value:
+        return jsonify({"status": "error", "message": "Solo se puede modificar un pedido pendiente de revisión"}), 409
+
+    datos = request.get_json() or {}
+    comidas = datos.get("comidas")
+    if not comidas:
+        return jsonify({"status": "error", "message": "Falta el detalle de comidas"}), 400
+    nueva_fecha = pedido.fecha
+    
+    if datos.get("fecha"):
+        try:
+            nueva_fecha = date.fromisoformat(datos["fecha"])
+        except (ValueError, TypeError):
+            return jsonify({"status": "error", "message": "La fecha debe tener formato AAAA-MM-DD"}), 400
+
+        existente = obtener_pedido(usuario.sector_id, nueva_fecha)
+        if existente and existente.id != pedido.id:
+            return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para esa fecha"}), 409
+    filas, mensaje = armar_filas_pedido(comidas, usuario)
+    if mensaje:
+        return jsonify({"status": "error", "message": mensaje}), 400
+    pedido.fecha = nueva_fecha
+    reemplazar_detalles_de_pedido(pedido, filas)
+
+    return jsonify({
+        "status": "success",
+        "message": "Pedido modificado con éxito",
+        "id": pedido.id,
+        "fecha": pedido.fecha.isoformat(),
+        "estado": pedido.estado,
+        "total_detalles": len(filas)
+    }), 200
+#endregion - Requests de PEDIDOS
+#region - Swagger Spec
 @api_bp.route('/swagger.json')
 def swagger_spec():
     # Este mapa le dice a Swagger qué botones dibujar
@@ -397,5 +479,65 @@ def swagger_spec():
                     }
                 }
             },
+                        "/api/v1/requests/{request_id}": {
+                "get": {
+                    "summary": "Obtener el detalle de un pedido (Jefe de Servicio, solo de su sector)",
+                    "parameters": [
+                        {
+                            "name": "request_id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "integer", "example": 1}
+                        }
+                    ],
+                    "responses": {
+                        "200": {"description": "Detalle del pedido"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "No es Jefe de Servicio o el pedido es de otro sector"},
+                        "404": {"description": "El pedido no existe"}
+                    }
+                },
+             "put": {
+                    "summary": "Modificar un pedido pendiente (Jefe de Servicio, solo de su sector)",
+                    "parameters": [
+                        {"name": "request_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
+                    ],
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "comidas": {
+                                            "type": "object",
+                                            "additionalProperties": {"type": "array", "items": {"type": "integer"}},
+                                            "example": {"almuerzo": [1, 3], "cena": [1]}
+                                        }
+                                    },
+                                    "required": ["comidas"]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {"description": "Pedido modificado"},
+                        "400": {"description": "Datos inválidos"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "No es Jefe de Servicio o el pedido es de otro sector"},
+                        "404": {"description": "El pedido no existe"},
+                        "409": {"description": "El pedido ya fue autorizado o rechazado"}
+                    }
+                }},
+                            "/api/v1/auth/me": {
+                "get": {
+                    "summary": "Obtener los datos del usuario autenticado",
+                    "responses": {
+                        "200": {"description": "Datos del usuario (id, nombre, apellido, email, rol, sector)"},
+                        "401": {"description": "Falta el token, es inválido o expiró"}
+                    }
+                }
+            },
         }
     })
+#endregion - Swagger Spec
