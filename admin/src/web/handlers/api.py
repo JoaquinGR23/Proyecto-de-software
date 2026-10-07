@@ -4,6 +4,7 @@ from src.core.database import db
 from src.core.models.usuarios import Usuarios
 from src.core.Repository.usuarios_repository import crear_usuario, listar_usuarios_busqueda, actualizar_usuario
 from src.core.services.login_service import autenticar_usuario
+from src.core.Repository.roles_repository import rol_tiene_permiso
 
 #token 
 import jwt
@@ -75,6 +76,7 @@ def api_login():
         "user_id": user.id,
         "email": user.email,
         "rol": user.rol.nombre,
+        "rol_id": user.rol_id,
         "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=2)
     }, SECRET_KEY, algorithm="HS256")
     
@@ -180,7 +182,7 @@ def api_crear_usuario():
 @api_bp.route('/requests', methods=['POST'])
 @token_requerido
 def api_crear_pedido():
-    if request.usuario_actual["rol"] != "Jefe de Servicio":
+    if rol_tiene_permiso(request.usuario_actual["rol_id"], "pedidos","crear") is False:
         return jsonify({"status": "error", "message": "Ud. no posee permisos para crear pedidos"}), 403
 
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
@@ -228,7 +230,7 @@ def api_crear_pedido():
 @api_bp.route('/requests/<int:request_id>', methods=['GET'])
 @token_requerido
 def api_obtener_pedido(request_id):
-    if request.usuario_actual["rol"] != "Jefe de Servicio":
+    if rol_tiene_permiso(request.usuario_actual["rol_id"], "pedidos","ver") is False:
         return jsonify({"status": "error", "message": "Ud. no posee permisos para consultar pedidos"}), 403
 
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
@@ -278,7 +280,7 @@ def api_obtener_pedido(request_id):
 @api_bp.route('/requests/<int:request_id>', methods=['PUT'])
 @token_requerido
 def api_modificar_pedido(request_id):
-    if request.usuario_actual["rol"] != "Jefe de Servicio":
+    if  rol_tiene_permiso(request.usuario_actual["rol_id"], "pedidos","editar") is False:
         return jsonify({"status": "error", "message": "Ud. no posee permisos para modificar pedidos"}), 403
 
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
