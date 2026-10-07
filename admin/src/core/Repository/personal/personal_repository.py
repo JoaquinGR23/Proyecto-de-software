@@ -120,7 +120,7 @@ def actualizar_personal(person_id: int, payload: dict):
     Devuelve: (éxito: bool, persona: Personal | None, errores: dict)
     """
     session = db.session
-    persona = session.query(Personal).get(person_id)
+    persona = session.get(Personal, person_id)
 
     if not persona:
         return False, None, {"general": "La persona especificada no existe."}
@@ -147,16 +147,16 @@ def actualizar_personal(person_id: int, payload: dict):
     return True, persona, {}
 
 def obtener_personal_por_id(person_id: int):
-    return db.session.query(Personal).get(person_id)
+    return db.session.query(Personal).options(
+        joinedload(Personal.tipo_personal),
+        joinedload(Personal.sector),
+        joinedload(Personal.tipo_menu)
+    ).filter(Personal.id == person_id).first()
 
 def persona_tiene_pedidos_o_entregas(person_id: int) -> bool:
-    """
-    Verifica en la tabla detalle_pedidos si la persona está vinculada a algún pedido.
-    """
-    session = db.session
-    # Consultamos si existe al menos un registro en detalle_pedidos para esa persona
-    count = session.query(DetallePedido).filter(DetallePedido.persona_id == person_id).count()
-    return count > 0
+    return db.session.query(
+        db.session.query(DetallePedido).filter(DetallePedido.persona_id == person_id).exists()
+    ).scalar()
 
 def eliminar_o_desactivar_personal(person_id: int):
     """
@@ -182,17 +182,6 @@ def eliminar_o_desactivar_personal(person_id: int):
     return True, "eliminado", "La persona fue eliminada correctamente."
 
 
-def desactivar_personal(person_id: int):
-    """Desactiva explícitamente a una persona (activo = False)."""
-    session = db.session
-    persona = session.query(Personal).get(person_id)
-
-    if not persona:
-        return False, "La persona no existe."
-
-    persona.activo = False
-    session.commit()
-    return True, persona
 
 
 def activar_personal(person_id: int):
