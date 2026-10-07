@@ -19,4 +19,3 @@ def inicializar_sesion_con_usuario(usuario, session):
     session['rol_id'] = usuario.rol.id
     session['rol_nombre'] = usuario.rol.nombre
     session['iniciales'] = f"{usuario.nombre[0]}{usuario.apellido[0]}"
-    print(session)
