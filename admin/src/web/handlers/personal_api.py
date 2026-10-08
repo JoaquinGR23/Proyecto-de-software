@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, request
-from src.core.Repository.personal.personal_repository import (
+from core.Repository.personal_repository import (
     listar_personal,
     obtener_personal_por_id,
     crear_personal,
@@ -137,42 +137,3 @@ def eliminar_persona_api(person_id):
 
     return jsonify({"mensaje": mensaje, "accion": accion}), 200
 
-@api_personal_bp.route('/sectores/<int:sector_id>/personal', methods=['GET'])
-def listar_personal_por_sector_api(sector_id):
-    # 1. Validar existencia del sector -> 404
-    sector = obtener_sector_por_id(sector_id)
-    if not sector:
-        return jsonify({"error": "El sector no existe"}), 404
-
-    # 2. Validar regla de negocio de Jefe de Servicio -> 403
-    # if current_user.es_jefe_de_servicio() and current_user.sector_id != sector_id:
-    #     return jsonify({"error": "No tiene permisos para ver personal de este sector"}), 403
-
-    # 3. Obtener query params de paginación
-    page = request.args.get('page', default=1, type=int)
-    per_page = request.args.get('per_page', type=int)
-
-    # 4. Reutilizamos directamente listar_personal exigiendo activo=True
-    lista, total, page_actual, per_page_actual = listar_personal(
-        page=page,
-        per_page=per_page,
-        sector_id=sector_id,
-        activo=True
-    )
-
-    # 5. Formatear la respuesta JSON
-    resultado = [
-        {
-            "id": p.id,
-            "dni": p.dni,
-            "nombre": p.nombre,
-            "apellido": p.apellido,
-            "nombre_completo": f"{p.nombre} {p.apellido}",
-            "tipo_personal": p.tipo_personal.nombre if p.tipo_personal else None,
-            "tipo_menu": p.tipo_menu.nombre if p.tipo_menu else None,
-            "activo": p.activo
-        }
-        for p in lista
-    ]
-
-    return jsonify(resultado), 200
