@@ -36,3 +36,7 @@ def run():
     ))
 
     print(f"Created usuarios:\n {usuario1}\n {usuario2}\n {usuario3}")
+    
+    
+    
+    

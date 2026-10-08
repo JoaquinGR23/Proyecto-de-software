@@ -20,3 +20,6 @@ def actualizar_personal(id: int, **campos) -> Personal | None:
         setattr(persona, campo, valor)
     db.session.commit()
     return persona
+
+def obtener_personal_por_id(id: int) -> Personal | None:
+    return db.session.query(Personal).get(id)

@@ -265,7 +265,7 @@ textarea:focus-visible,
 
 /* ---------- Tabla ---------- */
 .table-scroll { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+table { border-collapse: collapse; width: 100%; table-layout: auto; min-width: 900px; }
 th {
   text-align: left; font-size: 12px; font-weight: 600;
   color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em;
@@ -280,17 +280,13 @@ td {
 tr:last-child td { border-bottom: none; }
 td.is-muted { color: var(--text-secondary); }
 td.is-actions {
-  text-align: right; 
+  text-align: right;
   color: var(--text-muted);
-  white-space: nowrap;       /* Evita que cualquier texto se corte o salte de línea */
-  width: 280px;              /* Le da un ancho fijo suficiente a la celda de acciones */
-  
-  /* --- FORZAMOS ALINEACIÓN HORIZONTAL --- */
-  display: flex;
-  justify-content: flex-end; /* Alinea los botones hacia la derecha */
-  align-items: center;       /* Los centra verticalmente para que queden parejos */
-  gap: 6px;                  /* Le da una separación limpia y exacta a cada botón */
+  white-space: nowrap;
+  width: 340px;
 }
+td.is-actions form { display: inline-block; margin: 0; }
+td.is-actions > * { margin-left: 6px; }
 
 
 /* Avatar chico dentro de fila */
@@ -460,7 +456,7 @@ td.is-actions {
 }
 
 /* --- Media Query para Tablets y Pantallas Medianas (Menos de 992px) --- */
-@media (max-width: 992px) {
+@media (max-width: 900px) {
   table {
     table-layout: auto; /* Permite que las columnas se adapten al contenido */
   }
