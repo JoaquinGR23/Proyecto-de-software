@@ -1,7 +1,7 @@
 from sqlalchemy.exc import IntegrityError
 from src.core import database
 from src.core.Repository.cupo_repository import (
-    crear_cupo,
+    crear_cupo as repo_crear_cupo,
     obtener_cupo,
     obtener_cupo_por_id,
     actualizar_cupo as repo_actualizar_cupo,
@@ -82,7 +82,7 @@ def crear_cupo(datos: dict) -> tuple[Cupo | None, list[str]]:
     )
 
     try:
-        cupo_creado = crear_cupo(cupo)
+        cupo_creado = repo_crear_cupo(cupo)
     except IntegrityError:
         db.session.rollback()
         return None, ["Ya existe un cupo vigente para este sector y tipo de comida."]

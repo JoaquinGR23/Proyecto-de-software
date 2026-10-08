@@ -1,4 +1,4 @@
-from core.models.sectores import Sectores
+from src.core.models.sectores import Sectores
 from src.core.database import Base
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey, DateTime, UniqueConstraint
