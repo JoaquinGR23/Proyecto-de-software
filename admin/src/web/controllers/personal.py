@@ -165,72 +165,7 @@ def editar(person_id):
     )
 
 
-@bp.get('/<int:person_id>')
-@login_required
-def detalle(person_id):
-    persona = obtener_personal_por_id(person_id)
-    if not persona:
-        abort(404)
 
-    persona_dto = {
-        "id": persona.id,
-        "dni": persona.dni,
-        "nombre": persona.nombre,
-        "apellido": persona.apellido,
-        "tipo_personal": persona.tipo_personal.nombre if persona.tipo_personal else None,
-        "sector": persona.sector.nombre if persona.sector else "Sin sector (Residente)",
-        "tipo_menu": persona.tipo_menu.nombre if persona.tipo_menu else None,
-        "activo": persona.activo,
-    }
-
-    return render_template('personal/detalle.html', persona=persona_dto)
-
-
-@bp.get('/<int:sector_id>/personnel')
-@login_required
-def listar_personal_sector(sector_id):
-    page = request.args.get('page', 1, type=int)
-    fecha = request.args.get('fecha')
-    fecha_seleccionada = fecha if fecha else date.today().isoformat()
-
-    lista, total, page, per_page = listar_personal(
-        page=page,
-        sector_id=sector_id,
-        activo=True
-    )
-
-    personas = [
-        {
-            "id": p.id, 
-            "dni": p.dni, 
-            "nombre": p.nombre, 
-            "apellido": p.apellido,
-            "tipo_personal": p.tipo_personal.nombre if p.tipo_personal else None,
-            "sector": p.sector.nombre if p.sector else "Sin sector (Residente)",
-            "tipo_menu": p.tipo_menu.nombre if p.tipo_menu else None,
-            "activo": p.activo
-        }
-        for p in lista
-    ]
-
-    # Pasamos las listas auxiliares y el dict de filters para evitar UndefinedError en Jinja2
-    sectores = listar_sectores()
-    tipos_personal = listar_tipos_personal()
-    tipos_menu = listar_tipos_menu()
-
-    return render_template(
-        'personal/index.html',
-        personas=personas,
-        sectores=sectores,
-        tipos_personal=tipos_personal,
-        tipos_menu=tipos_menu,
-        sector_filtro=sector_id,
-        fecha=fecha_seleccionada,
-        page=page,
-        total=total,
-        per_page=per_page,
-        filters={"sector": sector_id}
-    )
 
 @bp.post("/<int:person_id>/eliminar")
 @login_required

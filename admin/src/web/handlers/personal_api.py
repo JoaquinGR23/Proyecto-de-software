@@ -7,7 +7,7 @@ from src.core.Repository.personal.personal_repository import (
     eliminar_o_desactivar_personal
 )
 
-api_personal_bp = Blueprint('api_personal', __name__, url_prefix='/api/personal')
+api_personal_bp = Blueprint('api_personal', __name__, url_prefix='/api/v1/personal')
 
 # 1. Listar personal (con soporte opcional para filtros que envíes por Query Params)
 @api_personal_bp.route('/', methods=['GET'])
