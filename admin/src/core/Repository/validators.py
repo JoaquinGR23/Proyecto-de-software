@@ -6,9 +6,7 @@ from src.core.models.sectores import Sectores
 
 
 def validate_person_payload(payload, session, existing_person=None):
-    """
-    Valida formato, unicidad y existencia de relaciones para la creación/edición de personal.
-    """
+
     errors = {}
     cleaned_data = {}
 
