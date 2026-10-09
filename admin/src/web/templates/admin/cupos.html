@@ -1,0 +1,165 @@
+{% extends "layout.html" %}
+
+{% block title %}Cupos · Sistema de Alimentación{% endblock %}
+{% block page_title %}Cupos{% endblock %}
+{% block page_subtitle %}Gestión de cupos por sector y tipo de comida{% endblock %}
+
+{% block content %}
+
+  <!-- Tarjetas de estadísticas superiores -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <span class="stat-card__label">Total cupos</span>
+      <span class="stat-card__value">{{ cupos | length }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card__label">Plazas totales</span>
+      <span class="stat-card__value">{{ cupos | sum(attribute='cantidad') }}</span>
+    </div>
+  </div>
+
+  <!-- Formulario de Búsqueda -->
+  <div class="card" style="margin-bottom: 20px; padding: 20px;">
+    <form method="get" action="{{ url_for('admin.lista_cupos') }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: flex-end;">
+        
+      <div class="form-group">
+        <label style="font-size: 12px; font-weight: 600;">Sector</label>
+        <select name="sector_id">
+            <option value="">-- Todos --</option>
+            {% for sector in sectores %}
+              <option value="{{ sector.id }}" {% if filtros_activos.get('sector_id')|int == sector.id %}selected{% endif %}>{{ sector.nombre }}</option>
+            {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label style="font-size: 12px; font-weight: 600;">Tipo de comida</label>
+        <select name="tipo_comida">
+            <option value="">-- Todos --</option>
+            <option value="desayuno" {% if filtros_activos.get('tipo_comida') == 'desayuno' %}selected{% endif %}>Desayuno</option>
+            <option value="almuerzo" {% if filtros_activos.get('tipo_comida') == 'almuerzo' %}selected{% endif %}>Almuerzo</option>
+            <option value="merienda" {% if filtros_activos.get('tipo_comida') == 'merienda' %}selected{% endif %}>Merienda</option>
+            <option value="cena" {% if filtros_activos.get('tipo_comida') == 'cena' %}selected{% endif %}>Cena</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label style="font-size: 12px; font-weight: 600; color: var(--accent);">Ordenar por</label>
+        <select name="sort">
+            <option value="sector" {% if filtros_activos.get('sort') == 'sector' %}selected{% endif %}>Sector</option>
+            <option value="fecha" {% if filtros_activos.get('sort') == 'fecha' %}selected{% endif %}>Fecha de Creación</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label style="font-size: 12px; font-weight: 600; color: var(--accent);">Sentido</label>
+        <select name="order">
+            <option value="asc" {% if filtros_activos.get('order') == 'asc' %}selected{% endif %}>Ascendente (A-Z / Viejo)</option>
+            <option value="desc" {% if filtros_activos.get('order') == 'desc' %}selected{% endif %}>Descendente (Z-A / Nuevo)</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 8px;">
+        <button type="submit" class="btn btn-primary" style="flex: 1; justify-content: center; height: 38px;">Filtrar</button>
+        <a href="{{ url_for('admin.lista_cupos') }}" class="btn btn-secondary" style="flex: 1; justify-content: center; height: 38px; display: inline-flex; align-items: center;">Limpiar</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Contenedor principal de la tabla -->
+  <div class="card">
+    
+    <!-- Barra de herramientas superior -->
+    <div class="toolbar" style="padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; width: 100%;">
+      <span style="font-size: 15px; font-weight: 600; color: var(--text-primary);">Listado de Cupos</span>
+      
+      <!-- Botón de Registro -->
+      {% if tiene_permiso('cupos', 'crear') %}
+      <a href="{{ url_for('admin.admin_crear_cupo_form') }}" class="btn btn-primary" style="background-color: var(--accent); color: white; padding: 6px 12px; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: 500;">
+        + Registrar Cupo
+      </a>
+      {% endif %}
+    </div>
+
+    <!-- Tabla interactiva con scroll responsive -->
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Sector</th>
+            <th>Tipo de comida</th>
+            <th class="mono">Cantidad</th>
+            <th>Fecha de creación</th>
+            <th>Última modificación</th>
+            <th><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cupo in cupos %}
+            <tr>
+              <td style="font-weight: 600;">{{ cupo.sector.nombre if cupo.sector else '—' }}</td>
+              <td>{{ cupo.tipo_comida.capitalize() }}</td>
+              <td class="mono is-muted">{{ cupo.cantidad }}</td>
+              <td class="is-muted">{{ cupo.created_at.strftime('%d/%m/%Y %H:%M') if cupo.created_at else '—' }}</td>
+              <td class="is-muted">{{ cupo.updated_at.strftime('%d/%m/%Y %H:%M') if cupo.updated_at else '—' }}</td>
+              <td class="is-actions">
+                <!-- Botón Editar -->
+                {% if tiene_permiso('cupos', 'editar') %}
+                <a href="{{ url_for('admin.admin_editar_cupo', cupo_id=cupo.id) }}" class="btn btn-secondary" style="display: inline-flex; align-items: center; margin: 0;">
+                    Editar
+                </a>
+                {% endif %}
+                
+                <!-- Botón Eliminar con confirmación -->
+                {% if tiene_permiso('cupos', 'eliminar') %}
+                <form method="post" action="{{ url_for('admin.admin_eliminar_cupo', cupo_id=cupo.id) }}" style="display: inline-block; margin: 0;" onsubmit="return confirm('¿Estás seguro de que querés eliminar este cupo?');">
+                    <button type="submit" class="btn btn-danger" style="color: var(--danger-fg); border: 1px solid var(--danger-fg); background: transparent; padding: 0 16px; height: 38px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 13.5px;">
+                      Eliminar
+                    </button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6" class="is-muted" style="text-align: center;">No se encontraron cupos.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+      <div>
+        Mostrando página <strong>{{ pagina_actual }}</strong> de <strong>{{ total_paginas }}</strong>
+      </div>
+      
+      <div class="pagination__pages">
+        <!-- Botón Anterior -->
+        {% if pagina_actual > 1 %}
+          <a href="{{ url_for('admin.lista_cupos', **dict(filtros_activos, page=pagina_actual - 1)) }}" class="pagination__page">&laquo;</a>
+        {% else %}
+          <span class="pagination__page is-disabled">&laquo;</span>
+        {% endif %}
+
+        <!-- Números de Páginas -->
+        {% for p in range(1, total_paginas + 1) %}
+          {% if p == pagina_actual %}
+            <span class="pagination__page is-active">{{ p }}</span>
+          {% else %}
+            <a href="{{ url_for('admin.lista_cupos', **dict(filtros_activos, page=p)) }}" class="pagination__page">{{ p }}</a>
+          {% endif %}
+        {% endfor %}
+
+        <!-- Botón Siguiente -->
+        {% if pagina_actual < total_paginas %}
+          <a href="{{ url_for('admin.lista_cupos', **dict(filtros_activos, page=pagina_actual + 1)) }}" class="pagination__page">&raquo;</a>
+        {% else %}
+          <span class="pagination__page is-disabled">&raquo;</span>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+{% endblock %}
