@@ -324,7 +324,7 @@ def admin_guardar_nuevo_cupo():
     
     if errores:
         for err in errores:
-            flash(err, 'error')
+            flash(err.mensaje, 'error')
         return render_template('admin/form_cupo.html', cupo=None, sectores=sectores_activos, errores={}), 400
     
     flash('Cupo creado exitosamente.', 'success')
@@ -359,7 +359,7 @@ def admin_actualizar_cupo(cupo_id):
     
     if errores:
         for err in errores:
-            flash(err, 'error')
+            flash(err.mensaje, 'error')
         return render_template('admin/form_cupo.html', cupo=cupo, sectores=sectores, errores={}), 400
     
     flash('Cupo actualizado correctamente.', 'success')
@@ -374,7 +374,7 @@ def admin_eliminar_cupo(cupo_id):
     
     if not ok:
         for err in errores:
-            flash(err, 'error')
+            flash(err.mensaje, 'error')
     else:
         flash('Cupo eliminado correctamente.', 'success')
     

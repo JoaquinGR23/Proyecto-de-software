@@ -1,4 +1,4 @@
-from flask import request, render_template
+from flask import request, render_template, jsonify
 from src.core.Repository.ajuste_repository import obtener_ajustes
 
 
@@ -25,6 +25,11 @@ def registrar_mantenimiento_middleware(app):
 
         ajustes = obtener_ajustes()
         if ajustes and ajustes.sitio_deshabilitado:
+            if request.path.startswith("/api/"):
+                return jsonify({
+                    "status": "error",
+                    "message": ajustes.mensaje_mantenimiento
+                }), 503
             return render_template(
                 "mantenimiento.html",
                 mensaje=ajustes.mensaje_mantenimiento
