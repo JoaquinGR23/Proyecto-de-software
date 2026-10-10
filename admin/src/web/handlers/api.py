@@ -1,5 +1,4 @@
 from flask import Blueprint, jsonify, request
-from requests import post  
 from src.core.database import db
 from src.core.models.usuarios import Usuarios
 from src.core.Repository.usuarios_repository import crear_usuario, listar_usuarios_busqueda, actualizar_usuario
@@ -20,7 +19,6 @@ from src.core.models.pedido import Pedido
 from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.enums import TipoComida, Condicion, EstadoPedido
 from src.core.Repository.usuarios_repository import obtener_usuario_por_id
-from src.core.Repository.pedido_repository import obtener_pedido, crear_pedido_con_detalles
 from src.core.Repository.personal_repository import obtener_personal_por_id
 from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.pedido_repository import obtener_pedido, crear_pedido_con_detalles, obtener_pedido_por_id,reemplazar_detalles_de_pedido
@@ -212,10 +210,8 @@ def api_crear_usuario():
 #region - Requests de PEDIDOS
 @api_bp.route('/requests', methods=['POST'])
 @token_requerido
+@api_permission_required('pedidos', 'crear')
 def api_crear_pedido():
-    if rol_tiene_permiso(request.usuario_actual["rol_id"], "pedidos","crear") is False:
-        return jsonify({"status": "error", "message": "Ud. no posee permisos para crear pedidos"}), 403
-
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or usuario.sector_id is None:
         return jsonify({"status": "error", "message": "Ud. debe tener un sector asignado para realizar pedidos"}), 400
@@ -260,10 +256,8 @@ def api_crear_pedido():
 
 @api_bp.route('/requests/<int:request_id>', methods=['GET'])
 @token_requerido
+@api_permission_required('pedidos', 'ver')
 def api_obtener_pedido(request_id):
-    if rol_tiene_permiso(request.usuario_actual["rol_id"], "pedidos","ver") is False:
-        return jsonify({"status": "error", "message": "Ud. no posee permisos para consultar pedidos"}), 403
-
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
 
     pedido = obtener_pedido_por_id(request_id)
@@ -310,10 +304,8 @@ def api_obtener_pedido(request_id):
 
 @api_bp.route('/requests/<int:request_id>', methods=['PUT'])
 @token_requerido
+@api_permission_required('pedidos', 'editar')
 def api_modificar_pedido(request_id):
-    if  rol_tiene_permiso(request.usuario_actual["rol_id"], "pedidos","editar") is False:
-        return jsonify({"status": "error", "message": "Ud. no posee permisos para modificar pedidos"}), 403
-
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
 
     pedido = obtener_pedido_por_id(request_id)
@@ -512,27 +504,11 @@ def swagger_spec():
                     }
                 }
             },
-                        "/api/v1/requests/{request_id}": {
-            "/api/v1/quotas": {
+            "/api/v1/requests/{request_id}": {
                 "get": {
                     "summary": "Obtener el detalle de un pedido (Jefe de Servicio, solo de su sector)",
                     "parameters": [
-                        {
-                            "name": "request_id",
-                            "in": "path",
-                            "required": True,
-                            "schema": {"type": "integer", "example": 1}
-                        }
-                    "summary": "Listar cupos con filtros y paginación",
-                    "description": "Filtros: sector_id, tipo_comida, page, sort (sector|fecha), order (asc|desc). Jefe de Servicio ve solo su sector.",
-                    "parameters": [
-                        {"name": "sector_id", "in": "query", "schema": {"type": "integer"}, "description": "Filtrar por sector"},
-                        {"name": "tipo_comida", "in": "query", "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}, "description": "Filtrar por tipo de comida"},
-                        {"name": "page", "in": "query", "schema": {"type": "integer", "default": 1}, "description": "Página"},
-                        {"name": "sort", "in": "query", "schema": {"type": "string", "enum": ["sector", "fecha"], "default": "sector"}, "description": "Campo de ordenamiento"},
-                        {"name": "order", "in": "query", "schema": {"type": "string", "enum": ["asc", "desc"], "default": "asc"}, "description": "Sentido"}
-                    ],
-                    "responses": {
+                        {"name": "request_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
                     ],
                     "responses": {
                         "200": {"description": "Detalle del pedido"},
@@ -541,7 +517,7 @@ def swagger_spec():
                         "404": {"description": "El pedido no existe"}
                     }
                 },
-             "put": {
+                "put": {
                     "summary": "Modificar un pedido pendiente (Jefe de Servicio, solo de su sector)",
                     "parameters": [
                         {"name": "request_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
@@ -553,6 +529,7 @@ def swagger_spec():
                                 "schema": {
                                     "type": "object",
                                     "properties": {
+                                        "fecha": {"type": "string", "format": "date", "example": "2026-10-10"},
                                         "comidas": {
                                             "type": "object",
                                             "additionalProperties": {"type": "array", "items": {"type": "integer"}},
@@ -572,8 +549,9 @@ def swagger_spec():
                         "404": {"description": "El pedido no existe"},
                         "409": {"description": "El pedido ya fue autorizado o rechazado"}
                     }
-                }},
-                            "/api/v1/auth/me": {
+                }
+            },
+            "/api/v1/auth/me": {
                 "get": {
                     "summary": "Obtener los datos del usuario autenticado",
                     "responses": {
@@ -582,6 +560,18 @@ def swagger_spec():
                     }
                 }
             },
+            "/api/v1/quotas": {
+                "get": {
+                    "summary": "Listar cupos con filtros y paginación",
+                    "description": "Filtros: sector_id, tipo_comida, page, sort (sector|fecha), order (asc|desc). Jefe de Servicio ve solo su sector.",
+                    "parameters": [
+                        {"name": "sector_id", "in": "query", "schema": {"type": "integer"}, "description": "Filtrar por sector"},
+                        {"name": "tipo_comida", "in": "query", "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}, "description": "Filtrar por tipo de comida"},
+                        {"name": "page", "in": "query", "schema": {"type": "integer", "default": 1}, "description": "Página"},
+                        {"name": "sort", "in": "query", "schema": {"type": "string", "enum": ["sector", "fecha"], "default": "sector"}, "description": "Campo de ordenamiento"},
+                        {"name": "order", "in": "query", "schema": {"type": "string", "enum": ["asc", "desc"], "default": "asc"}, "description": "Sentido"}
+                    ],
+                    "responses": {
                         "200": {"description": "Lista de cupos con paginación"},
                         "401": {"description": "Falta token o inválido"},
                         "403": {"description": "Sin permiso cupos.ver"}
