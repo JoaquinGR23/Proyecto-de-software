@@ -203,7 +203,7 @@ def api_crear_pedido():
     if obtener_pedido(usuario.sector_id, fecha):
         return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para esa fecha"}), 409
 
-        filas, mensaje = armar_filas_pedido(comidas, usuario)
+    filas, mensaje = armar_filas_pedido(comidas, usuario)
     if mensaje:
         return jsonify({"status": "error", "message": mensaje}), 400
 
