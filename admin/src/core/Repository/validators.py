@@ -10,12 +10,20 @@ def validate_person_payload(payload, session, existing_person=None):
     errors = {}
     cleaned_data = {}
 
-    # --- 1. Extraer y sanitizar campos básicos ---
-    dni = str(payload.get("dni", "")).strip()
-    firstname = str(payload.get("firstname", "")).strip()
-    lastname = str(payload.get("lastname", "")).strip()
-    staff_type_id = payload.get("staff_type_id")
-    menu_type_id = payload.get("menu_type_id")
+    if not isinstance(payload, dict):
+        payload = {}
+
+    # --- 1. Extraer campos de forma segura (soporta español e inglés) ---
+    raw_dni = payload.get("dni")
+    raw_nombre = payload.get("nombre") or payload.get("firstname")
+    raw_apellido = payload.get("apellido") or payload.get("lastname")
+    
+    dni = str(raw_dni).strip() if raw_dni is not None else ""
+    firstname = str(raw_nombre).strip() if raw_nombre is not None else ""
+    lastname = str(raw_apellido).strip() if raw_apellido is not None else ""
+
+    staff_type_id = payload.get("staff_type_id") or payload.get("tipo_personal_id")
+    menu_type_id = payload.get("menu_type_id") or payload.get("tipo_menu_id")
     sector_id = payload.get("sector_id")
     is_active = payload.get("is_active", True)
 
@@ -25,12 +33,11 @@ def validate_person_payload(payload, session, existing_person=None):
     elif not re.match(r"^\d{7,8}$", dni):
         errors["DNI"] = "El DNI debe contener entre 7 y 8 dígitos numéricos."
     else:
-        # Validar unicidad de DNI
         query = session.query(Personal).filter(Personal.dni == dni)
         if existing_person:
             query = query.filter(Personal.id != existing_person.id)
         if query.first():
-            errors["DNI"] = "Ya existe una persona registrada con ese DNI."
+            errors["dni_existente"] = "Ya existe una persona registrada con ese DNI."
         else:
             cleaned_data["dni"] = dni
 
@@ -67,10 +74,7 @@ def validate_person_payload(payload, session, existing_person=None):
             cleaned_data["menu_type_id"] = menu_type.id
 
     # --- 6. Validar Sector según Tipo de Personal ---
-    if staff_type is None:
-        errors["Tipo"] = "El tipo de personal seleccionado no existe."
-    else:
-        # Acceso seguro a .nombre
+    if staff_type is not None:
         is_fixed_staff = staff_type.nombre.lower() in ["personal fijo", "fijo"]
         is_resident = staff_type.nombre.lower() in ["residente", "residentes"]
 
@@ -85,7 +89,9 @@ def validate_person_payload(payload, session, existing_person=None):
                     cleaned_data["sector_id"] = sector.id
 
         elif is_resident:
-            # Para residente el sector es opcional
+            cleaned_data["sector_id"] = None
+
+        else:
             if sector_id:
                 sector = session.get(Sectores, sector_id)
                 if not sector:

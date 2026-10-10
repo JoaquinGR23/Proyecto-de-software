@@ -168,7 +168,8 @@ def eliminar_o_desactivar_personal(person_id: int):
     persona = session.query(Personal).get(person_id)
 
     if not persona:
-        return False, "error", "La persona no existe."
+        # Retornamos 'not_found' como accion para identificar el 404
+        return False, "not_found", "La persona solicitada no existe."
 
     if persona_tiene_pedidos_o_entregas(person_id):
         # Regla de negocio: No se elimina, se desactiva
@@ -180,7 +181,6 @@ def eliminar_o_desactivar_personal(person_id: int):
     session.delete(persona)
     session.commit()
     return True, "eliminado", "La persona fue eliminada correctamente."
-
 
 
 

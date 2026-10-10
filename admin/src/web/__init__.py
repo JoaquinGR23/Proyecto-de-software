@@ -38,7 +38,7 @@ from src.web.controllers.personal import bp as personal_bp
 from src.core.bcrypt import bcrypt
 from src.web.controllers.admin import admin_bp
 from src.web.handlers.api import api_bp
-from src.web.handlers.personal_api import api_personal_bp
+from src.web.handlers.personal_api import api_personal_bp, api_meals_bp
 
 
 session = Session()
@@ -59,6 +59,7 @@ def create_app(env="development", static_folder="../../static"):
     #Registro de Blueprints
     app.register_blueprint(api_bp)
     app.register_blueprint(api_personal_bp)
+    app.register_blueprint(api_meals_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(personal_bp)
