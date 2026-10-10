@@ -43,8 +43,8 @@ def obtener_items_por_pagina() -> int:
     return 25  
 
 def listar_personal(
-    page=1,
-    per_page=None,
+    pagina_actual: int = 1,
+    por_pagina: int = 5,
     dni=None,
     nombre_o_apellido=None,
     sector_id=None,
@@ -54,7 +54,7 @@ def listar_personal(
     order_dir="asc",
 ):
     """
-    Lista el personal aplicando filtros, ordenamiento y límites de Ajustes sin usar clase Pagination.
+    Lista el personal aplicando filtros, ordenamiento y paginación.
     """
     session = db.session
     query = session.query(Personal).options(
@@ -101,17 +101,11 @@ def listar_personal(
         else:
             query = query.order_by(desc(Personal.apellido), desc(Personal.nombre))
 
-    # --- 4. Aplicar offset y limit ---
-    if per_page is None:
-        per_page = obtener_items_por_pagina()
-    else:
-        per_page = max(min(per_page, 25), 1)
+    # --- 4. Paginación igual a listar_usuarios_busqueda ---
+    offset_calculado = (pagina_actual - 1) * por_pagina
+    items = query.limit(por_pagina).offset(offset_calculado).all()
 
-    page = max(page, 1)
-    items = query.limit(per_page).offset((page - 1) * per_page).all()
-
-    # Devuelve una tupla o diccionario simple con los resultados y metadatos
-    return items, total, page, per_page
+    return items, total
 
 
 def actualizar_personal(person_id: int, payload: dict):
@@ -161,7 +155,7 @@ def persona_tiene_pedidos_o_entregas(person_id: int) -> bool:
 def eliminar_o_desactivar_personal(person_id: int):
     """
     Intenta eliminar la persona. Si tiene pedidos/entregas asociados,
-    la marca como inactiva respetando la regla de negocio.
+    la marca como inactiva.
     Devuelve: (éxito: bool, accion: str, mensaje: str)
     """
     session = db.session
@@ -172,7 +166,6 @@ def eliminar_o_desactivar_personal(person_id: int):
         return False, "not_found", "La persona solicitada no existe."
 
     if persona_tiene_pedidos_o_entregas(person_id):
-        # Regla de negocio: No se elimina, se desactiva
         persona.activo = False
         session.commit()
         return True, "desactivado", "La persona tiene registros asociados. Se marcó como inactiva."
@@ -205,7 +198,7 @@ def importar_personal_csv(file_stream):
         "errores_detalle": []
     }
 
-    # 1. Mapeos de nombres a IDs (Nombre -> ID)
+    # Mapeos de nombres a IDs (Nombre -> ID)
     mapa_sectores = {s.nombre.strip().lower(): s.id for s in db.session.query(Sectores).all()}
     mapa_tipos_personal = {tp.nombre.strip().lower(): tp.id for tp in db.session.query(TipoPersonal).all()}
     mapa_tipos_menu = {tm.nombre.strip().lower(): tm.id for tm in db.session.query(TipoMenu).all()}
@@ -260,7 +253,6 @@ def importar_personal_csv(file_stream):
             "is_active": True
         }
 
-        # 4. REUTILIZACIÓN DE VALIDATOR: Delegamos la lógica al validador central
         es_valido, errores_dict, cleaned_data = validate_person_payload(payload, db.session)
 
         if not es_valido:

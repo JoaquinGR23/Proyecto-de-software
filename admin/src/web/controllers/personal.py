@@ -50,10 +50,10 @@ def index():
         elif estado_clean in ['inactivo', '0', 'false']:
             activo = False
 
-    # 3. Llamada al repositorio
-    lista, total, page, per_page = listar_personal(
-        page=page,
-        per_page=POR_PAGINA,
+    # 3. Llamada al repositorio (actualizado con los nombres de parámetros y retorno)
+    lista, total = listar_personal(
+        pagina_actual=page,
+        por_pagina=POR_PAGINA,
         dni=dni,
         nombre_o_apellido=nombre,
         sector_id=sector_id,
@@ -82,7 +82,6 @@ def index():
         total=total,
         filtros_activos=filtros_activos       # Mantiene los selects e inputs seleccionados
     )
-
 @bp.route("/nuevo", methods=["GET", "POST"])
 @login_required
 @permission_required('personal', 'crear')
