@@ -265,7 +265,7 @@ textarea:focus-visible,
 
 /* ---------- Tabla ---------- */
 .table-scroll { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+table { border-collapse: collapse; width: 100%; table-layout: auto; min-width: 900px; }
 th {
   text-align: left; font-size: 12px; font-weight: 600;
   color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em;
@@ -279,7 +279,15 @@ td {
 }
 tr:last-child td { border-bottom: none; }
 td.is-muted { color: var(--text-secondary); }
-td.is-actions { text-align: right; color: var(--text-muted); }
+td.is-actions {
+  text-align: right;
+  color: var(--text-muted);
+  white-space: nowrap;
+  width: 340px;
+}
+td.is-actions form { display: inline-block; margin: 0; }
+td.is-actions > * { margin-left: 6px; }
+
 
 /* Avatar chico dentro de fila */
 .row-avatar {
@@ -308,6 +316,23 @@ td.is-actions { text-align: right; color: var(--text-muted); }
   background: var(--accent); color: #fff; font-weight: 600; border-color: var(--accent);
 }
 .pagination__page.is-disabled { color: var(--text-disabled); }
+/* Modificá esta regla en tu CSS para el colapso */
+.app-shell.sidebar-hidden .sidebar {
+  width: 60px; /* En vez de 0px, dejamos un ancho mínimo para que el botón ☰ siga visible */
+  padding: 22px 0;
+  overflow: hidden;
+}
+
+.app-shell.sidebar-hidden .sidebar__brand-text,
+.app-shell.sidebar-hidden .sidebar__brand-icon,
+.app-shell.sidebar-hidden .sidebar__nav span,
+.app-shell.sidebar-hidden .sidebar__footer span {
+  display: none; /* Escondemos los textos de los menúes para dejar solo iconos */
+}
+
+.app-shell.sidebar-hidden {
+  --sidebar-width: 60px; /* Reducimos la barra lateral a tamaño icono */
+}
 
 /* ---------- Badges ---------- */
 .badge {
@@ -400,29 +425,95 @@ td.is-actions { text-align: right; color: var(--text-muted); }
 .btn-block { width: 100%; justify-content: center; }
 
 /* =========================================================
-   Responsive
+   Responsive & Grid adaptativos (Optimizado)
    ========================================================= */
-@media (max-width: 860px) {
-  .app-shell { flex-direction: column; }
 
+/* Estructura del Formulario Unificado (form_usuario.html) */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr); /* 2 columnas en PC */
+  gap: 20px;
+  padding: 24px;
+}
+.form-actions {
+  grid-column: span 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--border-light);
+  padding-top: 18px;
+}
+
+/* Botón de peligro personalizado */
+.btn-danger {
+  background: transparent;
+  color: var(--danger-fg);
+  border-color: var(--danger-fg);
+}
+.btn-danger:hover {
+  background: var(--danger-bg);
+}
+
+/* --- Media Query para Tablets y Pantallas Medianas (Menos de 992px) --- */
+@media (max-width: 900px) {
+  table {
+    table-layout: auto; /* Permite que las columnas se adapten al contenido */
+  }
+}
+
+/* --- Media Query Original Mejorada (Menos de 860px) --- */
+@media (max-width: 860px) {
+  .app-shell { 
+    flex-direction: column; 
+  }
+
+  /* Barra lateral adaptable arriba */
   .sidebar {
     width: 100%;
     flex-direction: row;
     align-items: center;
     padding: 10px 16px;
     overflow-x: auto;
+    position: sticky;
+    top: 0;
+    z-index: 10;
   }
   .sidebar__brand { border-bottom: none; margin-bottom: 0; padding: 0 12px 0 0; }
   .sidebar__nav { flex-direction: row; flex-grow: 0; }
   .sidebar__link { padding: 8px 12px; white-space: nowrap; }
   .sidebar__footer { border-top: none; margin-top: 0; padding: 0 0 0 12px; }
 
+  /* Ajustes de cabecera y paneles */
   .topbar { flex-wrap: wrap; height: auto; padding: 12px 16px; gap: 8px; }
   .content { padding: 16px; }
 
   .field-search { width: 100%; }
   .toolbar__group { width: 100%; }
 
+  /* El formulario pasa a 1 sola columna vertical en pantallas chicas */
+  .form-grid {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+  .form-actions {
+    grid-column: span 1;
+    flex-direction: column; /* Botones uno abajo del otro en celular */
+  }
+  .form-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Ocultar columnas secundarias de la tabla para que no desborde de lado */
+  table th:nth-child(3), /* Columna DNI */
+  table td:nth-child(3),
+  table th:nth-child(5), /* Columna Estado */
+  table td:nth-child(5) {
+    display: none;
+  }
+
+  /* Vista de Login */
   .login-shell { flex-direction: column; }
   .login-panel { width: 100%; padding: 28px 24px; }
   .login-form-side { padding: 32px 20px; }

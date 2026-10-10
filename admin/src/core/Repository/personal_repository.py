@@ -30,6 +30,7 @@ def crear_personal(payload):
         activo=cleaned_data.get("is_active", True)
     )
 
+<<<<<<< HEAD
     session.add(personal)
     session.commit()
 
@@ -293,3 +294,16 @@ def importar_personal_csv(file_stream):
         })
 
     return reporte
+=======
+def actualizar_personal(id: int, **campos) -> Personal | None:
+    persona = db.session.query(Personal).get(id)
+    if persona is None:
+        return None
+    for campo, valor in campos.items():
+        setattr(persona, campo, valor)
+    db.session.commit()
+    return persona
+
+def obtener_personal_por_id(id: int) -> Personal | None:
+    return db.session.query(Personal).get(id)
+>>>>>>> API/endpoints/requests

@@ -1,70 +1,12 @@
 {% extends "layout.html" %}
 
 {% block title %}Panel · Sistema de Alimentación{% endblock %}
-{% block page_title %}Panel{% endblock %}
+{% block page_title %}Panel Principal{% endblock %}
 {% block page_subtitle %}Resumen general del sistema{% endblock %}
 
 {% block content %}
-
-  <div class="stats-row">
-    <div class="stat-card">
-      <span class="stat-card__label">Usuarios totales</span>
-      <span class="stat-card__value">{{ usuarios | length }}</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-card__label">Usuarios activos</span>
-      <span class="stat-card__value">{{ usuarios | selectattr('activo') | list | length }}</span>
-    </div>
+  <div class="card" style="padding: 30px; text-align: center;">
+    <h2 style="color: var(--text-primary); margin-bottom: 10px;">¡Bienvenido al Panel!</h2>
+    <p style="color: var(--text-muted); font-size: 16px;">ACA PODES HACER MUCHAS COSAS</p>
   </div>
-
-  <div class="card">
-    <div class="toolbar" style="padding: 18px 20px; border-bottom: 1px solid var(--border);">
-      <span style="font-size: 15px; font-weight: 600; color: var(--text-primary);">Usuarios</span>
-      <a href="#" class="link-accent">Gestionar usuarios</a>
-    </div>
-
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Email</th>
-            <th class="mono">DNI</th>
-            <th>Rol</th>
-            <th>Estado</th>
-            <th><span class="sr-only">Acciones</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for usuario in usuarios %}
-            <tr>
-              <td style="font-weight: 600;">{{ usuario.nombre }} {{ usuario.apellido }}</td>
-              <td class="is-muted">{{ usuario.email }}</td>
-              <td class="mono is-muted">{{ usuario.dni }}</td>
-              <td>{{ usuario.rol.nombre if usuario.rol else '—' }}</td>
-              <td>
-                {% if usuario.activo %}
-                  <span class="badge badge--success">Activo</span>
-                {% else %}
-                  <span class="badge badge--neutral">Inactivo</span>
-                {% endif %}
-              </td>
-              <td class="is-actions">
-                <form method="post" action="{{ url_for('admin.toggle_usuario', user_id=usuario.id) }}" style="display:inline;">
-                  <button type="submit" class="btn btn-secondary">
-                    {{ 'Desactivar' if usuario.activo else 'Activar' }}
-                  </button>
-                </form>
-              </td>
-            </tr>
-          {% else %}
-            <tr>
-              <td colspan="6" class="is-muted" style="text-align: center;">Todavía no hay usuarios cargados.</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </div>
-
 {% endblock %}

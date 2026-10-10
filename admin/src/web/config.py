@@ -7,12 +7,12 @@ class Config:
     SESSION_TYPE = "filesystem"
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_size": 10, 
-        "pool_recycled": 60, 
+        "pool_recycle": 60, 
         "pool_pre_ping": True
     }
 
 class ProductionConfig(Config):
-    SQLALCHEMY_ENGINES = {"default": environ.get("DATABASE_URL") }
+    SQLALCHEMY_ENGINES = {"default": environ.get("URL") or environ.get("DATABASE_URL")}
 
 class DevelopmentConfig(Config):
 

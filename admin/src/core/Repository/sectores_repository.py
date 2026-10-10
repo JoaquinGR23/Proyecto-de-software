@@ -22,3 +22,7 @@ def actualizar_sector(id: int, **campos) -> Sectores | None:
 
     db.session.commit()
     return sector
+
+
+def obtener_sector_por_id(id: int) -> Sectores | None:
+    return db.session.query(Sectores).get(id)

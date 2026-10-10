@@ -1,6 +1,6 @@
 from src.core.models.entrega import Entrega
-from src.core.repository.entrega_repository import crear_entrega, listar_entregas
-from src.core.repository.personal_repository import obtener_personal_por_dni
+from src.core.Repository.entrega_repository import crear_entrega, listar_entregas
+from src.core.Repository.personal_repository import obtener_personal_por_dni
 
 def run():
     if listar_entregas():
