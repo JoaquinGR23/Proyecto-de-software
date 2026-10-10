@@ -1,4 +1,5 @@
 from src.core.models.detalle_pedido import DetallePedido
+from src.core.models.pedido import Pedido
 from src.core.models.enums import TipoComida, Condicion
 from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.personal_repository import obtener_personal_por_id
@@ -46,3 +47,4 @@ def armar_filas_pedido(comidas, usuario):
                 autorizado=False,
             ))
     return filas, None
+

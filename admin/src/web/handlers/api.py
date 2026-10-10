@@ -13,6 +13,7 @@ from functools import wraps
 from flask import current_app 
 
 #pedidos
+import math
 from datetime import date
 from sqlalchemy.exc import IntegrityError
 from src.core.models.pedido import Pedido
@@ -21,7 +22,7 @@ from src.core.models.enums import TipoComida, Condicion, EstadoPedido
 from src.core.Repository.usuarios_repository import obtener_usuario_por_id
 from src.core.Repository.personal_repository import obtener_personal_por_id
 from src.core.Repository.cupo_repository import obtener_cupo
-from src.core.Repository.pedido_repository import obtener_pedido, crear_pedido_con_detalles, obtener_pedido_por_id,reemplazar_detalles_de_pedido
+from src.core.Repository.pedido_repository import obtener_pedido, crear_pedido_con_detalles, obtener_pedido_por_id,reemplazar_detalles_de_pedido,eliminar_pedido_con_detalles,listar_pedidos_filtrados,totales_de_pedidos
 from src.core.Repository.detalle_pedido_repository import listar_detalles_de_pedido, listar_detalles_con_persona
 from src.core.services.pedido_service import armar_filas_pedido
 from src.core.services.cupo_service import (
@@ -62,8 +63,6 @@ def token_requerido(f):
 
         return f(*args, **kwargs)
     return decorada
-
-
 def api_permission_required(modulo: str, accion: str):
     """Decorador para endpoints de API: chequea permiso en BD y devuelve 403 JSON."""
     def decorator(f):
@@ -89,7 +88,6 @@ def status():
     return jsonify({"status": "ok", "message": "API de Gestión de Comidas activa"})
 
 #region - AUTH - Endpoints
-
 @api_bp.route('/auth/login', methods=['POST'])
 def api_login():
     datos = request.get_json() or {}
@@ -140,7 +138,6 @@ def api_me():
     }), 200
 
 #endregion - AUTH - Endpoints
-
 #region - USUARIOS - Endpoints
 @api_bp.route('/usuarios/cambiar-rol', methods=['POST'])
 @token_requerido
@@ -182,7 +179,6 @@ def listar_usuarios_api():
 
     return jsonify(resultado), 200
 
-
 @api_bp.route('/usuarios', methods=['POST'])    
 @token_requerido 
 def api_crear_usuario():
@@ -206,8 +202,8 @@ def api_crear_usuario():
         "id": nuevo.id
     }), 201
 #endregion - USUARIOS - Endpoints
-
 #region - Requests de PEDIDOS
+
 @api_bp.route('/requests', methods=['POST'])
 @token_requerido
 @api_permission_required('pedidos', 'crear')
@@ -346,7 +342,290 @@ def api_modificar_pedido(request_id):
         "estado": pedido.estado,
         "total_detalles": len(filas)
     }), 200
+
+@api_bp.route('/requests/<int:request_id>', methods=['DELETE'])
+@token_requerido
+@api_permission_required('pedidos', 'eliminar')
+def api_eliminar_pedido(request_id):
+    usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
+
+    pedido = obtener_pedido_por_id(request_id)
+    if pedido is None:
+        return jsonify({"status": "error", "message": "El pedido no existe"}), 404
+    if pedido.sector_id != usuario.sector_id:
+        return jsonify({"status": "error", "message": "El pedido no pertenece a su sector"}), 403
+    if pedido.estado != EstadoPedido.confirmado.value:
+        return jsonify({"status": "error", "message": "Solo se puede eliminar un pedido pendiente de revisión"}), 409
+
+    eliminar_pedido_con_detalles(pedido)
+    return "", 204
+
+@api_bp.route('/requests', methods=['GET'])
+@token_requerido
+@api_permission_required('pedidos', 'ver')
+def api_listar_pedidos():
+    usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
+    if usuario is None or usuario.sector_id is None:
+        return jsonify({"status": "error", "message": "Ud. debe tener un sector asignado para consultar pedidos"}), 400
+
+    filtros = {}
+    try:
+        if request.args.get("fecha_desde"):
+            filtros["fecha_desde"] = date.fromisoformat(request.args["fecha_desde"])
+        if request.args.get("fecha_hasta"):
+            filtros["fecha_hasta"] = date.fromisoformat(request.args["fecha_hasta"])
+    except ValueError:
+        return jsonify({"status": "error", "message": "Las fechas deben tener formato AAAA-MM-DD"}), 400
+
+    tipo_comida = request.args.get("tipo_comida")
+    if tipo_comida:
+        if tipo_comida not in {t.value for t in TipoComida}:
+            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
+        filtros["tipo_comida"] = tipo_comida
+
+    estado = request.args.get("estado")
+    if estado:
+        if estado not in {e.value for e in EstadoPedido}:
+            return jsonify({"status": "error", "message": f"Estado inválido: {estado}"}), 400
+        filtros["estado"] = estado
+
+    tipo_menu_id = request.args.get("tipo_menu_id", type=int)
+    if tipo_menu_id:
+        filtros["tipo_menu_id"] = tipo_menu_id
+
+    pagina = max(request.args.get("page", 1, type=int), 1)
+    ajustes = obtener_ajustes()
+    por_pagina = ajustes.items_por_pagina if ajustes else 25
+
+    pedidos, total = listar_pedidos_filtrados(usuario.sector_id, filtros, pagina, por_pagina)
+
+    # {pedido_id: {comida: {menu: cantidad}}}
+    totales = {}
+    for pedido_id, comida, menu, cantidad in totales_de_pedidos([p.id for p in pedidos], filtros):
+        totales.setdefault(pedido_id, {}).setdefault(comida, {})[str(menu)] = cantidad
+
+    return jsonify({
+        "data": [{
+            "id": p.id,
+            "fecha": p.fecha.isoformat(),
+            "estado": p.estado,
+            "totales_pedidos": totales.get(p.id, {})
+        } for p in pedidos],
+        "pagination": {
+            "page": pagina,
+            "per_page": por_pagina,
+            "total": total,
+            "total_pages": math.ceil(total / por_pagina) if total else 1
+        }
+    }), 200
 #endregion - Requests de PEDIDOS
+
+#region - QUOTAS (CUPOS) ENDPOINTS
+def _serializar_cupo(cupo):
+    return {
+        "id": cupo.id,
+        "sector_id": cupo.sector_id,
+        "sector_nombre": cupo.sector.nombre if cupo.sector else None,
+        "tipo_comida": cupo.tipo_comida,
+        "cantidad": cupo.cantidad,
+        "created_at": cupo.created_at.isoformat() if cupo.created_at else None,
+        "updated_at": cupo.updated_at.isoformat() if cupo.updated_at else None,
+    }
+def _aplicar_filtro_sector(filtros: dict, usuario_actual: dict) -> dict:
+    """Aplica filtro de sector según rol. Jefe de Servicio: solo su sector (o lista vacía si no tiene)."""
+    rol = usuario_actual.get("rol")
+    if rol == "Jefe de Servicio":
+        sector_id = usuario_actual.get("sector_id")
+        if sector_id is None:
+            # Sin sector asignado: lista vacía (no devuelve todos)
+            filtros["sector_id"] = -1
+        else:
+            filtros["sector_id"] = sector_id
+    # Servicio de Alimentación y Administrador: ven todos (sin filtro extra)
+    # Sector Comedor: ve todos (solo lectura)
+    return filtros
+@api_bp.route('/quotas', methods=['GET'])
+@token_requerido
+@api_permission_required('cupos', 'ver')
+def listar_quotas():
+    """Listado de cupos con filtros y paginación."""
+    # Query params
+    sector_id = request.args.get('sector_id', type=int)
+    tipo_comida = request.args.get('tipo_comida', type=str)
+    page = request.args.get('page', 1, type=int)
+    sort = request.args.get('sort', 'sector', type=str)
+    order = request.args.get('order', 'asc', type=str)
+
+    if page < 1:
+        page = 1
+
+    filtros = {}
+    if sector_id:
+        filtros['sector_id'] = sector_id
+    if tipo_comida:
+        if tipo_comida not in {t.value for t in TipoComida}:
+            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
+        filtros['tipo_comida'] = tipo_comida
+    filtros['sort'] = sort
+    filtros['order'] = order
+
+    # Aplicar filtro por rol
+    filtros = _aplicar_filtro_sector(filtros, request.usuario_actual)
+
+    cupos, total, pagina_actual, total_paginas = service_listar_cupos(filtros, page)
+
+    resultado = [_serializar_cupo(c) for c in cupos]
+
+    return jsonify({
+        "data": resultado,
+        "pagination": {
+            "page": pagina_actual,
+            "per_page": len(resultado),
+            "total": total,
+            "total_pages": total_paginas
+        }
+    }), 200
+
+@api_bp.route('/quotas/<int:cupo_id>', methods=['GET'])
+@token_requerido
+@api_permission_required('cupos', 'ver')
+def obtener_quota(cupo_id):
+    """Detalle de un cupo por ID."""
+    from src.core.Repository.cupo_repository import obtener_cupo_por_id
+    cupo = obtener_cupo_por_id(cupo_id)
+    if cupo is None:
+        return jsonify({"status": "error", "message": "Cupo no encontrado"}), 404
+
+    # Jefe de Servicio: solo su sector
+    if request.usuario_actual.get("rol") == "Jefe de Servicio":
+        sector_id = request.usuario_actual.get("sector_id")
+        if sector_id is None or cupo.sector_id != sector_id:
+            return jsonify({"status": "error", "message": "No tiene permiso para ver este cupo"}), 403
+
+    return jsonify({"data": _serializar_cupo(cupo)}), 200
+
+@api_bp.route('/quotas', methods=['POST'])
+@token_requerido
+@api_permission_required('cupos', 'crear')
+def crear_quota():
+    """Crear un nuevo cupo."""
+    datos = request.get_json() or {}
+
+    # Validaciones básicas de campos requeridos
+    for campo in ("sector_id", "tipo_comida", "cantidad"):
+        if campo not in datos:
+            return jsonify({"status": "error", "message": f"Campo requerido: {campo}"}), 400
+
+    # Validar tipo_comida
+    tipo_comida = str(datos.get("tipo_comida", "")).strip()
+    if tipo_comida not in {t.value for t in TipoComida}:
+        return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
+
+    # Validar sector existe y está activo
+    try:
+        sector_id = int(datos.get("sector_id"))
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "sector_id debe ser un entero"}), 400
+
+    sector = obtener_sector_por_id(sector_id)
+    if sector is None:
+        return jsonify({"status": "error", "message": "El sector no existe"}), 404
+    if not sector.activo:
+        return jsonify({"status": "error", "message": "No se puede crear cupo en sector inactivo"}), 400
+
+    # Validar cantidad
+    try:
+        cantidad = int(datos.get("cantidad"))
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "cantidad debe ser un entero"}), 400
+    if cantidad <= 0:
+        return jsonify({"status": "error", "message": "La cantidad debe ser mayor a cero"}), 400
+
+    cupo_creado, errores = service_crear_cupo(datos)
+
+    if errores:
+        # Detectar error de unicidad -> 409
+        if any(e.codigo == "unicidad" for e in errores):
+            return jsonify({"status": "error", "message": errores[0].mensaje}), 409
+        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
+
+    return jsonify({"data": _serializar_cupo(cupo_creado)}), 201
+
+@api_bp.route('/quotas/<int:cupo_id>', methods=['PUT'])
+@token_requerido
+@api_permission_required('cupos', 'editar')
+def actualizar_quota(cupo_id):
+    """Actualizar un cupo existente."""
+    from src.core.Repository.cupo_repository import obtener_cupo_por_id
+
+    cupo = obtener_cupo_por_id(cupo_id)
+    if cupo is None:
+        return jsonify({"status": "error", "message": "Cupo no encontrado"}), 404
+
+    # Jefe de Servicio: no puede editar
+    if request.usuario_actual.get("rol") == "Jefe de Servicio":
+        return jsonify({"status": "error", "message": "No tiene permiso para editar cupos"}), 403
+
+    datos = request.get_json() or {}
+    if not datos:
+        return jsonify({"status": "error", "message": "Sin datos para actualizar"}), 400
+
+    # Validar tipo_comida si viene
+    if "tipo_comida" in datos:
+        tipo_comida = str(datos.get("tipo_comida", "")).strip()
+        if tipo_comida not in {t.value for t in TipoComida}:
+            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
+
+    # Validar sector si viene
+    if "sector_id" in datos:
+        try:
+            sector_id = int(datos.get("sector_id"))
+        except (TypeError, ValueError):
+            return jsonify({"status": "error", "message": "sector_id debe ser un entero"}), 400
+        sector = obtener_sector_por_id(sector_id)
+        if sector is None:
+            return jsonify({"status": "error", "message": "El sector no existe"}), 404
+        if not sector.activo:
+            return jsonify({"status": "error", "message": "No se puede asignar cupo a sector inactivo"}), 400
+
+    # Validar cantidad si viene
+    if "cantidad" in datos:
+        try:
+            cantidad = int(datos.get("cantidad"))
+        except (TypeError, ValueError):
+            return jsonify({"status": "error", "message": "cantidad debe ser un entero"}), 400
+        if cantidad <= 0:
+            return jsonify({"status": "error", "message": "La cantidad debe ser mayor a cero"}), 400
+
+    cupo_actualizado, errores = service_editar_cupo(cupo_id, datos)
+
+    if errores:
+        if any(e.codigo == "unicidad" for e in errores):
+            return jsonify({"status": "error", "message": errores[0].mensaje}), 409
+        if any(e.codigo == "no_encontrado" for e in errores):
+            return jsonify({"status": "error", "message": errores[0].mensaje}), 404
+        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
+
+    return jsonify({"data": _serializar_cupo(cupo_actualizado)}), 200
+
+#endregion - QUOTAS (CUPOS) ENDPOINTS
+#region - CONFIGURATION ENDPOINT
+@api_bp.route('/configuration', methods=['GET'])
+def get_configuration():
+    ajustes = obtener_ajustes()
+    if ajustes is None:
+        return jsonify({
+            "items_por_pagina": 25,
+            "sitio_deshabilitado": False,
+            "mensaje_mantenimiento": "El sitio se encuentra en mantenimiento. Por favor, vuelva más tarde."
+        }), 200
+
+    return jsonify({
+        "items_por_pagina": ajustes.items_por_pagina,
+        "sitio_deshabilitado": ajustes.sitio_deshabilitado,
+        "mensaje_mantenimiento": ajustes.mensaje_mantenimiento
+    }), 200
+#endregion -
 #region - Swagger Spec
 @api_bp.route('/swagger.json')
 def swagger_spec():
@@ -468,7 +747,25 @@ def swagger_spec():
                     "responses": {"200": {"description": "Cierre de sesión exitoso"}}
                 }
             },
-             "/api/v1/requests": {
+            "/api/v1/requests": {
+                "get": {
+                    "summary": "Listar los pedidos del sector del usuario (Jefe de Servicio)",
+                    "description": "El sector se toma del usuario autenticado. Devuelve los pedidos paginados con sus totales por comida y tipo de menú. Si se filtra por comida o menú, los totales respetan el filtro.",
+                    "parameters": [
+                        {"name": "fecha_desde", "in": "query", "schema": {"type": "string", "format": "date"}, "description": "Fecha mínima (AAAA-MM-DD)"},
+                        {"name": "fecha_hasta", "in": "query", "schema": {"type": "string", "format": "date"}, "description": "Fecha máxima (AAAA-MM-DD)"},
+                        {"name": "tipo_comida", "in": "query", "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}, "description": "Filtrar por tipo de comida"},
+                        {"name": "tipo_menu_id", "in": "query", "schema": {"type": "integer"}, "description": "Filtrar por tipo de menú"},
+                        {"name": "estado", "in": "query", "schema": {"type": "string", "enum": ["confirmado", "autorizado", "rechazado"]}, "description": "Filtrar por estado del pedido"},
+                        {"name": "page", "in": "query", "schema": {"type": "integer", "default": 1}, "description": "Número de página"}
+                    ],
+                    "responses": {
+                        "200": {"description": "Listado paginado de pedidos con sus totales"},
+                        "400": {"description": "Filtro inválido (fecha, tipo de comida o estado) o usuario sin sector"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Sin permiso pedidos.ver"}
+                    }
+                },
                 "post": {
                     "summary": "Crear un pedido de comidas (Jefe de Servicio)",
                     "description": "El sector se toma del usuario autenticado. Las personas que exceden el cupo quedan como Excepción.",
@@ -546,6 +843,19 @@ def swagger_spec():
                         "400": {"description": "Datos inválidos"},
                         "401": {"description": "Falta el token o es inválido"},
                         "403": {"description": "No es Jefe de Servicio o el pedido es de otro sector"},
+                        "404": {"description": "El pedido no existe"},
+                        "409": {"description": "El pedido ya fue autorizado o rechazado"}
+                    }
+                },
+                "delete": {
+                    "summary": "Eliminar un pedido pendiente (Jefe de Servicio, solo de su sector)",
+                    "parameters": [
+                        {"name": "request_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
+                    ],
+                    "responses": {
+                        "204": {"description": "Pedido eliminado"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Sin permiso o el pedido es de otro sector"},
                         "404": {"description": "El pedido no existe"},
                         "409": {"description": "El pedido ya fue autorizado o rechazado"}
                     }
@@ -653,224 +963,3 @@ def swagger_spec():
         }
     })
 #endregion - Swagger Spec
-
-
-# =========================
-# QUOTAS (CUPOS) ENDPOINTS
-# =========================
-
-def _serializar_cupo(cupo):
-    return {
-        "id": cupo.id,
-        "sector_id": cupo.sector_id,
-        "sector_nombre": cupo.sector.nombre if cupo.sector else None,
-        "tipo_comida": cupo.tipo_comida,
-        "cantidad": cupo.cantidad,
-        "created_at": cupo.created_at.isoformat() if cupo.created_at else None,
-        "updated_at": cupo.updated_at.isoformat() if cupo.updated_at else None,
-    }
-
-
-def _aplicar_filtro_sector(filtros: dict, usuario_actual: dict) -> dict:
-    """Aplica filtro de sector según rol. Jefe de Servicio: solo su sector (o lista vacía si no tiene)."""
-    rol = usuario_actual.get("rol")
-    if rol == "Jefe de Servicio":
-        sector_id = usuario_actual.get("sector_id")
-        if sector_id is None:
-            # Sin sector asignado: lista vacía (no devuelve todos)
-            filtros["sector_id"] = -1
-        else:
-            filtros["sector_id"] = sector_id
-    # Servicio de Alimentación y Administrador: ven todos (sin filtro extra)
-    # Sector Comedor: ve todos (solo lectura)
-    return filtros
-
-
-@api_bp.route('/quotas', methods=['GET'])
-@token_requerido
-@api_permission_required('cupos', 'ver')
-def listar_quotas():
-    """Listado de cupos con filtros y paginación."""
-    # Query params
-    sector_id = request.args.get('sector_id', type=int)
-    tipo_comida = request.args.get('tipo_comida', type=str)
-    page = request.args.get('page', 1, type=int)
-    sort = request.args.get('sort', 'sector', type=str)
-    order = request.args.get('order', 'asc', type=str)
-
-    if page < 1:
-        page = 1
-
-    filtros = {}
-    if sector_id:
-        filtros['sector_id'] = sector_id
-    if tipo_comida:
-        if tipo_comida not in {t.value for t in TipoComida}:
-            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
-        filtros['tipo_comida'] = tipo_comida
-    filtros['sort'] = sort
-    filtros['order'] = order
-
-    # Aplicar filtro por rol
-    filtros = _aplicar_filtro_sector(filtros, request.usuario_actual)
-
-    cupos, total, pagina_actual, total_paginas = service_listar_cupos(filtros, page)
-
-    resultado = [_serializar_cupo(c) for c in cupos]
-
-    return jsonify({
-        "data": resultado,
-        "pagination": {
-            "page": pagina_actual,
-            "per_page": len(resultado),
-            "total": total,
-            "total_pages": total_paginas
-        }
-    }), 200
-
-
-@api_bp.route('/quotas/<int:cupo_id>', methods=['GET'])
-@token_requerido
-@api_permission_required('cupos', 'ver')
-def obtener_quota(cupo_id):
-    """Detalle de un cupo por ID."""
-    from src.core.Repository.cupo_repository import obtener_cupo_por_id
-    cupo = obtener_cupo_por_id(cupo_id)
-    if cupo is None:
-        return jsonify({"status": "error", "message": "Cupo no encontrado"}), 404
-
-    # Jefe de Servicio: solo su sector
-    if request.usuario_actual.get("rol") == "Jefe de Servicio":
-        sector_id = request.usuario_actual.get("sector_id")
-        if sector_id is None or cupo.sector_id != sector_id:
-            return jsonify({"status": "error", "message": "No tiene permiso para ver este cupo"}), 403
-
-    return jsonify({"data": _serializar_cupo(cupo)}), 200
-
-
-@api_bp.route('/quotas', methods=['POST'])
-@token_requerido
-@api_permission_required('cupos', 'crear')
-def crear_quota():
-    """Crear un nuevo cupo."""
-    datos = request.get_json() or {}
-
-    # Validaciones básicas de campos requeridos
-    for campo in ("sector_id", "tipo_comida", "cantidad"):
-        if campo not in datos:
-            return jsonify({"status": "error", "message": f"Campo requerido: {campo}"}), 400
-
-    # Validar tipo_comida
-    tipo_comida = str(datos.get("tipo_comida", "")).strip()
-    if tipo_comida not in {t.value for t in TipoComida}:
-        return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
-
-    # Validar sector existe y está activo
-    try:
-        sector_id = int(datos.get("sector_id"))
-    except (TypeError, ValueError):
-        return jsonify({"status": "error", "message": "sector_id debe ser un entero"}), 400
-
-    sector = obtener_sector_por_id(sector_id)
-    if sector is None:
-        return jsonify({"status": "error", "message": "El sector no existe"}), 404
-    if not sector.activo:
-        return jsonify({"status": "error", "message": "No se puede crear cupo en sector inactivo"}), 400
-
-    # Validar cantidad
-    try:
-        cantidad = int(datos.get("cantidad"))
-    except (TypeError, ValueError):
-        return jsonify({"status": "error", "message": "cantidad debe ser un entero"}), 400
-    if cantidad <= 0:
-        return jsonify({"status": "error", "message": "La cantidad debe ser mayor a cero"}), 400
-
-    cupo_creado, errores = service_crear_cupo(datos)
-
-    if errores:
-        # Detectar error de unicidad -> 409
-        if any(e.codigo == "unicidad" for e in errores):
-            return jsonify({"status": "error", "message": errores[0].mensaje}), 409
-        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
-
-    return jsonify({"data": _serializar_cupo(cupo_creado)}), 201
-
-
-@api_bp.route('/quotas/<int:cupo_id>', methods=['PUT'])
-@token_requerido
-@api_permission_required('cupos', 'editar')
-def actualizar_quota(cupo_id):
-    """Actualizar un cupo existente."""
-    from src.core.Repository.cupo_repository import obtener_cupo_por_id
-
-    cupo = obtener_cupo_por_id(cupo_id)
-    if cupo is None:
-        return jsonify({"status": "error", "message": "Cupo no encontrado"}), 404
-
-    # Jefe de Servicio: no puede editar
-    if request.usuario_actual.get("rol") == "Jefe de Servicio":
-        return jsonify({"status": "error", "message": "No tiene permiso para editar cupos"}), 403
-
-    datos = request.get_json() or {}
-    if not datos:
-        return jsonify({"status": "error", "message": "Sin datos para actualizar"}), 400
-
-    # Validar tipo_comida si viene
-    if "tipo_comida" in datos:
-        tipo_comida = str(datos.get("tipo_comida", "")).strip()
-        if tipo_comida not in {t.value for t in TipoComida}:
-            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
-
-    # Validar sector si viene
-    if "sector_id" in datos:
-        try:
-            sector_id = int(datos.get("sector_id"))
-        except (TypeError, ValueError):
-            return jsonify({"status": "error", "message": "sector_id debe ser un entero"}), 400
-        sector = obtener_sector_por_id(sector_id)
-        if sector is None:
-            return jsonify({"status": "error", "message": "El sector no existe"}), 404
-        if not sector.activo:
-            return jsonify({"status": "error", "message": "No se puede asignar cupo a sector inactivo"}), 400
-
-    # Validar cantidad si viene
-    if "cantidad" in datos:
-        try:
-            cantidad = int(datos.get("cantidad"))
-        except (TypeError, ValueError):
-            return jsonify({"status": "error", "message": "cantidad debe ser un entero"}), 400
-        if cantidad <= 0:
-            return jsonify({"status": "error", "message": "La cantidad debe ser mayor a cero"}), 400
-
-    cupo_actualizado, errores = service_editar_cupo(cupo_id, datos)
-
-    if errores:
-        if any(e.codigo == "unicidad" for e in errores):
-            return jsonify({"status": "error", "message": errores[0].mensaje}), 409
-        if any(e.codigo == "no_encontrado" for e in errores):
-            return jsonify({"status": "error", "message": errores[0].mensaje}), 404
-        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
-
-    return jsonify({"data": _serializar_cupo(cupo_actualizado)}), 200
-
-
-# =========================
-# END QUOTAS ENDPOINTS
-# =========================
-
-
-@api_bp.route('/configuration', methods=['GET'])
-def get_configuration():
-    ajustes = obtener_ajustes()
-    if ajustes is None:
-        return jsonify({
-            "items_por_pagina": 25,
-            "sitio_deshabilitado": False,
-            "mensaje_mantenimiento": "El sitio se encuentra en mantenimiento. Por favor, vuelva más tarde."
-        }), 200
-
-    return jsonify({
-        "items_por_pagina": ajustes.items_por_pagina,
-        "sitio_deshabilitado": ajustes.sitio_deshabilitado,
-        "mensaje_mantenimiento": ajustes.mensaje_mantenimiento
-    }), 200
