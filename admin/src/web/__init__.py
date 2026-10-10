@@ -6,6 +6,7 @@ from src.core.bcrypt import bcrypt
 
 from src.web.config import config
 from src.web.handlers import error
+from src.web.middleware.mantenimiento import registrar_mantenimiento_middleware
 
 #funciones globales para vistas
 from src.core.services.session_service import is_authenticated
@@ -90,6 +91,10 @@ def create_app(env="development", static_folder="../../static"):
     # Register global functions for templates
     app.jinja_env.globals["is_authenticated"] = is_authenticated
     app.jinja_env.globals["tiene_permiso"] = tiene_permiso
+
+    # Middleware de mantenimiento
+    registrar_mantenimiento_middleware(app)
+
     # Register error handlers
 
     app.register_error_handler(404, error.not_found)

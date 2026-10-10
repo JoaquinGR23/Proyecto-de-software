@@ -12,9 +12,17 @@ from src.core.Repository.usuarios_repository import (
     crear_usuario,
     obtener_usuario_por_id
 )
+from src.core.Repository.ajuste_repository import obtener_ajustes
+from src.core.services.ajuste_service import editar_ajustes
 from src.core.Repository.roles_repository import listar_roles
 from src.core.Repository.sectores_repository import listar_sectores
 from src.core.services.usuario_service import editar_usuario as service_editar_usuario
+from src.core.services.cupo_service import (
+    crear_cupo as service_crear_cupo,
+    editar_cupo as service_editar_cupo,
+    listar_cupos as service_listar_cupos,
+    eliminar_cupo as service_eliminar_cupo,
+)
 
 import re, math
 
@@ -39,7 +47,8 @@ def lista_usuarios():
     except ValueError:
         pagina = 1
         
-    POR_PAGINA = 5 # Podés cambiar este número si preferís ver de a 10 o 20 por tanda
+    ajustes = obtener_ajustes()
+    POR_PAGINA = ajustes.items_por_pagina if ajustes else 5
     
     # 2. Llamamos al repositorio que ahora devuelve dos valores
     lista_usuarios, total_usuarios = listar_usuarios_busqueda(filtros, pagina_actual=pagina, por_pagina=POR_PAGINA)
@@ -237,3 +246,136 @@ def eliminar_usuario(user_id):
         flash('El usuario no existe.', 'error')
         
     return redirect(url_for('admin.lista_usuarios'))
+
+
+@admin_bp.route('/ajustes', methods=['GET'])
+@login_required
+@permission_required('ajustes', 'ver')
+def ajustes_form():
+    ajustes = obtener_ajustes()
+    return render_template('admin/ajustes.html', ajustes=ajustes)
+
+
+@admin_bp.route('/ajustes', methods=['POST'])
+@login_required
+@permission_required('ajustes', 'editar')
+def ajustes_guardar():
+    datos = request.form.to_dict()
+
+    datos["sitio_deshabilitado"] = "sitio_deshabilitado" in request.form
+
+    try:
+        editar_ajustes(datos)
+        flash('Ajustes guardados correctamente.', 'success')
+    except ValueError as e:
+        flash(str(e), 'error')
+        ajustes = obtener_ajustes()
+        return render_template('admin/ajustes.html', ajustes=ajustes), 400
+    except Exception:
+        flash('Error interno al guardar los ajustes.', 'error')
+        return redirect(url_for('admin.ajustes_form'))
+
+    return redirect(url_for('admin.ajustes_form'))
+
+
+@admin_bp.route('/cupos')
+@login_required
+@permission_required('cupos', 'ver')
+def lista_cupos():
+    filtros = request.args.to_dict()
+    
+    try:
+        pagina = int(request.args.get('page', 1))
+        if pagina < 1:
+            pagina = 1
+    except ValueError:
+        pagina = 1
+    
+    cupos, total, pagina_actual, total_paginas = service_listar_cupos(filtros, pagina)
+    
+    sectores = listar_sectores()
+    
+    return render_template(
+        'admin/cupos.html',
+        cupos=cupos,
+        sectores=sectores,
+        filtros_activos=filtros,
+        pagina_actual=pagina_actual,
+        total_paginas=total_paginas,
+    )
+
+
+@admin_bp.route('/cupos/crear', methods=['GET'])
+@login_required
+@permission_required('cupos', 'crear')
+def admin_crear_cupo_form():
+    sectores_activos = [s for s in listar_sectores() if s.activo]
+    return render_template('admin/form_cupo.html', cupo=None, sectores=sectores_activos, errores={})
+
+
+@admin_bp.route('/cupos/crear', methods=['POST'])
+@login_required
+@permission_required('cupos', 'crear')
+def admin_guardar_nuevo_cupo():
+    datos = request.form.to_dict()
+    sectores_activos = [s for s in listar_sectores() if s.activo]
+    
+    cupo_creado, errores = service_crear_cupo(datos)
+    
+    if errores:
+        for err in errores:
+            flash(err.mensaje, 'error')
+        return render_template('admin/form_cupo.html', cupo=None, sectores=sectores_activos, errores={}), 400
+    
+    flash('Cupo creado exitosamente.', 'success')
+    return redirect(url_for('admin.lista_cupos'))
+
+
+@admin_bp.route('/cupos/editar/<int:cupo_id>', methods=['GET'])
+@login_required
+@permission_required('cupos', 'editar')
+def admin_editar_cupo(cupo_id):
+    from src.core.Repository.cupo_repository import obtener_cupo_por_id
+    cupo = obtener_cupo_por_id(cupo_id)
+    if cupo is None:
+        abort(404)
+    sectores = listar_sectores()
+    return render_template('admin/form_cupo.html', cupo=cupo, sectores=sectores, errores={})
+
+
+@admin_bp.route('/cupos/editar/<int:cupo_id>', methods=['POST'])
+@login_required
+@permission_required('cupos', 'editar')
+def admin_actualizar_cupo(cupo_id):
+    from src.core.Repository.cupo_repository import obtener_cupo_por_id
+    cupo = obtener_cupo_por_id(cupo_id)
+    if cupo is None:
+        abort(404)
+    
+    datos = request.form.to_dict()
+    sectores = listar_sectores()
+    
+    cupo_actualizado, errores = service_editar_cupo(cupo_id, datos)
+    
+    if errores:
+        for err in errores:
+            flash(err.mensaje, 'error')
+        return render_template('admin/form_cupo.html', cupo=cupo, sectores=sectores, errores={}), 400
+    
+    flash('Cupo actualizado correctamente.', 'success')
+    return redirect(url_for('admin.lista_cupos'))
+
+
+@admin_bp.route('/cupos/eliminar/<int:cupo_id>', methods=['POST'])
+@login_required
+@permission_required('cupos', 'eliminar')
+def admin_eliminar_cupo(cupo_id):
+    ok, errores = service_eliminar_cupo(cupo_id)
+    
+    if not ok:
+        for err in errores:
+            flash(err.mensaje, 'error')
+    else:
+        flash('Cupo eliminado correctamente.', 'success')
+    
+    return redirect(url_for('admin.lista_cupos'))

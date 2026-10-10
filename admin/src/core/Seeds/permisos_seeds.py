@@ -8,7 +8,8 @@ def run():
         "personal": ["ver", "crear", "editar", "eliminar"],
         "pedidos": ["ver", "crear", "editar", "eliminar", "autorizar"],
         "cupos": ["ver", "crear", "editar", "eliminar"],
-        "entregas": ["ver", "crear"]
+        "entregas": ["ver", "crear"],
+        "ajustes": ["ver", "editar"]
     }
 
     for modulo, acciones in modulos.items():

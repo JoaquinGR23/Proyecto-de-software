@@ -35,4 +35,44 @@ def run():
         sector_id=1,
     ))
 
-    print(f"Created usuarios:\n {usuario1}\n {usuario2}\n {usuario3}")
+    # Jefe de Servicio (rol_id=2) - con sector asignado
+    jefe_servicio = crear_usuario(Usuarios(
+        email="jefe@example.com",
+        nombre="Juan",
+        apellido="Pérez",
+        dni="22334455",
+        contrasena_hash="placeholder_hash",
+        activo=True,
+        rol_id=2,
+        sector_id=1,
+    ))
+
+    # Servicio de Alimentación (rol_id=3) - sin sector (gestiona todos)
+    servicio_alim = crear_usuario(Usuarios(
+        email="servicio@example.com",
+        nombre="María",
+        apellido="González",
+        dni="33445566",
+        contrasena_hash="placeholder_hash",
+        activo=True,
+        rol_id=3,
+        sector_id=None,
+    ))
+
+    # Sector Comedor (rol_id=4) - sin sector (solo lectura global)
+    sector_comedor = crear_usuario(Usuarios(
+        email="comedor@example.com",
+        nombre="Carlos",
+        apellido="Rodríguez",
+        dni="44556677",
+        contrasena_hash="placeholder_hash",
+        activo=True,
+        rol_id=4,
+        sector_id=None,
+    ))
+
+    print(f"Created usuarios:\n {usuario1}\n {usuario2}\n {usuario3}\n {jefe_servicio}\n {servicio_alim}\n {sector_comedor}")
+    
+    
+    
+    

@@ -1,0 +1,59 @@
+{% extends "layout.html" %}
+
+{% set es_edicion = cupo.id is defined and cupo.id is not none %}
+
+{% block title %}{{ 'Editar' if es_edicion else 'Registrar' }} cupo · Sistema de Alimentación{% endblock %}
+{% block page_title %}Cupos{% endblock %}
+{% block page_subtitle %}{{ 'Editar cupo existente' if es_edicion else 'Registrar nuevo cupo' }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form method="post" class="form-grid" novalidate>
+
+    <!-- Sector -->
+    <div class="form-group">
+      <label for="sector_id">Sector <span class="required">*</span></label>
+      <select id="sector_id" name="sector_id" required>
+        <option value="">-- Seleccionar --</option>
+        {% for sector in sectores %}
+        <option value="{{ sector.id }}" {% if (request.form.sector_id|int if request.form.sector_id else (cupo.sector_id if es_edicion else '')) == sector.id %}selected{% endif %}>
+          {{ sector.nombre }}
+        </option>
+        {% endfor %}
+      </select>
+      {% if errores and errores.sector_id %}
+        <span style="color: var(--danger-fg); font-size: 12px; margin-top: 4px;">⚠️ {{ errores.sector_id }}</span>
+      {% endif %}
+    </div>
+
+    <!-- Tipo de comida -->
+    <div class="form-group">
+      <label for="tipo_comida">Tipo de comida <span class="required">*</span></label>
+      <select id="tipo_comida" name="tipo_comida" required>
+        <option value="">-- Seleccionar --</option>
+        <option value="desayuno" {% if (request.form.tipo_comida if request.form.tipo_comida else (cupo.tipo_comida if es_edicion else '')) == 'desayuno' %}selected{% endif %}>Desayuno</option>
+        <option value="almuerzo" {% if (request.form.tipo_comida if request.form.tipo_comida else (cupo.tipo_comida if es_edicion else '')) == 'almuerzo' %}selected{% endif %}>Almuerzo</option>
+        <option value="merienda" {% if (request.form.tipo_comida if request.form.tipo_comida else (cupo.tipo_comida if es_edicion else '')) == 'merienda' %}selected{% endif %}>Merienda</option>
+        <option value="cena" {% if (request.form.tipo_comida if request.form.tipo_comida else (cupo.tipo_comida if es_edicion else '')) == 'cena' %}selected{% endif %}>Cena</option>
+      </select>
+      {% if errores and errores.tipo_comida %}
+        <span style="color: var(--danger-fg); font-size: 12px; margin-top: 4px;">⚠️ {{ errores.tipo_comida }}</span>
+      {% endif %}
+    </div>
+
+    <!-- Cantidad -->
+    <div class="form-group">
+      <label for="cantidad">Cantidad <span class="required">*</span></label>
+      <input type="number" id="cantidad" name="cantidad" min="1" value="{{ request.form.cantidad if request.form.cantidad else (cupo.cantidad if es_edicion else '') }}" required>
+      {% if errores and errores.cantidad %}
+        <span style="color: var(--danger-fg); font-size: 12px; margin-top: 4px;">⚠️ {{ errores.cantidad }}</span>
+      {% endif %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ 'Guardar cambios' if es_edicion else 'Registrar' }}</button>
+      <a href="{{ url_for('admin.lista_cupos') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
