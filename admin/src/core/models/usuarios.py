@@ -1,8 +1,12 @@
-from src.core.database import Base
-from sqlalchemy.orm import Mapped, mapped_column,relationship
 from datetime import datetime, timezone
-from sqlalchemy import DateTime
-from sqlalchemy import ForeignKey
+from typing import TYPE_CHECKING, Optional
+from sqlalchemy import DateTime, ForeignKey
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from src.core.database import Base
+
+if TYPE_CHECKING:
+    from src.core.models.rol import Roles
+    from src.core.models.sectores import Sectores
 
 class Usuarios(Base):
     __tablename__ = "usuarios"
