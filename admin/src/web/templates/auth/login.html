@@ -42,14 +42,15 @@
           <p>Ingresá con tu cuenta institucional para continuar.</p>
         </div>
 
-        {% with mensajes = get_flashed_messages() %}
+        {% with mensajes = get_flashed_messages(with_categories=true) %}
           {% if mensajes %}
-            <div class="badge badge--danger login-form__alert" role="alert">
-              {{ mensajes[0] }}
+            {% set categoria, mensaje = mensajes[0] %}
+            <div class="badge {{ 'badge--danger' if categoria == 'error' else 'badge--success' }} login-form__alert"
+                 role="{{ 'alert' if categoria == 'error' else 'status' }}">
+              {{ mensaje }}
             </div>
           {% endif %}
         {% endwith %}
-
         <div class="form-group">
           <label for="email">Email</label>
           <input type="email" id="email" name="email" placeholder="nombre.apellido@hospital.gob.ar" autocomplete="username" required autofocus>
@@ -72,10 +73,21 @@
           Ingresar
         </button>
 
-        <span class="login-form__note">Acceso solo para personal autorizado del hospital · las cuentas las crea un Administrador</span>
+        <span class="login-form__note">Acceso solo para Administradores</span>
       </form>
     </div>
 
   </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const alerta = document.querySelector('.login-form__alert');
+      if (!alerta) return;
+      setTimeout(function() {
+        alerta.style.transition = 'opacity 0.5s ease';
+        alerta.style.opacity = '0';
+        setTimeout(function() { alerta.remove(); }, 500);
+      }, 4000);
+    });
+  </script>
 </body>
 </html>
