@@ -21,6 +21,8 @@ def run():
                 asignar_permiso(jefe.id, p.id)
             if p.modulo == "personal" and p.accion in ("ver", "crear", "editar", "eliminar"):
                 asignar_permiso(jefe.id, p.id)
+            if p.modulo == "sector" and p.accion in ("ver"):
+                asignar_permiso(jefe.id, p.id)
     
     # Sector Comedor: solo ver cupos
     comedor = next((r for r in roles if r.nombre == "Sector Comedor"), None)
@@ -32,6 +34,8 @@ def run():
                 asignar_permiso(comedor.id, p.id)
             if p.modulo == "comidas-autorizadas" and p.accion == "ver":
                 asignar_permiso(comedor.id, p.id)
+            if p.modulo == "sector" and p.accion in ("ver"):
+                asignar_permiso(comedor.id, p.id)
 
     # Servicio de Alimentación: ver, crear, editar cupos
     servicio = next((r for r in roles if r.nombre == "Servicio de Alimentación"), None)
@@ -42,4 +46,6 @@ def run():
             if p.modulo == "personal" and p.accion in ("ver", "crear", "editar", "eliminar"):
                 asignar_permiso(servicio.id, p.id)
             if p.modulo == "comidas-autorizadas" and p.accion == "ver":
+                asignar_permiso(servicio.id, p.id)
+            if p.modulo == "sector" and p.accion in ("ver"):
                 asignar_permiso(servicio.id, p.id)
