@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, request, flash, abort
+from flask import Blueprint, render_template, redirect, url_for, request, flash, abort, session
 from src.core.database import db
 from src.core.models.usuarios import Usuarios 
 #decoradores
@@ -68,6 +68,17 @@ def lista_usuarios():
         pagina_actual=pagina,     # <-- Mandamos al HTML la página donde está parado
         total_paginas=total_paginas # <-- Mandamos al HTML el límite de páginas
     )
+
+
+@admin_bp.route('/perfil')
+@login_required
+def perfil():
+    """Muestra los datos del usuario autenticado (solo lectura)."""
+    usuario = obtener_usuario_por_id(session['user_id'])
+    if usuario is None:
+        abort(404)
+    return render_template('admin/perfil.html', usuario=usuario)
+
 
 @admin_bp.route('/usuarios/crear', methods=['GET'])
 @login_required
