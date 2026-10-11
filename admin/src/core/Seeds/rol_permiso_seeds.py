@@ -25,13 +25,11 @@ PERMISOS_POR_ROL = {
     "Servicio de Alimentación": {
         "pedidos": ["ver", "autorizar"],
         "cupos": ["ver", "crear", "editar"],
-        "sectores": ["ver"],
         "personal": ["ver", "crear", "editar", "eliminar"],
         "entregas": ["ver"],
     },
     # Consulta autorizaciones y registra entregas.
     "Sector Comedor": {
-        "sectores": ["ver"],
         "personal": ["ver"],
         "cupos": ["ver"],
         "entregas": ["ver", "crear"],
