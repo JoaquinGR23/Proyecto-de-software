@@ -1,0 +1,217 @@
+{% extends "layout.html" %}
+
+{% block title %}Personal · Sistema de Alimentación{% endblock %}
+{% block page_title %}Personal{% endblock %}
+{% block page_subtitle %}Gestión y control de integrantes del personal{% endblock %}
+
+{% block content %}
+
+  <!-- Tarjetas de estadísticas superiores -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <span class="stat-card__label">Personal total</span>
+      <span class="stat-card__value">{{ total if total is defined else personas | length }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card__label">Personal activo</span>
+      <span class="stat-card__value">{{ personas | selectattr('activo') | list | length }}</span>
+    </div>
+  </div>
+
+  <!-- Formulario de Búsqueda Avanzada -->
+  <div class="card" style="margin-bottom: 20px; padding: 20px;">
+    <form method="get" action="{{ url_for('personal.index') }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: flex-end;">
+        
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600;">Nombre o Apellido</label>
+          <input type="text" name="nombre" value="{{ filtros_activos.get('nombre', '') }}" placeholder="Buscar por texto...">
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600;">DNI</label>
+          <input type="text" name="dni" value="{{ filtros_activos.get('dni', '') }}" placeholder="Número sin puntos">
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600;">Estado</label>
+          <select name="estado">
+              <option value="">-- Todos --</option>
+              <option value="true" {% if filtros_activos.get('estado') == 'true' %}selected{% endif %}>Activo</option>
+              <option value="false" {% if filtros_activos.get('estado') == 'false' %}selected{% endif %}>Inactivo</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600;">Tipo de Personal</label>
+          <select name="tipo_personal">
+              <option value="">-- Todos --</option>
+              {% for tp in tipos_personal %}
+                <option value="{{ tp.id }}" {% if filtros_activos.get('tipo_personal')|int == tp.id %}selected{% endif %}>{{ tp.nombre }}</option>
+              {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600;">Sector</label>
+          <select name="sector">
+              <option value="">-- Todos --</option>
+              {% for sector in sectores %}
+                <option value="{{ sector.id }}" {% if filtros_activos.get('sector')|int == sector.id %}selected{% endif %}>{{ sector.nombre }}</option>
+              {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600; color: var(--accent);">Ordenar por</label>
+          <select name="sort">
+              <option value="apellido_nombre" {% if filtros_activos.get('sort') == 'apellido_nombre' %}selected{% endif %}>Apellido y Nombre</option>
+              <option value="dni" {% if filtros_activos.get('sort') == 'dni' %}selected{% endif %}>DNI</option>
+              <option value="fecha_creacion" {% if filtros_activos.get('sort') == 'fecha_creacion' %}selected{% endif %}>Fecha de Creación</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size: 12px; font-weight: 600; color: var(--accent);">Sentido</label>
+          <select name="order">
+              <option value="asc" {% if filtros_activos.get('order') == 'asc' %}selected{% endif %}>Ascendente (A-Z)</option>
+              <option value="desc" {% if filtros_activos.get('order') == 'desc' %}selected{% endif %}>Descendente (Z-A)</option>
+          </select>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <button type="submit" class="btn btn-primary" style="flex: 1; justify-content: center; height: 38px;">Filtrar</button>
+          <a href="{{ url_for('personal.index') }}" class="btn btn-secondary" style="flex: 1; justify-content: center; height: 38px; display: inline-flex; align-items: center;">Limpiar</a>
+        </div>
+    </form>
+  </div>
+
+  <!-- Contenedor principal de la tabla -->
+  <!-- Contenedor principal de la tabla -->
+  <div class="card" style="overflow: visible;">
+    
+    <!-- Barra de herramientas superior -->
+    <div class="toolbar" style="padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; width: 100%;">
+      <span style="font-size: 15px; font-weight: 600; color: var(--text-primary);">Listado de Personal</span>
+      
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <!-- Formulario inline directo para Subir el CSV -->
+        <form method="post" action="{{ url_for('personal.importar_csv') }}" enctype="multipart/form-data" style="display: flex; gap: 6px; align-items: center; margin: 0;">
+          <input type="file" name="archivo_csv" accept=".csv" required style="font-size: 12px; max-width: 200px;">
+          <button type="submit" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px;">
+            📁 Cargar CSV
+          </button>
+        </form>
+
+        <a href="{{ url_for('personal.nuevo') }}" class="btn btn-primary" style="background-color: var(--accent); color: white; padding: 6px 12px; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: 500;">
+          + Registrar Personal
+        </a>
+      </div>
+    </div>
+
+    <!-- Contenedor responsivo con scroll lateral garantizado -->
+    <div style="width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;">
+      <table style="width: 100%; min-width: 800px; border-collapse: collapse; table-layout: auto;">
+        <thead>
+          <tr>
+            <th style="padding: 12px 16px;">Nombre y Apellido</th>
+            <th style="padding: 12px 16px;" class="mono">DNI</th>
+            <th style="padding: 12px 16px;">Tipo</th>
+            <th style="padding: 12px 16px;">Sector</th>
+            <th style="padding: 12px 16px;">Menú Predeterminado</th>
+            <th style="padding: 12px 16px;">Estado</th>
+            <th style="padding: 12px 16px; text-align: right; width: 210px; min-width: 210px;">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for persona in personas %}
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 12px 16px; font-weight: 600; white-space: normal;">{{ persona.apellido }}, {{ persona.nombre }}</td>
+              <td style="padding: 12px 16px; white-space: nowrap;" class="mono is-muted">{{ persona.dni }}</td>
+              <td style="padding: 12px 16px; white-space: normal;">{{ persona.tipo_personal.nombre if persona.tipo_personal.nombre is defined else (persona.tipo_personal or '—') }}</td>
+              <td style="padding: 12px 16px; white-space: normal;">{{ persona.sector.nombre if persona.sector.nombre is defined else (persona.sector or '—') }}</td>
+              <td style="padding: 12px 16px; white-space: normal;">{{ persona.tipo_menu.nombre if persona.tipo_menu.nombre is defined else (persona.tipo_menu or '—') }}</td>
+              <td style="padding: 12px 16px; white-space: nowrap;">
+                {% if persona.activo %}
+                  <span class="badge badge--success">Activo</span>
+                {% else %}
+                  <span class="badge badge--neutral">Inactivo</span>
+                {% endif %}
+              </td>
+              <td style="padding: 12px 16px; text-align: right; white-space: nowrap; width: 210px; min-width: 210px;">
+                <div style="display: flex; gap: 6px; align-items: center; justify-content: flex-end;">
+                  
+                  <!-- Botón Activar (Solo si está inactiva) -->
+                  {% if not persona.activo %}
+                    <form method="post" action="{{ url_for('personal.editar', person_id=persona.id) }}" style="display: inline; margin: 0;">
+                      <input type="hidden" name="dni" value="{{ persona.dni }}">
+                      <input type="hidden" name="nombre" value="{{ persona.nombre }}">
+                      <input type="hidden" name="apellido" value="{{ persona.apellido }}">
+                      <input type="hidden" name="tipo_personal_id" value="{{ persona.tipo_personal_id if persona.tipo_personal_id else (persona.tipo_personal.id if persona.tipo_personal and persona.tipo_personal.id is defined else '') }}">
+                      <input type="hidden" name="tipo_menu_id" value="{{ persona.tipo_menu_id if persona.tipo_menu_id else (persona.tipo_menu.id if persona.tipo_menu and persona.tipo_menu.id is defined else '') }}">
+                      <input type="hidden" name="sector_id" value="{{ persona.sector_id if persona.sector_id else (persona.sector.id if persona.sector and persona.sector.id is defined else '') }}">
+                      <input type="hidden" name="activo" value="true">
+
+                      <button type="submit" class="btn btn-secondary" style="padding: 4px 10px; height: 32px; font-size: 13px; line-height: 1;">
+                        Activar
+                      </button>
+                    </form>
+                  {% endif %}
+
+                  <!-- Botón Editar -->
+                  <a href="{{ url_for('personal.editar', person_id=persona.id) }}" class="btn btn-secondary" style="display: inline-flex; align-items: center; padding: 4px 10px; height: 32px; font-size: 13px; line-height: 1; text-decoration: none;">
+                      Editar
+                  </a>
+                  
+                  <!-- Botón Eliminar -->
+                  <form method="post" action="{{ url_for('personal.eliminar', person_id=persona.id) }}" style="display: inline; margin: 0;" onsubmit="return confirm('¿Estás seguro de que deseas procesar la eliminación de esta persona?');">
+                      <button type="submit" class="btn btn-danger" style="color: var(--danger-fg); border: 1px solid var(--danger-fg); background: transparent; padding: 4px 10px; height: 32px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 13px; line-height: 1;">
+                        Eliminar
+                      </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="7" class="is-muted" style="text-align: center; padding: 20px;">No se encontraron integrantes del personal.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginación -->
+    <div class="pagination">
+      <div>
+        Mostrando página <strong>{{ pagina_actual }}</strong> de <strong>{{ total_paginas }}</strong>
+      </div>
+      
+      <div class="pagination__pages">
+        <!-- Botón Anterior -->
+        {% if pagina_actual > 1 %}
+          <a href="{{ url_for('personal.index', **dict(filtros_activos, page=pagina_actual - 1)) }}" class="pagination__page">&laquo;</a>
+        {% else %}
+          <span class="pagination__page is-disabled">&laquo;</span>
+        {% endif %}
+
+        <!-- Números de Páginas -->
+        {% for p in range(1, total_paginas + 1) %}
+          {% if p == pagina_actual %}
+            <span class="pagination__page is-active">{{ p }}</span>
+          {% else %}
+            <a href="{{ url_for('personal.index', **dict(filtros_activos, page=p)) }}" class="pagination__page">{{ p }}</a>
+          {% endif %}
+        {% endfor %}
+
+        <!-- Botón Siguiente -->
+        {% if pagina_actual < total_paginas %}
+          <a href="{{ url_for('personal.index', **dict(filtros_activos, page=pagina_actual + 1)) }}" class="pagination__page">&raquo;</a>
+        {% else %}
+          <span class="pagination__page is-disabled">&raquo;</span>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+{% endblock %}

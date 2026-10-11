@@ -21,7 +21,7 @@ class DevelopmentConfig(Config):
     DB_HOST = environ.get("DB_HOST") or "localhost"
     DB_PORT = environ.get("DB_PORT") or "5432"
     DB_NAME = environ.get("DB_NAME") or "grupo16"
-    DB_SCHEME = "postgresql+psycopg"
+    DB_SCHEME = "postgresql+psycopg2"
     SQLALCHEMY_ENGINES = {
         "default": f"{DB_SCHEME}://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
     }

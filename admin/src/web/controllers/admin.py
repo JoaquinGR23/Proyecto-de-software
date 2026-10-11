@@ -5,6 +5,9 @@ from src.core.models.usuarios import Usuarios
 from src.core.services.session_service import login_required
 from src.core.services.permisos_service import admin_permission_required
 #se importa la función obtener_todos_los_usuarios 
+from src.core.Repository.usuarios_repository import (  
+    listar_usuarios_busqueda, 
+)
 from src.core.Repository.usuarios_repository import (   
     listar_usuarios_busqueda,
     cambiar_rol_de_usuario, 
