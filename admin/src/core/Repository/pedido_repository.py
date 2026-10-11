@@ -1,15 +1,11 @@
 from src.core.database import db
 from src.core.models.pedido import Pedido
-<<<<<<< HEAD
 from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.personal import Personal
 from src.core.models.sectores import Sectores
 from src.core.models.tipo_menu import TipoMenu
-=======
 from datetime import datetime, timezone
-from src.core.models.detalle_pedido import DetallePedido
 from sqlalchemy import func
->>>>>>> API/endpoints/requests
 
 def crear_pedido(pedido: Pedido) -> Pedido:
     db.session.add(pedido)
@@ -31,7 +27,6 @@ def actualizar_pedido(id: int, **campos) -> Pedido | None:
     db.session.commit()
     return pedido
 
-<<<<<<< HEAD
 def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=None, tipo_comida=None, person_id=None):
     # Si viene person_id, no exigimos otros filtros de búsqueda
     if not any([fecha, dni, nombre, sector_id, tipo_comida, person_id]):
@@ -70,7 +65,6 @@ def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=Non
 
     resultados = query.all()
     return True, None, resultados
-=======
 def crear_pedido_con_detalles(pedido: Pedido, detalles: list) -> Pedido:
     try:
         db.session.add(pedido)
@@ -148,4 +142,3 @@ def totales_de_pedidos(pedido_ids: list, filtros: dict):
         query = query.filter(DetallePedido.tipo_menu_id == filtros["tipo_menu_id"])
     return query.group_by(DetallePedido.pedido_id, DetallePedido.tipo_comida,
                           DetallePedido.tipo_menu_id).all()
->>>>>>> API/endpoints/requests

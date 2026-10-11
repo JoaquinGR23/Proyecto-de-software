@@ -16,14 +16,22 @@ def run():
     luis = obtener_personal_por_dni("30333444")
     marta = obtener_personal_por_dni("30555666")
 
-    detalles = [
-        {"pedido_id": pedido.id, "persona_id": ana.id, "tipo_comida": "almuerzo",
-         "tipo_menu_id": ana.tipo_menu_id, "condicion": "regular", "autorizado": True},
-        {"pedido_id": pedido.id, "persona_id": luis.id, "tipo_comida": "almuerzo",
-         "tipo_menu_id": luis.tipo_menu_id, "condicion": "regular", "autorizado": True},
-        {"pedido_id": pedido.id, "persona_id": marta.id, "tipo_comida": "almuerzo",
-         "tipo_menu_id": marta.tipo_menu_id, "condicion": "excepcion", "autorizado": False},
+    personas_a_procesar = [
+        (ana, "regular", True),
+        (luis, "regular", True),
+        (marta, "excepcion", False),
     ]
-    for d in detalles:
-        db.session.add(DetallePedido(**d))
+
+    for persona, condicion, autorizado in personas_a_procesar:
+        # Validamos que la persona realmente exista en la BD antes de usar su ID
+        if persona is not None:
+            detalle = DetallePedido(
+                pedido_id=pedido.id,
+                persona_id=persona.id,
+                tipo_comida="almuerzo",
+                tipo_menu_id=persona.tipo_menu_id,
+                condicion=condicion,
+                autorizado=autorizado
+            )
+            db.session.add(detalle)
     db.session.commit()

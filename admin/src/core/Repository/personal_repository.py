@@ -30,11 +30,15 @@ def crear_personal(payload):
         activo=cleaned_data.get("is_active", True)
     )
 
-<<<<<<< HEAD
     session.add(personal)
     session.commit()
 
     return True, personal, {}
+
+def crear_personal_seed(personal: Personal) -> Personal:
+    db.session.add(personal)
+    db.session.commit()
+    return personal
 
 def obtener_items_por_pagina() -> int:
     """Obtiene la cantidad de ítems por página desde la configuración global (Ajustes)."""
@@ -53,6 +57,7 @@ def listar_personal(
     activo=None,
     order_by="apellido_nombre",
     order_dir="asc",
+    es_jefe_servicio: bool = False,  # <--- Nuevo parámetro
 ):
     """
     Lista el personal aplicando filtros, ordenamiento y paginación.
@@ -77,7 +82,16 @@ def listar_personal(
             )
         )
 
-    if sector_id:
+    # Lógica de Sector / Jefe de Servicio:
+    if es_jefe_servicio and sector_id:
+        # Se realiza un JOIN implícito o explícito para buscar el nombre 'Residente'
+        query = query.outerjoin(Personal.tipo_personal).filter(
+            or_(
+                Personal.sector_id == sector_id,
+                TipoPersonal.nombre == 'Residente'
+            )
+        )
+    elif sector_id:
         query = query.filter(Personal.sector_id == sector_id)
 
     if tipo_personal_id:
@@ -102,12 +116,15 @@ def listar_personal(
         else:
             query = query.order_by(desc(Personal.apellido), desc(Personal.nombre))
 
-    # --- 4. Paginación igual a listar_usuarios_busqueda ---
+    # --- 4. Paginación ---
     offset_calculado = (pagina_actual - 1) * por_pagina
     items = query.limit(por_pagina).offset(offset_calculado).all()
 
     return items, total
 
+def obtener_tipo_personal_por_id(tipo_id):
+    """Retorna la entidad TipoPersonal o None si no existe."""
+    return db.session.get(TipoPersonal, tipo_id)
 
 def actualizar_personal(person_id: int, payload: dict):
     """
@@ -147,6 +164,9 @@ def obtener_personal_por_id(person_id: int):
         joinedload(Personal.sector),
         joinedload(Personal.tipo_menu)
     ).filter(Personal.id == person_id).first()
+def obtener_personal_por_dni(dni: str):
+    """Busca una persona por su número de DNI."""
+    return db.session.query(Personal).filter(Personal.dni == str(dni).strip()).first()
 
 def persona_tiene_pedidos_o_entregas(person_id: int) -> bool:
     return db.session.query(
@@ -294,16 +314,3 @@ def importar_personal_csv(file_stream):
         })
 
     return reporte
-=======
-def actualizar_personal(id: int, **campos) -> Personal | None:
-    persona = db.session.query(Personal).get(id)
-    if persona is None:
-        return None
-    for campo, valor in campos.items():
-        setattr(persona, campo, valor)
-    db.session.commit()
-    return persona
-
-def obtener_personal_por_id(id: int) -> Personal | None:
-    return db.session.query(Personal).get(id)
->>>>>>> API/endpoints/requests

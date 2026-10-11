@@ -9,7 +9,8 @@ def run():
         "pedidos": ["ver", "crear", "editar", "eliminar", "autorizar"],
         "cupos": ["ver", "crear", "editar", "eliminar"],
         "entregas": ["ver", "crear"],
-        "ajustes": ["ver", "editar"]
+        "ajustes": ["ver", "editar"],
+        "comidas-autorizadas": ["ver"]
     }
 
     for modulo, acciones in modulos.items():

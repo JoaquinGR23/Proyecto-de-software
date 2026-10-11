@@ -19,12 +19,18 @@ def run():
         for p in permisos:
             if p.modulo == "cupos" and p.accion == "ver":
                 asignar_permiso(jefe.id, p.id)
-
+            if p.modulo == "personal" and p.accion in ("ver", "crear", "editar", "eliminar"):
+                asignar_permiso(jefe.id, p.id)
+    
     # Sector Comedor: solo ver cupos
     comedor = next((r for r in roles if r.nombre == "Sector Comedor"), None)
     if comedor:
         for p in permisos:
             if p.modulo == "cupos" and p.accion == "ver":
+                asignar_permiso(comedor.id, p.id)
+            if p.modulo == "personal" and p.accion == "ver":
+                asignar_permiso(comedor.id, p.id)
+            if p.modulo == "comidas-autorizadas" and p.accion == "ver":
                 asignar_permiso(comedor.id, p.id)
 
     # Servicio de Alimentación: ver, crear, editar cupos
@@ -32,4 +38,8 @@ def run():
     if servicio:
         for p in permisos:
             if p.modulo == "cupos" and p.accion in ("ver", "crear", "editar"):
+                asignar_permiso(servicio.id, p.id)
+            if p.modulo == "personal" and p.accion in ("ver", "crear", "editar", "eliminar"):
+                asignar_permiso(servicio.id, p.id)
+            if p.modulo == "comidas-autorizadas" and p.accion == "ver":
                 asignar_permiso(servicio.id, p.id)

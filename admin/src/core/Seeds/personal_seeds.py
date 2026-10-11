@@ -1,5 +1,5 @@
 from src.core.models.personal import Personal
-from src.core.Repository.personal_repository import crear_personal, obtener_personal_por_dni
+from src.core.Repository.personal_repository import crear_personal_seed, obtener_personal_por_dni
 
 def run():
     personas = [
@@ -10,4 +10,4 @@ def run():
 
     for p in personas:
         if not obtener_personal_por_dni(p["dni"]):
-            crear_personal(Personal(**p, activo=True))
+            crear_personal_seed(Personal(**p, activo=True))

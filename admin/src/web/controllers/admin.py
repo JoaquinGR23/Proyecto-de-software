@@ -6,13 +6,11 @@ from src.core.services.session_service import login_required
 from src.core.services.permisos_service import permission_required
 
 #se importa la función obtener_todos_los_usuarios 
-<<<<<<< HEAD
 from src.core.Repository.usuarios_repository import (  
-    listar_usuarios, 
-=======
+    listar_usuarios_busqueda, 
+)
 from src.core.Repository.usuarios_repository import (   
     listar_usuarios_busqueda,
->>>>>>> API/endpoints/requests
     cambiar_rol_de_usuario, 
     crear_usuario,
     obtener_usuario_por_id
