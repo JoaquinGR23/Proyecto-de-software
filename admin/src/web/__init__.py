@@ -6,7 +6,6 @@ from src.core.bcrypt import bcrypt
 
 from src.web.config import config
 from src.web.handlers import error
-from src.web.middleware.mantenimiento import registrar_mantenimiento_middleware
 
 from src.web.handlers.api import api_bp
 
@@ -39,7 +38,7 @@ from src.web.controllers.personal import bp as personal_bp
 from src.core.bcrypt import bcrypt
 from src.web.controllers.admin import admin_bp
 from src.web.handlers.api import api_bp
-from src.web.handlers.personal_api import api_personal_bp, api_meals_bp
+
 
 
 session = Session()
@@ -59,8 +58,6 @@ def create_app(env="development", static_folder="../../static"):
     
     #Registro de Blueprints
     app.register_blueprint(api_bp)
-    app.register_blueprint(api_personal_bp)
-    app.register_blueprint(api_meals_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(personal_bp)
@@ -88,7 +85,7 @@ def create_app(env="development", static_folder="../../static"):
    
     @app.cli.command("seed-db")
     def seed_db():
-        from src.core import Seeds as seeds
+        from src.core import seeds
         print("Seeding database...")
         seeds.run()
         print(" Database seeded!")
@@ -101,10 +98,6 @@ def create_app(env="development", static_folder="../../static"):
     # Register global functions for templates
     app.jinja_env.globals["is_authenticated"] = is_authenticated
     app.jinja_env.globals["tiene_permiso"] = tiene_permiso
-
-    # Middleware de mantenimiento
-    registrar_mantenimiento_middleware(app)
-
     # Register error handlers
 
     app.register_error_handler(404, error.not_found)

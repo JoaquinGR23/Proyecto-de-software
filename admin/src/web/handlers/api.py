@@ -8,14 +8,16 @@ from src.core.Repository.usuarios_repository import (
     actualizar_usuario
 )
 from src.core.services.login_service import autenticar_usuario
-from src.core.Repository.personal_repository import (
+from src.core.services.personal_service import (
     listar_personal,
-    obtener_personal_por_id,
     crear_personal,
     actualizar_personal,
+    obtener_personal_por_id as obtener_por_id,
     eliminar_o_desactivar_personal,
-    obtener_tipo_personal_por_id
+    resolver_sector_para_busqueda,
+    listar_personal_por_sector
 )
+
 from src.core.Repository.pedido_repository import obtener_comidas_autorizadas
 from src.core.Repository.menu_repository import listar_tipos_menu
 from src.core.Repository.tipos_personal_repository import listar_tipos_personal
@@ -48,7 +50,7 @@ from src.core.models.pedido import Pedido
 from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.enums import TipoComida, Condicion, EstadoPedido
 from src.core.Repository.usuarios_repository import obtener_usuario_por_id
-from src.core.Repository.personal_repository import obtener_personal_por_id
+from src.core.Repository.personal_repository import obtener_personal_por_id, obtener_tipo_personal_por_id
 from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.pedido_repository import obtener_pedido, crear_pedido_con_detalles, obtener_pedido_por_id,reemplazar_detalles_de_pedido,eliminar_pedido_con_detalles,listar_pedidos_filtrados,totales_de_pedidos
 from src.core.Repository.detalle_pedido_repository import listar_detalles_de_pedido, listar_detalles_con_persona
@@ -230,11 +232,11 @@ def api_crear_usuario():
         "id": nuevo.id
     }), 201
 #endregion - USUARIOS - Endpoints
-#region - Requests de PEDIDOS
 
 
 
-FILTROS_PERMITIDOS = {'dni', 'nombre', 'sector', 'tipo_personal', 'page', 'per_page'}
+#region - Personal - Endpoints
+FILTROS_PERMITIDOS = {'dni', 'nombre', 'sector', 'tipo_personal', 'page', 'per_page', 'activo'}
 # 1. Listar personal (con soporte opcional para filtros que envíes por Query Params)
 @api_bp.route('/personal', methods=['GET'])
 @token_requerido
@@ -267,27 +269,20 @@ def listar_personal_api():
     if dni is not None and not dni.isdigit():
         return jsonify({"error": "El filtro 'dni' debe contener solo números."}), 400
 
-    # --- Manejo del filtro 'activo' por defecto en la API ---
-    # Si el cliente pasa ?activo=true o ?activo=false en la URL, lo usamos.
-    # Si NO pasa el parámetro, por regla de negocio de la API el valor predeterminado es True.
+    # --- Manejo del filtro 'activo' por defecto ---
     raw_activo = request.args.get('activo')
     if raw_activo is not None:
         activo = raw_activo.lower() in ['true', '1', 'yes']
     else:
-        activo = True  # Regla de la API: por defecto solo personas activas
+        activo = True
 
-    # 2. Reglas de negocio según rol de usuario
-    rol_usuario = request.usuario_actual.get("rol")
-    usuario_id = obtener_usuario_por_id(request.usuario_actual.get("user_id"))
-    sector_usuario_id = usuario_id.sector_id
+    # 2. Resolver sector y rol de Jefe de Servicio mediante el Service
+    sector_id, es_jefe_servicio = resolver_sector_para_busqueda(
+        usuario_actual=request.usuario_actual,
+        sector_id_solicitado=sector_id
+    )
 
-    es_jefe_servicio = (rol_usuario == "Jefe de Servicio")
-
-    if es_jefe_servicio:
-        # El backend fuerza el sector del usuario autenticado e ignora lo enviado en los parámetros
-        sector_id = sector_usuario_id
-
-    # 3. Llamada al repositorio
+    # 3. Llamada al servicio/repositorio
     personal_paginado, _ = listar_personal(
         pagina_actual=1,
         por_pagina=10,
@@ -315,29 +310,21 @@ def listar_personal_api():
         })
 
     return jsonify(resultado), 200
+
 # 2. Detalle de una persona por ID
 @api_bp.route('/personal/<int:person_id>', methods=['GET'])
 @token_requerido
 @api_permission_required('personal', 'ver')
 def obtener_persona_api(person_id):
-    persona = obtener_personal_por_id(person_id)
-    if not persona:
+    persona, error = obtener_por_id(person_id, request.usuario_actual)
+
+    if error == "not_found":
         return jsonify({"error": "Persona no encontrada"}), 404
 
-    # Regla de negocio para Jefe de Servicio
-    rol_usuario = request.usuario_actual.get("rol")
-    usuario_id = obtener_usuario_por_id(request.usuario_actual.get("user_id"))
-    sector_usuario_id = usuario_id.sector_id
-
-    if rol_usuario == "Jefe de Servicio":
-        # Es válido si pertenece al sector del jefe O si su tipo de personal es 'Residente'
-        es_de_su_sector = (persona.sector_id == sector_usuario_id)
-        es_residente = (persona.tipo_personal and persona.tipo_personal.nombre == 'Residente')
-
-        if not (es_de_su_sector or es_residente):
-            return jsonify({
-                "error": "No tiene permisos para acceder a la información de personal de otro sector."
-            }), 403
+    if error == "forbidden":
+        return jsonify({
+            "error": "No tiene permisos para acceder a la información de personal de otro sector."
+        }), 403
 
     resultado = {
         "id": persona.id,
@@ -361,65 +348,31 @@ def obtener_persona_api(person_id):
 def crear_persona_api():
     data = request.get_json() or {}
 
-    rol_usuario = request.usuario_actual.get("rol")
-    usuario_id = request.usuario_actual.get("user_id")
-
-    sector_usuario_id = None
-    if rol_usuario == "Jefe de Servicio":
-        usuario_db = obtener_usuario_por_id(usuario_id)
-        if usuario_db:
-            sector_usuario_id = usuario_db.sector_id
-
-    # Forzar casteo a int si vienen datos
-    tipo_personal_id = int(data["tipo_personal_id"]) if data.get("tipo_personal_id") is not None else None
-    sector_id = int(data["sector_id"]) if data.get("sector_id") is not None else None
-    tipo_menu_id = int(data["tipo_menu_id"]) if data.get("tipo_menu_id") is not None else None
-
-    # Consultar tipo vía repositorio
-    tipo_personal = obtener_tipo_personal_por_id(tipo_personal_id) if tipo_personal_id else None
-    es_residente = tipo_personal and (tipo_personal.nombre == "Residente")
-
-    # Si es Jefe de Servicio: fuerza su propio sector (solo si tiene uno asignado)
-    if rol_usuario == "Jefe de Servicio":
-        if es_residente:
-            return jsonify({
-                "error": "Permisos insuficientes",
-                "mensaje": "Un Jefe de Servicio no puede crear personal de tipo Residente."
-            }), 403
-        if sector_usuario_id is not None and sector_id != sector_usuario_id:
-            return jsonify({
-                "error": "Permisos insuficientes",
-                "mensaje": f"Solo puede registrar personal en su propio sector (Sector ID: {sector_usuario_id})."
-            }), 403
-
-    # Solo si es explícitamente un Residente se limpia el sector
-    if es_residente:
-        sector_id = None
-
-    payload = {
-        "dni": str(data.get("dni", "")).strip(),
-        "firstname": data.get("nombre"),
-        "lastname": data.get("apellido"),
-        "staff_type_id": tipo_personal_id,
-        "menu_type_id": tipo_menu_id,
-        "sector_id": sector_id,
-        "is_active": True
-    }
-
-    exito, persona, errores = crear_personal(payload)
+    # Llamada al servicio pasando la data y el usuario autenticado
+    exito, persona, errores = crear_personal(data, request.usuario_actual)
 
     if not exito:
+        # 1. Permisos insuficientes (Jefe de Servicio intentando crear Residentes o en otro sector)
+        if "permisos" in errores:
+            return jsonify({
+                "error": "Permisos insuficientes",
+                "mensaje": errores["permisos"]
+            }), 403
+
+        # 2. Conflicto por DNI existente
         if "dni" in errores or "dni_existente" in errores:
             return jsonify({
                 "error": "Conflicto de datos",
                 "detalles": errores
             }), 409
 
+        # 3. Errores de validación de campos
         return jsonify({
             "error": "Error de validación",
             "detalles": errores
         }), 400
 
+    # Respuesta exitosa
     resultado = {
         "id": persona.id,
         "dni": persona.dni,
@@ -442,78 +395,37 @@ def crear_persona_api():
 @token_requerido
 @api_permission_required('personal', 'editar')
 def editar_persona_api(person_id):
-    persona = obtener_personal_por_id(person_id)
-    if not persona:
-        return jsonify({"error": "Persona no encontrada"}), 404
-
-    rol_usuario = request.usuario_actual.get("rol")
-    usuario_id = obtener_usuario_por_id(request.usuario_actual.get("user_id"))
-    sector_usuario_id = usuario_id.sector_id
-
-    # --- REGLAS DE NEGOCIO Y PERMISOS PARA JEFE DE SERVICIO ---
-    if rol_usuario == "Jefe de Servicio":
-        # 1. No puede modificar personas de tipo Residente
-        if persona.tipo_personal and persona.tipo_personal.nombre == "Residente":
-            return jsonify({
-                "error": "Permisos insuficientes",
-                "mensaje": "Un Jefe de Servicio no puede modificar personas de tipo Residente."
-            }), 403
-
-        # 2. No puede modificar personas fuera de su sector
-        if persona.sector_id != sector_usuario_id:
-            return jsonify({
-                "error": "Permisos insuficientes",
-                "mensaje": "Un Jefe de Servicio no puede modificar personal que no pertenece a su sector."
-            }), 403
-
     data = request.get_json() or {}
 
-    # Determinar el sector_id a enviar en el payload
-    if rol_usuario == "Jefe de Servicio":
-        # 3. No puede trasladar una persona a otro sector (se forza siempre el sector del jefe)
-        nuevo_sector_id = sector_usuario_id
-    else:
-        # Para otros roles (como Servicio de Alimentación), se toma el recibido o el que ya tenía
-        nuevo_sector_id = data.get("sector_id", persona.sector_id if data.get("tipo_personal_id") is None else None)
-
-    payload = {
-        "dni": data.get("dni", persona.dni),
-        "firstname": data.get("nombre", persona.nombre),
-        "lastname": data.get("apellido", persona.apellido),
-        "staff_type_id": data.get("tipo_personal_id", persona.tipo_personal_id),
-        "menu_type_id": data.get("tipo_menu_id", persona.tipo_menu_id),
-        "sector_id": nuevo_sector_id,
-        "is_active": data.get("activo", persona.activo),
-    }
-
-    exito, persona_act, errores = actualizar_personal(person_id, payload)
+    # Delegamos la verificación de existencia, permisos y actualización al servicio
+    exito, persona_act, errores = actualizar_personal(person_id, data, request.usuario_actual)
 
     if not exito:
-        if "dni_existente" in errores:
+        # 1. No encontrada
+        if "not_found" in errores:
+            return jsonify({"error": errores["not_found"]}), 404
+
+        # 2. Permisos insuficientes (intentó editar residente, persona ajena o modificar sector)
+        if "permisos" in errores:
+            return jsonify({
+                "error": "Permisos insuficientes",
+                "mensaje": errores["permisos"]
+            }), 403
+
+        # 3. Conflicto por DNI existente
+        if "dni_existente" in errores or "dni" in errores:
             return jsonify({
                 "error": "Conflicto de datos",
-                "detalles": {"DNI": errores["dni_existente"]}
+                "detalles": {"DNI": errores.get("dni_existente") or errores.get("dni")}
             }), 409
 
+        # 4. Datos de entrada inválidos
         return jsonify({
             "error": "Datos de entrada inválidos",
             "detalles": errores
         }), 400
 
-    # 4. Verificación posterior: Si un Jefe de Servicio intentó cambiar el tipo a 'Residente'
-    if rol_usuario == "Jefe de Servicio" and persona_act.tipo_personal and persona_act.tipo_personal.nombre == "Residente":
-        db.session.rollback()  # Revertimos los cambios si intentó transformarlo a Residente
-        return jsonify({
-            "error": "Permisos insuficientes",
-            "mensaje": "Un Jefe de Servicio no puede cambiar el tipo de personal a Residente."
-        }), 403
-
-    # Garantizar que las personas de tipo Residente no mantengan sector asignado
-    if persona_act.tipo_personal and persona_act.tipo_personal.nombre == "Residente":
-        if persona_act.sector_id is not None:
-            persona_act.sector_id = None
-            db.session.commit()
-
+    # Respuesta exitosa
     resultado = {
         "id": persona_act.id,
         "dni": persona_act.dni,
@@ -537,34 +449,8 @@ def editar_persona_api(person_id):
 @api_permission_required('personal', 'eliminar')
 def eliminar_persona_api(person_id):
 
-    persona = obtener_personal_por_id(person_id)
-    if not persona:
-        return jsonify({
-            "error": "Recurso no encontrado",
-            "mensaje": "La persona solicitada no existe."
-        }), 404
-
-    rol_usuario = request.usuario_actual.get("rol")
-    usuario_id = obtener_usuario_por_id(request.usuario_actual.get("user_id"))
-    sector_usuario_id = usuario_id.sector_id
-
-    # 2. REGLA DE NEGOCIO PARA JEFE DE SERVICIO
-    if rol_usuario == "Jefe de Servicio":
- 
-        if persona.tipo_personal and persona.tipo_personal.nombre == "Residente":
-            return jsonify({
-                "error": "Permisos insuficientes",
-                "mensaje": "Un Jefe de Servicio no puede eliminar personas de tipo Residente."
-            }), 403
-
-  
-        if persona.sector_id != sector_usuario_id:
-            return jsonify({
-                "error": "Permisos insuficientes",
-                "mensaje": "Un Jefe de Servicio no puede eliminar personal que no pertenece a su sector."
-            }), 403
-
-    exito, accion, mensaje = eliminar_o_desactivar_personal(person_id)
+    # Delegamos la verificación de existencia, permisos y eliminación/desactivación al servicio
+    exito, accion, mensaje = eliminar_o_desactivar_personal(person_id, request.usuario_actual)
 
     if not exito:
         if accion == "not_found":
@@ -573,48 +459,22 @@ def eliminar_persona_api(person_id):
                 "mensaje": mensaje
             }), 404
 
+        if accion == "forbidden":
+            return jsonify({
+                "error": "Permisos insuficientes",
+                "mensaje": mensaje
+            }), 403
+
     return jsonify({"mensaje": mensaje, "accion": accion}), 200
 
 
-from flask import request, jsonify
-from src.core.models.sectores import Sectores
-from src.core.database import db
 
 @api_bp.route('/sectores/<int:sector_id>/personal', methods=['GET'])
 @token_requerido
 @api_permission_required('personal', 'ver')
 @api_permission_required('sector', 'ver')
 def listar_personal_por_sector_api(sector_id):
-    # 1. Verificar si el sector existe en la base de datos
-    sector = db.session.get(Sectores, sector_id)
-    if not sector:
-        return jsonify({
-            "error": "Recurso no encontrado",
-            "mensaje": f"El sector con ID {sector_id} no existe."
-        }), 404
-
-    # 2. Control de permisos según el Rol
-    rol_usuario = request.usuario_actual.get("rol")
-    usuario_id = obtener_usuario_por_id(request.usuario_actual.get("user_id"))
-    sector_usuario_id = usuario_id.sector_id
-
-    # Roles autorizados a consultar este endpoint
-    roles_permitidos = ["Jefe de Servicio", "Servicio de Alimentación", "Sector Comedor", "Administrador"]
-    if rol_usuario not in roles_permitidos:
-        return jsonify({
-            "error": "Permisos insuficientes",
-            "mensaje": "No tienes permisos para acceder a esta información."
-        }), 403
-
-    # Regla: Si es Jefe de Servicio y pide un sector_id distinto al propio, retornar 403
-    if rol_usuario == "Jefe de Servicio" and sector_id != sector_usuario_id:
-        return jsonify({
-            "error": "Permisos insuficientes",
-            "mensaje": "Un Jefe de Servicio solo puede listar el personal perteneciente a su propio sector."
-        }), 403
-
-    # 3. Procesar parámetros de query
-    # Parámetro opcional 'fecha' (formato YYYY-MM-DD), por defecto la fecha actual
+    # 1. Procesar parámetros de query para la fecha (si se recibe)
     fecha_str = request.args.get('fecha')
     if fecha_str:
         try:
@@ -631,20 +491,35 @@ def listar_personal_por_sector_api(sector_id):
     pagina_actual = request.args.get('pagina', 1, type=int)
     por_pagina = request.args.get('por_pagina', 10, type=int)
 
-    # 4. Consultar el repositorio
-    # Se obtienen únicamente las personas activas pertenecientes al sector indicado
-    personal_paginado, total = listar_personal(
-        pagina_actual=pagina_actual,
-        por_pagina=por_pagina,
+    # 2. Delegar consulta y control de permisos al Service
+    exito, tipo_error, resultado = listar_personal_por_sector(
         sector_id=sector_id,
-        activo=True,  # Regla: solo personal activo
-        es_jefe_servicio=False  # No incluye residentes de otros sectores en esta lista específica por sector
+        usuario_actual=request.usuario_actual,
+        pagina_actual=pagina_actual,
+        por_pagina=por_pagina
     )
 
-    # 5. Formatear la respuesta JSON
-    resultado = []
+    if not exito:
+        if tipo_error == "not_found":
+            return jsonify({
+                "error": "Recurso no encontrado",
+                "mensaje": resultado
+            }), 404
+
+        if tipo_error == "forbidden":
+            return jsonify({
+                "error": "Permisos insuficientes",
+                "mensaje": resultado
+            }), 403
+
+    # 3. Formatear la respuesta
+    sector = resultado["sector"]
+    personal_paginado = resultado["personal_paginado"]
+    total = resultado["total"]
+
+    personal_lista = []
     for p in personal_paginado:
-        resultado.append({
+        personal_lista.append({
             "id": p.id,
             "dni": p.dni,
             "nombre": p.nombre,
@@ -666,10 +541,8 @@ def listar_personal_por_sector_api(sector_id):
         "pagina_actual": pagina_actual,
         "por_pagina": por_pagina,
         "total": total,
-        "personal": resultado
+        "personal": personal_lista
     }), 200
-
-
 
 @api_bp.route('/authorized-meals', methods=['GET'])
 @token_requerido
@@ -795,8 +668,8 @@ def listar_tipos_personal_api():
     ]
 
     return jsonify(resultado), 200
-
-
+#endregion - Personal - Endpoints
+#region - Requests de PEDIDOS
 @api_bp.route('/requests', methods=['POST'])
 @token_requerido
 @api_permission_required('pedidos', 'crear')

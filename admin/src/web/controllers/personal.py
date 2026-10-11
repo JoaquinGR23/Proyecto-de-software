@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, flash, redirect, url_for, abort
 from datetime import date
 import math
-from src.core.Repository.personal_repository import listar_personal, obtener_personal_por_id, crear_personal, eliminar_o_desactivar_personal, actualizar_personal, importar_personal_csv
+from src.core.services.personal_service import listar_personal, obtener_personal_por_id, crear_personal, eliminar_o_desactivar_personal, actualizar_personal, importar_personal_csv
 from src.core.Repository.sectores_repository import listar_sectores
 from src.core.Repository.tipos_personal_repository import listar_tipos_personal
 from src.core.Repository.menu_repository import listar_tipos_menu
