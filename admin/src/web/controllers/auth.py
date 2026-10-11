@@ -11,10 +11,12 @@ bp = Blueprint('auth', __name__, url_prefix='/auth')
 
 @bp.get('/')
 def login():
+    """Renderiza la página de inicio de sesión."""
     return render_template('auth/login.html')
 
 @bp.post('/authenticate')
 def authenticate():
+    """Autentica al usuario y redirige a la página correspondiente."""
     params = request.form
     user = autenticar_usuario(params['email'], params['password'])
 
@@ -23,6 +25,9 @@ def authenticate():
         return redirect(url_for('auth.login'))
     elif not user.activo:
         flash('Usuario inactivo', 'error')
+        return redirect(url_for('auth.login'))
+    elif user.rol_id != 1:
+        flash('Este sitio está disponible solo para Administradores', 'error')
         return redirect(url_for('auth.login'))
     # Inicializamos la sesión con los datos del usuario
     inicializar_sesion_con_usuario(user, session)
@@ -34,6 +39,7 @@ def authenticate():
     
 @bp.get('/logout')
 def logout():
+    """Cierra la sesión del usuario y redirige a la página de inicio de sesión."""
     if 'user_id' in session:
         desloguear_usuario(session)
         flash('Cierre de sesión exitoso', 'success')

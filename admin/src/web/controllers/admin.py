@@ -3,8 +3,7 @@ from src.core.database import db
 from src.core.models.usuarios import Usuarios 
 #decoradores
 from src.core.services.session_service import login_required
-from src.core.services.permisos_service import permission_required
-
+from src.core.services.permisos_service import admin_permission_required
 #se importa la función obtener_todos_los_usuarios 
 from src.core.Repository.usuarios_repository import (   
     listar_usuarios_busqueda,
@@ -35,7 +34,7 @@ def dashboard():
 
 @admin_bp.route('/dashboard/usuarios')
 @login_required
-@permission_required('usuarios','ver') 
+@admin_permission_required('usuarios','ver') 
 def lista_usuarios():
     # Capturamos todos los argumentos opcionales que viajen en la URL (?email=...&sort=...)
     filtros = request.args.to_dict()
@@ -261,7 +260,7 @@ def eliminar_usuario(user_id):
 
 @admin_bp.route('/ajustes', methods=['GET'])
 @login_required
-@permission_required('ajustes', 'ver')
+@admin_permission_required('ajustes', 'ver')
 def ajustes_form():
     ajustes = obtener_ajustes()
     return render_template('admin/ajustes.html', ajustes=ajustes)
@@ -269,7 +268,7 @@ def ajustes_form():
 
 @admin_bp.route('/ajustes', methods=['POST'])
 @login_required
-@permission_required('ajustes', 'editar')
+@admin_permission_required('ajustes', 'editar')
 def ajustes_guardar():
     datos = request.form.to_dict()
 
@@ -291,7 +290,7 @@ def ajustes_guardar():
 
 @admin_bp.route('/cupos')
 @login_required
-@permission_required('cupos', 'ver')
+@admin_permission_required('cupos', 'ver')
 def lista_cupos():
     filtros = request.args.to_dict()
     
@@ -318,7 +317,7 @@ def lista_cupos():
 
 @admin_bp.route('/cupos/crear', methods=['GET'])
 @login_required
-@permission_required('cupos', 'crear')
+@admin_permission_required('cupos', 'crear')
 def admin_crear_cupo_form():
     sectores_activos = [s for s in listar_sectores() if s.activo]
     return render_template('admin/form_cupo.html', cupo=None, sectores=sectores_activos, errores={})
@@ -326,7 +325,7 @@ def admin_crear_cupo_form():
 
 @admin_bp.route('/cupos/crear', methods=['POST'])
 @login_required
-@permission_required('cupos', 'crear')
+@admin_permission_required('cupos', 'crear')
 def admin_guardar_nuevo_cupo():
     datos = request.form.to_dict()
     sectores_activos = [s for s in listar_sectores() if s.activo]
@@ -344,7 +343,7 @@ def admin_guardar_nuevo_cupo():
 
 @admin_bp.route('/cupos/editar/<int:cupo_id>', methods=['GET'])
 @login_required
-@permission_required('cupos', 'editar')
+@admin_permission_required('cupos', 'editar')
 def admin_editar_cupo(cupo_id):
     from src.core.Repository.cupo_repository import obtener_cupo_por_id
     cupo = obtener_cupo_por_id(cupo_id)
@@ -356,7 +355,7 @@ def admin_editar_cupo(cupo_id):
 
 @admin_bp.route('/cupos/editar/<int:cupo_id>', methods=['POST'])
 @login_required
-@permission_required('cupos', 'editar')
+@admin_permission_required('cupos', 'editar')
 def admin_actualizar_cupo(cupo_id):
     from src.core.Repository.cupo_repository import obtener_cupo_por_id
     cupo = obtener_cupo_por_id(cupo_id)
@@ -379,7 +378,7 @@ def admin_actualizar_cupo(cupo_id):
 
 @admin_bp.route('/cupos/eliminar/<int:cupo_id>', methods=['POST'])
 @login_required
-@permission_required('cupos', 'eliminar')
+@admin_permission_required('cupos', 'eliminar')
 def admin_eliminar_cupo(cupo_id):
     ok, errores = service_eliminar_cupo(cupo_id)
     

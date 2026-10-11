@@ -6,7 +6,6 @@
 
 {% block content %}
   <div class="card" style="padding: 30px; text-align: center;">
-    <h2 style="color: var(--text-primary); margin-bottom: 10px;">¡Bienvenido al Panel!</h2>
-    <p style="color: var(--text-muted); font-size: 16px;">ACA PODES HACER MUCHAS COSAS</p>
+    <h2 style="color: var(--text-primary); margin-bottom: 10px;">¡Bienvenido/a {{ session.get('nombre_completo') }}, al Panel de Administración!</h2>
   </div>
 {% endblock %}

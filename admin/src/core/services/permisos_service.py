@@ -4,6 +4,8 @@ from functools import wraps
 
 def tiene_permiso(modulo: str, accion: str) -> bool: 
     return rol_tiene_permiso(session.get('rol_id'), modulo, accion)
+def es_admin() -> bool:
+    return session.get('rol_id') == 1      
 
 def permission_required(modulo: str, accion: str):
     def decorator(f):
@@ -15,3 +17,13 @@ def permission_required(modulo: str, accion: str):
         return decorada
     return decorator
 
+
+def admin_permission_required(modulo: str, accion: str):
+    def decorator(f):
+        @wraps(f)
+        def decorada(*args, **kwargs):
+            if not es_admin() and not tiene_permiso(modulo, accion):
+                return abort(403)
+            return f(*args, **kwargs)
+        return decorada
+    return decorator
