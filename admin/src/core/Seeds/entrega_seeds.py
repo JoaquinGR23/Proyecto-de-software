@@ -7,7 +7,9 @@ def run():
         return  # ya hay al menos una entrega cargada
 
     ana = obtener_personal_por_dni("30111222")
-    crear_entrega(Entrega(
-        entregado_por=1,  # usuario id 1
-        retirado_por_persona_id=ana.id,
-    ))
+    
+    if ana is not None:
+        crear_entrega(Entrega(
+            entregado_por=1,  # usuario id 1
+            retirado_por_persona_id=ana.id,
+        ))

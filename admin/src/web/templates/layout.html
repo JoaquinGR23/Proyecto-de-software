@@ -55,7 +55,9 @@
         ('home', 'Panel', url_for('admin.dashboard')),
         ('users', 'Usuarios', url_for('admin.lista_usuarios')),
         ('building', 'Sectores', url_for('sectores.listado')),
-        ('idcard', 'Personal', '#'),
+   
+  
+        ('idcard', 'Personal', url_for('personal.index')),
         ('list', 'Tipos de menú', '#'),
         ('clipboard', 'Cupos', url_for('admin.lista_cupos')),
         ('gear', 'Ajustes', url_for('admin.ajustes_form')),
