@@ -1,38 +1,38 @@
 from flask import Blueprint, jsonify, request
-from src.core.database import db
+from sqlalchemy import true
 from src.core.models.usuarios import Usuarios
 from src.core.Repository.usuarios_repository import crear_usuario, listar_usuarios_busqueda, actualizar_usuario
 from src.core.services.login_service import autenticar_usuario
 from src.core.Repository.ajuste_repository import obtener_ajustes
-from src.core.Repository.roles_repository import rol_tiene_permiso
 
 #token 
 import jwt
 import datetime
 from functools import wraps
-from flask import current_app 
 
 #pedidos
 import math
 from datetime import date
 from sqlalchemy.exc import IntegrityError
 from src.core.models.pedido import Pedido
-from src.core.models.detalle_pedido import DetallePedido
-from src.core.models.enums import TipoComida, Condicion, EstadoPedido
+from src.core.models.enums import TipoComida, EstadoPedido
 from src.core.Repository.usuarios_repository import obtener_usuario_por_id
-from src.core.Repository.personal_repository import obtener_personal_por_id
-from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.pedido_repository import obtener_pedido, crear_pedido_con_detalles, obtener_pedido_por_id,reemplazar_detalles_de_pedido,eliminar_pedido_con_detalles,listar_pedidos_filtrados,totales_de_pedidos
-from src.core.Repository.detalle_pedido_repository import listar_detalles_de_pedido, listar_detalles_con_persona
+from src.core.Repository.detalle_pedido_repository import listar_detalles_con_persona
 from src.core.services.pedido_service import armar_filas_pedido
 from src.core.services.cupo_service import (
     crear_cupo as service_crear_cupo,
     editar_cupo as service_editar_cupo,
     listar_cupos as service_listar_cupos,
-    ErrorDetalle,
+)
+from src.core.services.autorizacion_service import (
+    listar_autorizaciones,
+    obtener_detalle_autorizacion,
+    autorizar_pedido,
+    rechazar_pedido,
 )
 from src.core.Repository.sectores_repository import obtener_sector_por_id
-from src.core.models.sectores import Sectores
+
 
 SECRET_KEY = "clave_secreta_hospital_grupo16"  # Cambiar a una clave más segura en producción
 
@@ -419,6 +419,111 @@ def api_listar_pedidos():
         }
     }), 200
 #endregion - Requests de PEDIDOS
+#region - AUTORIZACIONES - Endpoints
+
+@api_bp.route('/authorizations', methods=['GET'])
+@token_requerido
+@api_permission_required('pedidos', 'autorizar')
+def api_listar_autorizaciones():
+    """Lista pedidos de todos los sectores para autorización (Servicio de Alimentación)."""
+    filtros = {}
+    try:
+        if request.args.get("fecha_desde"):
+            filtros["fecha_desde"] = date.fromisoformat(request.args["fecha_desde"])
+        if request.args.get("fecha_hasta"):
+            filtros["fecha_hasta"] = date.fromisoformat(request.args["fecha_hasta"])
+    except ValueError:
+        return jsonify({"status": "error", "message": "Las fechas deben tener formato AAAA-MM-DD"}), 400
+
+    tipo_comida = request.args.get("tipo_comida")
+    if tipo_comida:
+        if tipo_comida not in {t.value for t in TipoComida}:
+            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
+        filtros["tipo_comida"] = tipo_comida
+
+    estado = request.args.get("estado")
+    if estado:
+        if estado not in {e.value for e in EstadoPedido}:
+            return jsonify({"status": "error", "message": f"Estado inválido: {estado}"}), 400
+        filtros["estado"] = estado
+
+    tipo_menu_id = request.args.get("tipo_menu_id", type=int)
+    if tipo_menu_id:
+        filtros["tipo_menu_id"] = tipo_menu_id
+
+    sector_id = request.args.get("sector_id", type=int)
+    if sector_id:
+        filtros["sector_id"] = sector_id
+
+    pagina = max(request.args.get("page", 1, type=int), 1)
+
+    data, errores = listar_autorizaciones(filtros, pagina)
+    if errores:
+        return jsonify({"status": "error", "message": errores[0]}), 400
+
+    return jsonify(data), 200
+
+
+@api_bp.route('/authorizations/<int:auth_id>', methods=['GET'])
+@token_requerido
+@api_permission_required('pedidos', 'autorizar')
+def api_obtener_autorizacion(auth_id):
+    """Detalle completo de un pedido para autorización (Servicio de Alimentación)."""
+    data, errores = obtener_detalle_autorizacion(auth_id)
+    if errores:
+        if "no existe" in errores[0].lower():
+            return jsonify({"status": "error", "message": errores[0]}), 404
+        return jsonify({"status": "error", "message": errores[0]}), 400
+    return jsonify(data), 200
+
+
+@api_bp.route('/authorizations/<int:auth_id>', methods=['PUT'])
+@token_requerido
+@api_permission_required('pedidos', 'autorizar')
+def api_autorizar_pedido(auth_id):
+    """Autoriza un pedido completo (Servicio de Alimentación)."""
+    datos = request.get_json()
+    if datos is None:
+        return jsonify({"status": "error", "message": "Body JSON obligatorio"}), 400
+
+    solicitudes = datos.get("solicitudes")
+    if not isinstance(solicitudes, list):
+        return jsonify({"status": "error", "message": "El campo 'solicitudes' debe ser una lista"}), 400
+
+    usuario_id = request.usuario_actual["user_id"]
+    data, errores = autorizar_pedido(auth_id, solicitudes, usuario_id)
+    if errores:
+        msg = errores[0]
+        if "no existe" in msg.lower():
+            return jsonify({"status": "error", "message": msg}), 404
+        if "confirmado" in msg.lower() or "conflicto" in msg.lower():
+            return jsonify({"status": "error", "message": msg}), 409
+        return jsonify({"status": "error", "message": msg}), 400
+
+    return jsonify({"status": "success", "data": data}), 200
+
+
+@api_bp.route('/authorizations/<int:auth_id>/reject', methods=['POST'])
+@token_requerido
+@api_permission_required('pedidos', 'autorizar')
+def api_rechazar_pedido(auth_id):
+    """Rechaza un pedido completo (Servicio de Alimentación)."""
+    datos = request.get_json() or {}
+    motivo_rechazo = datos.get("motivo_rechazo")
+
+    usuario_id = request.usuario_actual["user_id"]
+    data, errores = rechazar_pedido(auth_id, motivo_rechazo, usuario_id)
+    if errores:
+        msg = errores[0]
+        if "no existe" in msg.lower():
+            return jsonify({"status": "error", "message": msg}), 404
+        if "confirmado" in msg.lower():
+            return jsonify({"status": "error", "message": msg}), 409
+        return jsonify({"status": "error", "message": msg}), 400
+
+    return jsonify({"status": "success", "data": data}), 200
+
+#endregion - AUTORIZACIONES - Endpoints
 
 #region - QUOTAS (CUPOS) ENDPOINTS
 def _serializar_cupo(cupo):
@@ -858,6 +963,111 @@ def swagger_spec():
                         "403": {"description": "Sin permiso o el pedido es de otro sector"},
                         "404": {"description": "El pedido no existe"},
                         "409": {"description": "El pedido ya fue autorizado o rechazado"}
+                    }
+                }
+            },
+            "/api/v1/authorizations": {
+                "get": {
+                    "summary": "Listar pedidos de todos los sectores para autorización (Servicio de Alimentación)",
+                    "description": "Requiere permiso pedidos.autorizar. Devuelve pedidos paginados con totales pedidos y autorizados por separado. Los pedidos en estado confirmado son los pendientes.",
+                    "parameters": [
+                        {"name": "fecha_desde", "in": "query", "schema": {"type": "string", "format": "date"}, "description": "Fecha mínima (AAAA-MM-DD)"},
+                        {"name": "fecha_hasta", "in": "query", "schema": {"type": "string", "format": "date"}, "description": "Fecha máxima (AAAA-MM-DD)"},
+                        {"name": "sector_id", "in": "query", "schema": {"type": "integer"}, "description": "Filtrar por sector (opcional)"},
+                        {"name": "tipo_comida", "in": "query", "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}, "description": "Filtrar por tipo de comida"},
+                        {"name": "tipo_menu_id", "in": "query", "schema": {"type": "integer"}, "description": "Filtrar por tipo de menú"},
+                        {"name": "estado", "in": "query", "schema": {"type": "string", "enum": ["confirmado", "autorizado", "rechazado"]}, "description": "Filtrar por estado del pedido"},
+                        {"name": "page", "in": "query", "schema": {"type": "integer", "default": 1}, "description": "Número de página"}
+                    ],
+                    "responses": {
+                        "200": {"description": "Listado paginado de pedidos con totales pedidos y autorizados"},
+                        "400": {"description": "Filtro inválido (fecha, tipo de comida o estado)"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Sin permiso pedidos.autorizar"}
+                    }
+                }
+            },
+            "/api/v1/authorizations/{auth_id}": {
+                "get": {
+                    "summary": "Detalle completo de un pedido para autorización (Servicio de Alimentación)",
+                    "description": "Requiere permiso pedidos.autorizar. Devuelve detalle discriminado por comida y tipo de menú, con personas, condición, autorizado, y totales pedidos/autorizados por separado.",
+                    "parameters": [
+                        {"name": "auth_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
+                    ],
+                    "responses": {
+                        "200": {"description": "Detalle del pedido para autorización"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Sin permiso pedidos.autorizar"},
+                        "404": {"description": "El pedido no existe"}
+                    }
+                },
+                "put": {
+                    "summary": "Autoriza un pedido completo (Servicio de Alimentación)",
+                    "description": "Requiere permiso pedidos.autorizar. Body: {\"solicitudes\": [{\"id\": <detalle_id>, \"autorizado\": true|false}, ...]}. La lista debe cubrir TODAS las solicitudes del pedido. Transacción todo-o-nada: marca cada detalle y pasa el pedido a estado autorizado con revisado_por y revisado_en.",
+                    "parameters": [
+                        {"name": "auth_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
+                    ],
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "solicitudes": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {"type": "integer", "example": 1},
+                                                    "autorizado": {"type": "boolean", "example": True}
+                                                },
+                                                "required": ["id", "autorizado"]
+                                            },
+                                            "minItems": 1
+                                        }
+                                    },
+                                    "required": ["solicitudes"]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {"description": "Pedido autorizado con totales resultantes"},
+                        "400": {"description": "Body inválido, solicitudes faltantes o ids ajenos al pedido"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Sin permiso pedidos.autorizar"},
+                        "404": {"description": "El pedido no existe"},
+                        "409": {"description": "El pedido no está en estado confirmado (ya autorizado/rechazado) o conflicto de concurrencia"}
+                    }
+                }
+            },
+            "/api/v1/authorizations/{auth_id}/reject": {
+                "post": {
+                    "summary": "Rechaza un pedido completo (Servicio de Alimentación)",
+                    "description": "Requiere permiso pedidos.autorizar. Body opcional: {\"motivo_rechazo\": \"texto\"}. Pasa el estado a rechazado con revisado_por, revisado_en y motivo_rechazo. Los detalles no se tocan. Un pedido rechazado no queda disponible para entrega pero sí visible en historial.",
+                    "parameters": [
+                        {"name": "auth_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
+                    ],
+                    "requestBody": {
+                        "required": False,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "motivo_rechazo": {"type": "string", "example": "Cupo excedido sin justificación"}
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {"description": "Pedido rechazado"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Sin permiso pedidos.autorizar"},
+                        "404": {"description": "El pedido no existe"},
+                        "409": {"description": "El pedido no está en estado confirmado (ya autorizado/rechazado)"}
                     }
                 }
             },
