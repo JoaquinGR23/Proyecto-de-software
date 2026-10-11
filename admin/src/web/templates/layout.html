@@ -54,7 +54,7 @@
       {% set nav_items = [
         ('home', 'Panel', url_for('admin.dashboard')),
         ('users', 'Usuarios', url_for('admin.lista_usuarios')),
-        ('building', 'Sectores', '#'),
+        ('building', 'Sectores', url_for('sectores.listado')),
         ('idcard', 'Personal', '#'),
         ('list', 'Tipos de menú', '#'),
         ('clipboard', 'Cupos', url_for('admin.lista_cupos')),
