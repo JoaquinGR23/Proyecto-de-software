@@ -1,6 +1,18 @@
 from src.core.models.sectores import Sectores
-from src.core.Repository.sectores_repository import crear_sector
+from src.core.Repository.sectores_repository import crear_sector, obtener_sector_por_nombre
+
+SECTORES_PRUEBA = [
+    ("Sector 1", "Sector de prueba"),
+    ("Sector 2", "Segundo sector de prueba"),
+]
 
 
 def run():
-    crear_sector(Sectores(id=1, nombre="Sector 1", descripcion="Sector de prueba", activo=True))
+    """Carga los sectores de prueba que todavía no existan.
+
+    Se crean en orden y sin id manual: quedan con id 1 y 2 (otros seeds usan
+    esos ids) y la secuencia de PostgreSQL queda bien.
+    """
+    for nombre, descripcion in SECTORES_PRUEBA:
+        if not obtener_sector_por_nombre(nombre):
+            crear_sector(Sectores(nombre=nombre, descripcion=descripcion, activo=True))

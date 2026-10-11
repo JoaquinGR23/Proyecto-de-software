@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+
+{% block title %}Sectores · Sistema de Alimentación{% endblock %}
+{% block page_title %}Sectores{% endblock %}
+{% block page_subtitle %}Gestión de los sectores del hospital{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="toolbar" style="padding: 18px 20px; border-bottom: 1px solid var(--border); width: 100%; display: flex; justify-content: space-between; align-items: center;">
+    <span style="font-size: 15px; font-weight: 600; color: var(--text-primary);">Listado de sectores</span>
+    {# Botón de alta, en la barra superior #}
+    {% if tiene_permiso('sectores', 'crear') %}
+      <a href="{{ url_for('sectores.nuevo') }}" class="btn btn-primary">+ Registrar sector</a>
+    {% endif %}
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Descripción</th>
+          <th>Creado</th>
+          <th>Estado</th>
+          <th>Modificado</th>
+          <th><span class="sr-only">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sector in sectores %}
+        <tr>
+          <td style="font-weight: 600;">{{ sector.nombre }}</td>
+          <td class="is-muted" style="max-width: 320px;">{{ sector.descripcion }}</td>
+          <td class="is-muted">{{ sector.created_at.strftime('%d/%m/%Y') }}</td>
+          <td>
+            {% if sector.activo %}
+              <span class="badge badge--success">Activo</span>
+            {% else %}
+              <span class="badge badge--neutral">Inactivo</span>
+            {% endif %}
+          </td>
+          <td class="is-muted">{{ sector.updated_at.strftime('%d/%m/%Y') }}</td>
+          {# En la celda de acciones de cada fila #}
+          <td class="is-actions">
+            {% if tiene_permiso('sectores', 'editar') %}
+              <a href="{{ url_for('sectores.editar', sector_id=sector.id) }}" class="btn btn-secondary">Editar</a>
+            {% endif %}
+
+            {% if tiene_permiso('sectores', 'eliminar') %}
+              <form method="post" action="{{ url_for('sectores.eliminar', sector_id=sector.id) }}"
+                    style="display: inline-block; margin: 0;"
+                    onsubmit="return confirm('¿Estás seguro de que querés eliminar este sector?');">
+                <button type="submit" class="btn btn-danger"
+                        style="color: var(--danger-fg); border: 1px solid var(--danger-fg); background: transparent; padding: 0 16px; height: 38px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 13.5px;">
+                  Eliminar
+                </button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="is-muted" style="text-align: center;">No se encontraron sectores.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
