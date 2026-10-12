@@ -134,7 +134,6 @@ def validar_permiso_jefe_servicio_sobre_persona(
     Valida si el usuario logueado (si es Jefe de Servicio) tiene derecho a realizar 
     operaciones de lectura/escritura/eliminación sobre una persona dada o sector/tipo destino.
     
-    Si usuario_actual es None (ej: invocación desde controlador HTML/web), no aplica restricciones.
     Retorna: (es_permitido: bool, error_msg: str, sector_jefe_id: int | None)
     """
     if not usuario_actual:
@@ -158,7 +157,7 @@ def validar_permiso_jefe_servicio_sobre_persona(
         if tipo_personal and tipo_personal.nombre.lower() in ["residente", "residentes"]:
             return False, "Un Jefe de Servicio no puede crear ni gestionar personal de tipo Residente.", sector_jefe_id
 
-    # 2. Validar persona existente (para Editar / Eliminar / Ver detalle)
+    # 2. Validar persona existente (para Editar / Eliminar)
     if persona:
         if persona.sector_id != sector_jefe_id:
             return False, "No tiene permisos para interactuar con personal de otro sector.", sector_jefe_id
@@ -278,7 +277,6 @@ def actualizar_personal(person_id: int, payload: dict, usuario_actual: dict = No
         "staff_type_id": nuevo_tipo_id,
         "menu_type_id": safe_int(payload.get("menu_type_id") or payload.get("tipo_menu_id", persona.tipo_menu_id)),
         "sector_id": payload.get("sector_id", persona.sector_id),
-        "is_active": payload.get("activo", payload.get("is_active", persona.activo))
     }
 
     is_valid, errors, cleaned_data = _validate_person_payload(payload_completo, db.session, existing_person=persona)
@@ -291,7 +289,6 @@ def actualizar_personal(person_id: int, payload: dict, usuario_actual: dict = No
     persona.tipo_personal_id = cleaned_data["staff_type_id"]
     persona.tipo_menu_id = cleaned_data["menu_type_id"]
     persona.sector_id = cleaned_data.get("sector_id")
-    persona.activo = cleaned_data.get("is_active", True)
 
     persona_actualizada = personal_repository.actualizar_personal_existente(persona)
     return True, persona_actualizada, {}
