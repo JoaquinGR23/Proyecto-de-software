@@ -16,12 +16,12 @@ def validate_person_payload(payload, session, existing_person=None):
 
     # --- 1. Extraer campos de forma segura ---
     raw_dni = payload.get("dni")
-    raw_nombre = payload.get("nombre") or payload.get("firstname")
-    raw_apellido = payload.get("apellido") or payload.get("lastname")
+    raw_nombre = payload.get("nombre") 
+    raw_apellido = payload.get("apellido")
     
     dni = str(raw_dni).strip() if raw_dni is not None else ""
-    firstname = str(raw_nombre).strip() if raw_nombre is not None else ""
-    lastname = str(raw_apellido).strip() if raw_apellido is not None else ""
+    nombre = str(raw_nombre).strip() if raw_nombre is not None else ""
+    apellido = str(raw_apellido).strip() if raw_apellido is not None else ""
 
     raw_staff_type_id = payload.get("staff_type_id") or payload.get("tipo_personal_id")
     raw_menu_type_id = payload.get("menu_type_id") or payload.get("tipo_menu_id")
@@ -54,15 +54,15 @@ def validate_person_payload(payload, session, existing_person=None):
             cleaned_data["dni"] = dni
 
     # --- 3. Validar Nombre y Apellido ---
-    if not firstname:
+    if not nombre:
         errors["Nombre"] = "El nombre es un campo obligatorio."
     else:
-        cleaned_data["firstname"] = firstname
+        cleaned_data["nombre"] = nombre
 
-    if not lastname:
+    if not apellido:
         errors["Apellido"] = "El apellido es un campo obligatorio."
     else:
-        cleaned_data["lastname"] = lastname
+        cleaned_data["apellido"] = apellido
 
     # --- 4. Validar Tipo de Personal ---
     staff_type = None

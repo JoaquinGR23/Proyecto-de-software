@@ -90,8 +90,8 @@ def nuevo():
     if request.method == "POST":
         payload = {
             "dni": request.form.get("dni"),
-            "firstname": request.form.get("nombre"),
-            "lastname": request.form.get("apellido"),
+            "nombre": request.form.get("nombre"),
+            "apellido": request.form.get("apellido"),
             "staff_type_id": request.form.get("tipo_personal_id", type=int),
             "menu_type_id": request.form.get("tipo_menu_id", type=int),
             "sector_id": request.form.get("sector_id", type=int),
@@ -135,8 +135,8 @@ def editar(person_id):
     if request.method == "POST":
         payload = {
             "dni": request.form.get("dni"),
-            "firstname": request.form.get("nombre"),
-            "lastname": request.form.get("apellido"),
+            "nombre": request.form.get("nombre"),
+            "apellido": request.form.get("apellido"),
             "staff_type_id": request.form.get("tipo_personal_id", type=int),
             "menu_type_id": request.form.get("tipo_menu_id", type=int),
             "sector_id": request.form.get("sector_id", type=int),
