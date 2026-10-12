@@ -85,15 +85,6 @@
       {% endif %}
     </div>
 
-    {% if es_edicion %}
-    <!-- Estado Activo/Inactivo (Solo en modo edición) -->
-    <div class="form-group form-group--checkbox">
-      <label for="activo">
-        <input type="checkbox" id="activo" name="activo" value="true" {% if request.form.get('activo') == 'true' or (persona.activo and not request.form) %}checked{% endif %}>
-        Personal activo
-      </label>
-    </div>
-    {% endif %}
 
     <div class="form-actions">
       <button type="submit" class="btn btn-primary">{{ 'Guardar cambios' if es_edicion else 'Registrar' }}</button>

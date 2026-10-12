@@ -58,7 +58,7 @@ def index():
         nombre_o_apellido=nombre,
         sector_id=sector_id,
         tipo_personal_id=tipo_personal_id,
-        activo=None,
+        activo=activo,
         order_by=order_by,
         order_dir=order_dir
     )
@@ -126,7 +126,9 @@ def nuevo():
 @permission_required('personal', 'editar')
 def editar(person_id):
     errores = {}
-    persona = obtener_personal_por_id(person_id)
+    
+    # Desempaquetamos la tupla (persona, error)
+    persona, error = obtener_personal_por_id(person_id) 
     if not persona:
         abort(404)
 
@@ -156,14 +158,12 @@ def editar(person_id):
 
     return render_template(
         "personal/form.html",
-        persona=persona,
+        persona=persona,  # Ahora es el objeto Personal directo y form.html detecta persona.id
         errores=errores,
         tipos_personal=tipos_personal,
         tipos_menu=tipos_menu,
         sectores=sectores,
     )
-
-
 
 
 @bp.post("/<int:person_id>/eliminar")
