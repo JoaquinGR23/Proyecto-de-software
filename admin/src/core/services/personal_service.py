@@ -207,7 +207,6 @@ def crear_personal(payload: dict, usuario_actual: dict = None):
 
     # 2. Si es Jefe de Servicio:
     # Si especificó un sector en el payload, forzamos que sea el suyo.
-    # Si NO envió el sector, NO se lo asignamos automáticamente para que `_validate_person_payload`
     # detecte que falta el campo obligatorio y devuelva un error 400.
     if sector_jefe_id and sector_id is not None:
         payload["sector_id"] = sector_jefe_id

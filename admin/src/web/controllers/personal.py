@@ -6,14 +6,14 @@ from src.core.Repository.sectores_repository import listar_sectores
 from src.core.Repository.tipos_personal_repository import listar_tipos_personal
 from src.core.Repository.menu_repository import listar_tipos_menu
 from src.core.services.session_service import login_required
-from src.core.services.permisos_service import permission_required
+from src.core.services.permisos_service import admin_permission_required
 from src.core.Repository.ajuste_repository import obtener_ajustes
 
 bp = Blueprint('personal', __name__, url_prefix='/personal')
 
 @bp.get('/')
 @login_required
-@permission_required('personal', 'ver')
+@admin_permission_required('personal', 'ver')
 def index():
     # 1. Capturamos los filtros limpios de la URL para reinsertarlos en el HTML y la paginación
     filtros_activos = request.args.to_dict()
@@ -84,7 +84,7 @@ def index():
     )
 @bp.route("/nuevo", methods=["GET", "POST"])
 @login_required
-@permission_required('personal', 'crear')
+@admin_permission_required('personal', 'crear')
 def nuevo():
     errores = {}
     if request.method == "POST":
@@ -107,7 +107,7 @@ def nuevo():
         for campo, mensaje in errores.items():
             flash(f"Error en {campo}: {mensaje}", "danger")
 
-    # Delegación completa a los repositorios correspondientes (sin ORM en el controlador)
+    # Delegación completa a los repositorios correspondientes 
     tipos_personal = listar_tipos_personal()
     tipos_menu = listar_tipos_menu()
     sectores = listar_sectores()
@@ -123,7 +123,7 @@ def nuevo():
 
 @bp.route("/<int:person_id>/editar", methods=["GET", "POST"])
 @login_required
-@permission_required('personal', 'editar')
+@admin_permission_required('personal', 'editar')
 def editar(person_id):
     errores = {}
     
@@ -168,7 +168,7 @@ def editar(person_id):
 
 @bp.post("/<int:person_id>/eliminar")
 @login_required
-@permission_required('personal', 'eliminar')
+@admin_permission_required('personal', 'eliminar')
 def eliminar(person_id):
     exito, accion, mensaje = eliminar_o_desactivar_personal(person_id)
     
