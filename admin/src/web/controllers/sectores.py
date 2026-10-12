@@ -1,7 +1,7 @@
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from src.core.Repository.sectores_repository import listar_sectores, obtener_sector_por_id
 from src.core.services import sectores_service as service
-from src.core.services.permisos_service import permission_required
+from src.core.services.permisos_service import admin_permission_required
 from src.core.services.session_service import login_required
 
 sectores_bp = Blueprint("sectores", __name__, url_prefix="/admin/sectores")
@@ -17,7 +17,7 @@ def _sector_o_404(sector_id: int):
 
 @sectores_bp.get("/")
 @login_required
-@permission_required("sectores", "ver")
+@admin_permission_required("sectores", "ver")
 def listado():
     """Lista los sectores."""
     return render_template("admin/sectores.html", sectores=listar_sectores())
@@ -25,7 +25,7 @@ def listado():
 
 @sectores_bp.get("/nuevo")
 @login_required
-@permission_required("sectores", "crear")
+@admin_permission_required("sectores", "crear")
 def nuevo():
     """Muestra el formulario de alta."""
     return render_template("admin/form_sector.html", sector=None)
@@ -33,7 +33,7 @@ def nuevo():
 
 @sectores_bp.post("/nuevo")
 @login_required
-@permission_required("sectores", "crear")
+@admin_permission_required("sectores", "crear")
 def crear():
     """Procesa el alta de un sector."""
     datos = request.form.to_dict()
@@ -48,7 +48,7 @@ def crear():
 
 @sectores_bp.get("/<int:sector_id>/editar")
 @login_required
-@permission_required("sectores", "editar")
+@admin_permission_required("sectores", "editar")
 def editar(sector_id):
     """Muestra el formulario de edición."""
     return render_template("admin/form_sector.html", sector=_sector_o_404(sector_id))
@@ -56,7 +56,7 @@ def editar(sector_id):
 
 @sectores_bp.post("/<int:sector_id>/editar")
 @login_required
-@permission_required("sectores", "editar")
+@admin_permission_required("sectores", "editar")
 def actualizar(sector_id):
     """Procesa la edición de un sector."""
     sector = _sector_o_404(sector_id)
@@ -73,7 +73,7 @@ def actualizar(sector_id):
 
 @sectores_bp.post("/<int:sector_id>/eliminar")
 @login_required
-@permission_required("sectores", "eliminar")
+@admin_permission_required("sectores", "eliminar")
 def eliminar(sector_id):
     """Elimina un sector si no tiene registros asociados."""
     ok, mensaje = service.eliminar_sector(_sector_o_404(sector_id))

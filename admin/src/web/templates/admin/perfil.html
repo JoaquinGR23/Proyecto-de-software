@@ -1,0 +1,48 @@
+{% extends "layout.html" %}
+
+{% block title %}Mi perfil · Sistema de Alimentación{% endblock %}
+{% block page_title %}Mi perfil{% endblock %}
+{% block page_subtitle %}Datos de tu cuenta{% endblock %}
+
+{% block content %}
+<section class="perfil card">
+  <header class="perfil__header">
+    <span class="perfil__decor perfil__decor--1" aria-hidden="true"></span>
+    <span class="perfil__decor perfil__decor--2" aria-hidden="true"></span>
+
+    <div class="perfil__avatar" aria-hidden="true">{{ usuario.nombre[0] }}{{ usuario.apellido[0] }}</div>
+
+    <div class="perfil__identity">
+      <h2 class="perfil__name">{{ usuario.nombre }} {{ usuario.apellido }}</h2>
+      <p class="perfil__email">{{ usuario.email }}</p>
+      <div class="perfil__tags">
+        <span class="badge badge--accent">{{ usuario.rol.nombre if usuario.rol else 'Sin rol' }}</span>
+        {% if usuario.activo %}
+          <span class="badge badge--success">Activo</span>
+        {% else %}
+          <span class="badge badge--neutral">Inactivo</span>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <dl class="perfil__grid">
+    <div class="perfil__item">
+      <dt>DNI</dt>
+      <dd class="mono">{{ usuario.dni }}</dd>
+    </div>
+    <div class="perfil__item">
+      <dt>Sector</dt>
+      <dd>{{ usuario.sector.nombre if usuario.sector else 'Sin sector asignado' }}</dd>
+    </div>
+    <div class="perfil__item">
+      <dt>Miembro desde</dt>
+      <dd>{{ usuario.created_at.strftime('%d/%m/%Y') }}</dd>
+    </div>
+    <div class="perfil__item">
+      <dt>Última modificación</dt>
+      <dd>{{ usuario.updated_at.strftime('%d/%m/%Y') }}</dd>
+    </div>
+  </dl>
+</section>
+{% endblock %}

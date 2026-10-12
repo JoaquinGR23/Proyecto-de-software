@@ -55,7 +55,9 @@
         ('home', 'Panel', url_for('admin.dashboard')),
         ('users', 'Usuarios', url_for('admin.lista_usuarios')),
         ('building', 'Sectores', url_for('sectores.listado')),
-        ('idcard', 'Personal', '#'),
+   
+  
+        ('idcard', 'Personal', url_for('personal.index')),
         ('list', 'Tipos de menú', '#'),
         ('clipboard', 'Cupos', url_for('admin.lista_cupos')),
         ('gear', 'Ajustes', url_for('admin.ajustes_form')),
@@ -71,12 +73,6 @@
       {% endfor %}
     </nav>
 
-    <div class="sidebar__footer">
-      <a href="{{ url_for('auth.logout') }}" class="sidebar__logout">
-        {{ icon('logout') }}
-        <span>Cerrar sesión</span>
-      </a>
-    </div>
   </aside>
 
   <!-- Main -->
@@ -86,13 +82,21 @@
         <span class="topbar__title">{% block page_title %}Panel{% endblock %}</span>
         <span class="topbar__subtitle">{% block page_subtitle %}{% endblock %}</span>
       </div>
-      <div class="topbar__user">
-        <div>
-          <span class="topbar__user-name">{{ session.get('nombre_completo', 'Usuario') }}</span>
-          <span class="topbar__user-role">{{ session.get('rol_nombre', '') }}</span>
-        </div>
-        <div class="topbar__avatar" aria-hidden="true">{{ session.get('iniciales', '??') }}</div>
-      </div>
+      <div class="topbar__account" id="accountMenu">
+  <button type="button" class="topbar__user" id="accountToggle"
+          aria-haspopup="true" aria-expanded="false" aria-controls="accountDropdown">
+    <div>
+      <span class="topbar__user-name">{{ session.get('nombre_completo', 'Usuario') }}</span>
+      <span class="topbar__user-role">{{ session.get('rol_nombre', '') }}</span>
+    </div>
+    <div class="topbar__avatar" aria-hidden="true">{{ session.get('iniciales', '??') }}</div>
+    <svg class="topbar__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+  </button>
+  <div class="account-dropdown" id="accountDropdown" role="menu" hidden>
+    <a href="{{ url_for('admin.perfil') }}" class="account-dropdown__item" role="menuitem">Ver perfil</a>
+    <a href="{{ url_for('auth.logout') }}" class="account-dropdown__item" role="menuitem">Cerrar sesión</a>
+  </div>
+</div>
     </header>
 
     <main class="content" id="main-content" tabindex="-1">
@@ -142,6 +146,25 @@
     });
 
   });
+      // --- Menú de cuenta ---
+    const accountToggle = document.getElementById('accountToggle');
+    const accountDropdown = document.getElementById('accountDropdown');
+
+    function cerrarMenuCuenta() {
+      accountDropdown.hidden = true;
+      accountToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    accountToggle.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const abrir = accountDropdown.hidden;
+      accountDropdown.hidden = !abrir;
+      accountToggle.setAttribute('aria-expanded', abrir);
+    });
+    document.addEventListener('click', cerrarMenuCuenta);
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') cerrarMenuCuenta();
+    });
 </script>
 </body>
 </html>

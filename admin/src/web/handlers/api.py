@@ -1,3 +1,33 @@
+from flask import Blueprint, jsonify, request, session
+from requests import post  
+from src.core.database import db
+from src.core.models.usuarios import Usuarios
+from src.core.Repository.usuarios_repository import (
+    crear_usuario,  
+    listar_usuarios_busqueda,
+    actualizar_usuario
+)
+from src.core.services.login_service import autenticar_usuario
+from src.core.services.personal_service import (
+    listar_personal,
+    crear_personal,
+    actualizar_personal,
+    obtener_personal_por_id as obtener_por_id,
+    eliminar_o_desactivar_personal,
+    resolver_sector_para_busqueda,
+    listar_personal_por_sector
+)
+
+from src.core.Repository.pedido_repository import obtener_comidas_autorizadas
+from src.core.Repository.menu_repository import listar_tipos_menu
+from src.core.Repository.tipos_personal_repository import listar_tipos_personal
+from datetime import date, datetime, timedelta, timezone
+
+
+#from src.core.services.usuario_service import (
+#    obtener_todos_los_usuarios,
+#    cambiar_rol_de_usuario,
+#    crear_usuario_nuevo)
 from flask import Blueprint, jsonify, request
 from sqlalchemy import true
 from src.core.models.usuarios import Usuarios
@@ -12,7 +42,7 @@ from functools import wraps
 
 #pedidos
 import math
-from datetime import date
+
 from sqlalchemy.exc import IntegrityError
 from src.core.models.pedido import Pedido
 from src.core.models.enums import TipoComida, EstadoPedido
@@ -104,7 +134,7 @@ def api_login():
         "email": user.email,
         "rol": user.rol.nombre,
         "rol_id": user.rol_id,
-        "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=2)
+        "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=2)
     }, SECRET_KEY, algorithm="HS256")
     
     return jsonify({
@@ -202,8 +232,464 @@ def api_crear_usuario():
         "id": nuevo.id
     }), 201
 #endregion - USUARIOS - Endpoints
-#region - Requests de PEDIDOS
 
+
+
+#region - Personal - Endpoints
+FILTROS_PERMITIDOS = {'dni', 'nombre', 'sector', 'tipo_personal', 'page', 'activo'}
+# 1. Listar personal (con soporte opcional para filtros que envíes por Query Params)
+@api_bp.route('/personal', methods=['GET'])
+@token_requerido
+@api_permission_required('personal', 'ver')
+def listar_personal_api():
+    parametros_recibidos = set(request.args.keys())
+    parametros_invalidos = parametros_recibidos - FILTROS_PERMITIDOS
+
+    if parametros_invalidos:
+        return jsonify({
+            "error": f"Filtros no permitidos o inválidos: {', '.join(parametros_invalidos)}"
+        }), 400
+
+    # 1. Validar tipos de datos de los parámetros recibidos
+    raw_sector = request.args.get('sector')
+    raw_tipo_personal = request.args.get('tipo_personal')
+
+    sector_id = request.args.get('sector', type=int)
+    tipo_personal_id = request.args.get('tipo_personal', type=int)
+
+    if raw_sector is not None and sector_id is None:
+        return jsonify({"error": "El filtro 'sector' debe ser un número entero válido."}), 400
+
+    if raw_tipo_personal is not None and tipo_personal_id is None:
+        return jsonify({"error": "El filtro 'tipo_personal' debe ser un número entero válido."}), 400
+
+    dni = request.args.get('dni', type=str)
+    nombre = request.args.get('nombre', type=str)
+
+    if dni is not None and not dni.isdigit():
+        return jsonify({"error": "El filtro 'dni' debe contener solo números."}), 400
+
+    # --- Manejo del filtro 'activo' por defecto ---
+    raw_activo = request.args.get('activo')
+    if raw_activo is not None:
+        activo = raw_activo.lower() in ['true', '1', 'yes']
+    else:
+        activo = True
+
+    # --- Paginación ---
+    pagina = max(request.args.get('page', 1, type=int), 1)
+
+    ajustes = obtener_ajustes()
+    por_pagina = ajustes.items_por_pagina if ajustes else 25
+
+
+
+    # 2. Resolver sector y rol de Jefe de Servicio mediante el Service
+    sector_id, es_jefe_servicio = resolver_sector_para_busqueda(
+        usuario_actual=request.usuario_actual,
+        sector_id_solicitado=sector_id
+    )
+
+    # 3. Llamada al servicio/repositorio
+    personal_paginado, total = listar_personal(
+        pagina_actual=pagina,
+        por_pagina=por_pagina,
+        dni=dni,
+        nombre_o_apellido=nombre,
+        sector_id=sector_id,
+        tipo_personal_id=tipo_personal_id,
+        activo=activo,
+        es_jefe_servicio=es_jefe_servicio
+    )
+
+    # 4. Formatear la respuesta JSON
+    resultado = []
+    for p in personal_paginado:
+        resultado.append({
+            "id": p.id,
+            "dni": p.dni,
+            "nombre": p.nombre,
+            "apellido": p.apellido,
+            "nombre_completo": f"{p.nombre} {p.apellido}",
+            "tipo_personal": p.tipo_personal.nombre if p.tipo_personal else None,
+            "sector": p.sector.nombre if p.sector else "Residente",
+            "tipo_menu": p.tipo_menu.nombre if p.tipo_menu else None,
+            "activo": p.activo
+        })
+
+    return jsonify({
+        "data": resultado,
+        "pagination": {
+            "page": pagina,
+            "per_page": por_pagina,
+            "total": total,
+            "total_pages": math.ceil(total / por_pagina) if total else 1
+        }
+    }), 200
+
+# 2. Detalle de una persona por ID
+@api_bp.route('/personal/<int:person_id>', methods=['GET'])
+@token_requerido
+@api_permission_required('personal', 'ver')
+def obtener_persona_api(person_id):
+    persona, error = obtener_por_id(person_id, request.usuario_actual)
+
+    if error == "not_found":
+        return jsonify({"error": "Persona no encontrada"}), 404
+
+    if error == "forbidden":
+        return jsonify({
+            "error": "No tiene permisos para acceder a la información de personal de otro sector."
+        }), 403
+
+    resultado = {
+        "id": persona.id,
+        "dni": persona.dni,
+        "nombre": persona.nombre,
+        "apellido": persona.apellido,
+        "tipo_personal_id": persona.tipo_personal_id,
+        "tipo_personal": persona.tipo_personal.nombre if persona.tipo_personal else None,
+        "sector_id": persona.sector_id,
+        "sector": persona.sector.nombre if persona.sector else "Residente",
+        "tipo_menu_id": persona.tipo_menu_id,
+        "tipo_menu": persona.tipo_menu.nombre if persona.tipo_menu else None,
+        "activo": persona.activo
+    }
+    return jsonify(resultado), 200
+
+# 3. Crear una nueva persona
+@api_bp.route('/personal', methods=['POST'])
+@token_requerido
+@api_permission_required('personal', 'crear')
+def crear_persona_api():
+    data = request.get_json() or {}
+
+    # Llamada al servicio pasando la data y el usuario autenticado
+    exito, persona, errores = crear_personal(data, request.usuario_actual)
+
+    if not exito:
+        # 1. Permisos insuficientes (Jefe de Servicio intentando crear Residentes o en otro sector)
+        if "permisos" in errores:
+            return jsonify({
+                "error": "Permisos insuficientes",
+                "mensaje": errores["permisos"]
+            }), 403
+
+        # 2. Conflicto por DNI existente
+        if "dni" in errores or "dni_existente" in errores:
+            return jsonify({
+                "error": "Conflicto de datos",
+                "detalles": errores
+            }), 409
+
+        # 3. Errores de validación de campos
+        return jsonify({
+            "error": "Error de validación",
+            "detalles": errores
+        }), 400
+
+    # Respuesta exitosa
+    resultado = {
+        "id": persona.id,
+        "dni": persona.dni,
+        "nombre": persona.nombre,
+        "apellido": persona.apellido,
+        "nombre_completo": f"{persona.nombre} {persona.apellido}",
+        "tipo_personal_id": persona.tipo_personal_id,
+        "tipo_personal": persona.tipo_personal.nombre if persona.tipo_personal else None,
+        "sector_id": persona.sector_id,
+        "sector": persona.sector.nombre if persona.sector else "Residente",
+        "tipo_menu_id": persona.tipo_menu_id,
+        "tipo_menu": persona.tipo_menu.nombre if persona.tipo_menu else None,
+        "activo": persona.activo
+    }
+
+    return jsonify(resultado), 201
+
+# 4. Editar una persona existente
+@api_bp.route('/personal/<int:person_id>', methods=['PUT'])
+@token_requerido
+@api_permission_required('personal', 'editar')
+def editar_persona_api(person_id):
+    data = request.get_json() or {}
+
+    # Delegamos la verificación de existencia, permisos y actualización al servicio
+    exito, persona_act, errores = actualizar_personal(person_id, data, request.usuario_actual)
+
+    if not exito:
+        # 1. No encontrada
+        if "not_found" in errores:
+            return jsonify({"error": errores["not_found"]}), 404
+
+        # 2. Permisos insuficientes (intentó editar residente, persona ajena o modificar sector)
+        if "permisos" in errores:
+            return jsonify({
+                "error": "Permisos insuficientes",
+                "mensaje": errores["permisos"]
+            }), 403
+
+        # 3. Conflicto por DNI existente
+        if "dni_existente" in errores or "dni" in errores:
+            return jsonify({
+                "error": "Conflicto de datos",
+                "detalles": {"DNI": errores.get("dni_existente") or errores.get("dni")}
+            }), 409
+
+        # 4. Datos de entrada inválidos
+        return jsonify({
+            "error": "Datos de entrada inválidos",
+            "detalles": errores
+        }), 400
+
+    # Respuesta exitosa
+    resultado = {
+        "id": persona_act.id,
+        "dni": persona_act.dni,
+        "nombre": persona_act.nombre,
+        "apellido": persona_act.apellido,
+        "nombre_completo": f"{persona_act.nombre} {persona_act.apellido}",
+        "tipo_personal_id": persona_act.tipo_personal_id,
+        "tipo_personal": persona_act.tipo_personal.nombre if persona_act.tipo_personal else None,
+        "sector_id": persona_act.sector_id,
+        "sector": persona_act.sector.nombre if persona_act.sector else "Residente",
+        "tipo_menu_id": persona_act.tipo_menu_id,
+        "tipo_menu": persona_act.tipo_menu.nombre if persona_act.tipo_menu else None,
+        "activo": persona_act.activo
+    }
+
+    return jsonify(resultado), 200
+
+# 5. Eliminar / Desactivar según reglas del dominio
+@api_bp.route('/personal/<int:person_id>', methods=['DELETE'])
+@token_requerido
+@api_permission_required('personal', 'eliminar')
+def eliminar_persona_api(person_id):
+
+    # Delegamos la verificación de existencia, permisos y eliminación/desactivación al servicio
+    exito, accion, mensaje = eliminar_o_desactivar_personal(person_id, request.usuario_actual)
+
+    if not exito:
+        if accion == "not_found":
+            return jsonify({
+                "error": "Recurso no encontrado",
+                "mensaje": mensaje
+            }), 404
+
+        if accion == "forbidden":
+            return jsonify({
+                "error": "Permisos insuficientes",
+                "mensaje": mensaje
+            }), 403
+
+    return jsonify({"mensaje": mensaje, "accion": accion}), 200
+
+
+
+@api_bp.route('/sectores/<int:sector_id>/personal', methods=['GET'])
+@token_requerido
+@api_permission_required('personal', 'ver')
+@api_permission_required('sector', 'ver')
+def listar_personal_por_sector_api(sector_id):
+    # 1. Procesar parámetros de query para la fecha (si se recibe)
+    fecha_str = request.args.get('fecha')
+    if fecha_str:
+        try:
+            fecha_consulta = datetime.strptime(fecha_str, "%Y-%m-%d").date()
+        except ValueError:
+            return jsonify({
+                "error": "Error de validación",
+                "mensaje": "El formato de la fecha debe ser YYYY-MM-DD."
+            }), 400
+    else:
+        fecha_consulta = datetime.now().date()
+
+    pagina = max(request.args.get('page', 1, type=int), 1)
+
+    ajustes = obtener_ajustes()
+    por_pagina = min(ajustes.items_por_pagina, 25) if ajustes else 25
+
+    # 2. Delegar consulta y control de permisos al Service
+    exito, tipo_error, resultado = listar_personal_por_sector(
+        sector_id=sector_id,
+        usuario_actual=request.usuario_actual,
+        pagina_actual=pagina,
+        por_pagina=por_pagina
+    )
+
+    if not exito:
+        if tipo_error == "not_found":
+            return jsonify({
+                "error": "Recurso no encontrado",
+                "mensaje": resultado
+            }), 404
+
+        if tipo_error == "forbidden":
+            return jsonify({
+                "error": "Permisos insuficientes",
+                "mensaje": resultado
+            }), 403
+
+    # 3. Formatear la respuesta
+    sector = resultado["sector"]
+    personal_paginado = resultado["personal_paginado"]
+    total = resultado["total"]
+
+    personal_lista = []
+    for p in personal_paginado:
+        personal_lista.append({
+            "id": p.id,
+            "dni": p.dni,
+            "nombre": p.nombre,
+            "apellido": p.apellido,
+            "nombre_completo": f"{p.nombre} {p.apellido}",
+            "tipo_personal_id": p.tipo_personal_id,
+            "tipo_personal": p.tipo_personal.nombre if p.tipo_personal else None,
+            "sector_id": p.sector_id,
+            "sector": p.sector.nombre if p.sector else None,
+            "tipo_menu_id": p.tipo_menu_id,
+            "tipo_menu": p.tipo_menu.nombre if p.tipo_menu else None,
+            "activo": p.activo
+        })
+
+    return jsonify({
+        "sector_id": sector_id,
+        "sector_nombre": sector.nombre,
+        "fecha": fecha_consulta.strftime("%Y-%m-%d"),
+        "data": personal_lista,
+        "pagination": {
+            "page": pagina,
+            "per_page": por_pagina,
+            "total": total,
+            "total_pages": math.ceil(total / por_pagina) if total else 1
+        }
+    }), 200
+
+@api_bp.route('/authorized-meals', methods=['GET'])
+@token_requerido
+@api_permission_required('comidas-autorizadas', 'ver')
+def consultar_comidas_autorizadas_api():
+    # 1. Captura de parámetros HTTP
+    fecha = request.args.get('fecha', type=str)
+    dni = request.args.get('dni', type=str)
+    nombre = request.args.get('nombre', type=str)
+    sector_id = request.args.get('sector', type=int)
+    tipo_comida = request.args.get('tipo_comida', type=str)
+
+    # 2. Delegación a la capa de negocio/repositorio
+    exito, mensaje_error, resultados = obtener_comidas_autorizadas(
+        fecha=fecha,
+        dni=dni,
+        nombre=nombre,
+        sector_id=sector_id,
+        tipo_comida=tipo_comida
+    )
+
+    if not exito:
+        return jsonify({"error": mensaje_error}), 400
+
+    # 3. Formateo de respuesta JSON
+    respuesta = [
+        {
+            "detalle_id": detalle.id,
+            "pedido_id": pedido.id,
+            "fecha": pedido.fecha.isoformat(),
+            "persona": {
+                "id": persona.id,
+                "dni": persona.dni,
+                "nombre_completo": f"{persona.nombre} {persona.apellido}",
+                "sector": sector.nombre if sector else "Sin Sector"
+            },
+            "comida": {
+                "tipo_comida": detalle.tipo_comida,
+                "tipo_menu": tipo_menu.nombre,
+                "condicion": detalle.condicion
+            },
+            "entregado": getattr(detalle, 'entregado', False)
+        }
+        for detalle, pedido, persona, sector, tipo_menu in resultados
+    ]
+
+    return jsonify(respuesta), 200
+
+@api_bp.route('/authorized-meals/<int:person_id>', methods=['GET'])
+@token_requerido
+@api_permission_required('comidas-autorizadas', 'ver')
+def consultar_comidas_autorizadas_persona_api(person_id):
+    # 1. Validar que la persona existe (Requisito: Errores 404)
+    persona = obtener_por_id(person_id)
+    if not persona:
+        return jsonify({"error": f"Persona con ID {person_id} no encontrada"}), 404
+
+    # 2. Fecha por defecto: Hoy (YYYY-MM-DD)
+    fecha_param = request.args.get('fecha', type=str)
+    if not fecha_param:
+        fecha_param = date.today().isoformat()
+
+    # 3. Reutilizamos la función del repositorio pasando person_id y fecha
+    exito, mensaje_error, resultados = obtener_comidas_autorizadas(
+        person_id=person_id,
+        fecha=fecha_param
+    )
+
+    if not exito:
+        return jsonify({"error": mensaje_error}), 400
+
+    # 4. Estructurar respuesta para la persona en esa fecha
+    comidas = []
+    for detalle, pedido, persona_obj, sector, tipo_menu in resultados:
+        comidas.append({
+            "detalle_id": detalle.id,
+            "pedido_id": pedido.id,
+            "tipo_comida": detalle.tipo_comida,
+            "tipo_menu": tipo_menu.nombre,
+            "condicion": detalle.condicion,
+            "entregado": getattr(detalle, 'entregado', False)
+        })
+
+    respuesta = {
+        "fecha": fecha_param,
+        "persona": {
+            "id": persona.id,
+            "dni": persona.dni,
+            "nombre_completo": f"{persona.nombre} {persona.apellido}",
+            "sector": persona.sector.nombre if persona.sector else "Sin Sector"
+        },
+        "comidas_autorizadas": comidas
+    }
+
+    return jsonify(respuesta), 200
+
+@api_bp.route('/menu-types', methods=['GET'])
+@token_requerido
+def listar_tipos_menu_api():
+    tipos_menu = listar_tipos_menu()
+
+    resultado = [
+        {
+            "id": tm.id,
+            "nombre": tm.nombre
+        }
+        for tm in tipos_menu
+    ]
+
+    return jsonify(resultado), 200
+
+@api_bp.route('/personal-types', methods=['GET'])
+@token_requerido
+def listar_tipos_personal_api():
+    tipos = listar_tipos_personal()
+
+    resultado = [
+        {
+            "id": tp.id,
+            "nombre": tp.nombre
+        }
+        for tp in tipos
+    ]
+
+    return jsonify(resultado), 200
+#endregion - Personal - Endpoints
+#region - Requests de PEDIDOS
 @api_bp.route('/requests', methods=['POST'])
 @token_requerido
 @api_permission_required('pedidos', 'crear')
@@ -211,6 +697,7 @@ def api_crear_pedido():
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or usuario.sector_id is None:
         return jsonify({"status": "error", "message": "Ud. debe tener un sector asignado para realizar pedidos"}), 400
+
 
     datos = request.get_json() or {}
 
@@ -852,6 +1339,7 @@ def swagger_spec():
                     "responses": {"200": {"description": "Cierre de sesión exitoso"}}
                 }
             },
+
             "/api/v1/requests": {
                 "get": {
                     "summary": "Listar los pedidos del sector del usuario (Jefe de Servicio)",
@@ -1167,6 +1655,797 @@ def swagger_spec():
                         "403": {"description": "Sin permiso cupos.editar o Jefe de Servicio"},
                         "404": {"description": "Cupo o sector no encontrado"},
                         "409": {"description": "Unicidad violada (sector+tipo_comida ya existe)"}
+                    }
+                }
+            },
+            "/api/v1/personal": {
+                "get": {
+                    "summary": "Obtener una lista del personal filtrado según los parámetros enviados",
+                    "parameters": [
+                        {
+                            "name": "sector",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "integer"},
+                            "description": "ID del sector a filtrar (ignorado si el usuario es Jefe de Servicio)"
+                        },
+                        {
+                            "name": "tipo_personal",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "integer"},
+                            "description": "ID del tipo de personal a filtrar"
+                        },
+                        {
+                            "name": "dni",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string"},
+                            "description": "DNI del personal (solo números)"
+                        },
+                        {
+                            "name": "nombre",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string"},
+                            "description": "Búsqueda por nombre o apellido"
+                        },
+                        {
+                            "name": "activo",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "boolean", "default": True},
+                            "description": "Filtrar por estado activo/inactivo (por defecto True)"
+                        },
+                        {
+                            "name": "page",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "integer", "default": 1},
+                            "description": "Número de página (por defecto 1)"
+                        }
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "Lista del personal obtenida correctamente",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {"type": "integer", "example": 12},
+                                                "dni": {"type": "string", "example": "38123456"},
+                                                "nombre": {"type": "string", "example": "Juan"},
+                                                "apellido": {"type": "string", "example": "Pérez"},
+                                                "nombre_completo": {"type": "string", "example": "Juan Pérez"},
+                                                "tipo_personal": {"type": "string", "nullable": True, "example": "Médico"},
+                                                "sector": {"type": "string", "example": "Guardia"},
+                                                "tipo_menu": {"type": "string", "nullable": True, "example": "General"},
+                                                "activo": {"type": "boolean", "example": True}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "400": {
+                            "description": "Parámetros inválidos o filtros no permitidos",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "error": {"type": "string", "example": "Filtros no permitidos o inválidos: parametro_invalido"}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"},
+                        "403": {"description": "Acceso prohibido (falta de permisos)"}
+                    }
+                },
+                "post": {
+                                    "summary": "Crear un nuevo miembro del personal",
+                                    "requestBody": {
+                                        "required": True,
+                                        "content": {
+                                            "application/json": {
+                                                "schema": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "dni": {"type": "string", "example": "38123456"},
+                                                        "nombre": {"type": "string", "example": "Juan"},
+                                                        "apellido": {"type": "string", "example": "Pérez"},
+                                                        "tipo_personal_id": {"type": "integer", "example": 1},
+                                                        "sector_id": {"type": "integer", "nullable": True, "example": 3},
+                                                        "tipo_menu_id": {"type": "integer", "nullable": True, "example": 2}
+                                                    },
+                                                    "required": ["dni", "nombre", "apellido", "tipo_personal_id"]
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "responses": {
+                                        "201": {
+                                            "description": "Personal creado exitosamente",
+                                            "content": {
+                                                "application/json": {
+                                                    "schema": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {"type": "integer", "example": 15},
+                                                            "dni": {"type": "string", "example": "38123456"},
+                                                            "nombre": {"type": "string", "example": "Juan"},
+                                                            "apellido": {"type": "string", "example": "Pérez"},
+                                                            "nombre_completo": {"type": "string", "example": "Juan Pérez"},
+                                                            "tipo_personal_id": {"type": "integer", "example": 1},
+                                                            "tipo_personal": {"type": "string", "example": "Médico"},
+                                                            "sector_id": {"type": "integer", "nullable": True, "example": 3},
+                                                            "sector": {"type": "string", "example": "Guardia"},
+                                                            "tipo_menu_id": {"type": "integer", "nullable": True, "example": 2},
+                                                            "tipo_menu": {"type": "string", "example": "General"},
+                                                            "activo": {"type": "boolean", "example": True}
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "400": {
+                                            "description": "Error de validación en los datos ingresados",
+                                            "content": {
+                                                "application/json": {
+                                                    "schema": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "error": {"type": "string", "example": "Error de validación"},
+                                                            "detalles": {"type": "object"}
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "401": {"description": "No autorizado (token no enviado o inválido)"},
+                                        "403": {
+                                            "description": "Permisos insuficientes (p. ej. Jefe de Servicio creando un Residente o intentando crear en otro sector)",
+                                            "content": {
+                                                "application/json": {
+                                                    "schema": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "error": {"type": "string", "example": "Permisos insuficientes"},
+                                                            "mensaje": {"type": "string", "example": "Solo puede registrar personal en su propio sector (Sector ID: 3)."}
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "409": {
+                                            "description": "Conflicto de datos (DNI ya registrado)",
+                                            "content": {
+                                                "application/json": {
+                                                    "schema": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "error": {"type": "string", "example": "Conflicto de datos"},
+                                                            "detalles": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "dni": {"type": "string", "example": "El DNI ya se encuentra registrado."}
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+            },
+            "/api/v1/personal/{person_id}": {
+                "get": {
+                    "summary": "Obtener el detalle de una persona por su ID",
+                    "parameters": [
+                        {
+                            "name": "person_id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "integer"},
+                            "description": "ID del miembro del personal a consultar"
+                        }
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "Detalles de la persona obtenidos correctamente",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {"type": "integer", "example": 12},
+                                            "dni": {"type": "string", "example": "38123456"},
+                                            "nombre": {"type": "string", "example": "Juan"},
+                                            "apellido": {"type": "string", "example": "Pérez"},
+                                            "tipo_personal_id": {"type": "integer", "nullable": True, "example": 1},
+                                            "tipo_personal": {"type": "string", "nullable": True, "example": "Médico"},
+                                            "sector_id": {"type": "integer", "nullable": True, "example": 3},
+                                            "sector": {"type": "string", "example": "Guardia"},
+                                            "tipo_menu_id": {"type": "integer", "nullable": True, "example": 2},
+                                            "tipo_menu": {"type": "string", "nullable": True, "example": "General"},
+                                            "activo": {"type": "boolean", "example": True}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"},
+                        "403": {
+                            "description": "Acceso prohibido (sin permisos generales o intentando acceder a una persona de otro sector sin ser Residente)",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "error": {
+                                                "type": "string",
+                                                "example": "No tiene permisos para acceder a la información de personal de otro sector."
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "404": {
+                            "description": "Persona no encontrada",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "error": {"type": "string", "example": "Persona no encontrada"}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "put": {
+                                    "summary": "Actualizar los datos de un miembro del personal",
+                                    "parameters": [
+                                        {
+                                            "name": "person_id",
+                                            "in": "path",
+                                            "required": True,
+                                            "schema": {"type": "integer"},
+                                            "description": "ID del miembro del personal a modificar"
+                                        }
+                                    ],
+                                    "requestBody": {
+                                        "required": False,
+                                        "content": {
+                                            "application/json": {
+                                                "schema": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "dni": {"type": "string", "example": "38123456"},
+                                                        "nombre": {"type": "string", "example": "Juan"},
+                                                        "apellido": {"type": "string", "example": "Pérez"},
+                                                        "tipo_personal_id": {"type": "integer", "example": 1},
+                                                        "sector_id": {"type": "integer", "nullable": True, "example": 3},
+                                                        "tipo_menu_id": {"type": "integer", "nullable": True, "example": 2},
+                                                        "activo": {"type": "boolean", "example": True}
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "responses": {
+                                        "200": {
+                                            "description": "Personal actualizado exitosamente",
+                                            "content": {
+                                                "application/json": {
+                                                    "schema": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {"type": "integer", "example": 12},
+                                                            "dni": {"type": "string", "example": "38123456"},
+                                                            "nombre": {"type": "string", "example": "Juan"},
+                                                            "apellido": {"type": "string", "example": "Pérez"},
+                                                            "nombre_completo": {"type": "string", "example": "Juan Pérez"},
+                                                            "tipo_personal_id": {"type": "integer", "example": 1},
+                                                            "tipo_personal": {"type": "string", "nullable": True, "example": "Médico"},
+                                                            "sector_id": {"type": "integer", "nullable": True, "example": 3},
+                                                            "sector": {"type": "string", "example": "Guardia"},
+                                                            "tipo_menu_id": {"type": "integer", "nullable": True, "example": 2},
+                                                            "tipo_menu": {"type": "string", "nullable": True, "example": "General"},
+                                                            "activo": {"type": "boolean", "example": True}
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "400": {
+                                            "description": "Datos de entrada inválidos",
+                                            "content": {
+                                                "application/json": {
+                                                    "schema": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "error": {"type": "string", "example": "Datos de entrada inválidos"},
+                                                            "detalles": {"type": "object"}
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "401": {"description": "No autorizado (token no enviado o inválido)"},
+                                        "403": {
+                                            "description": "Permisos insuficientes (p. ej. Jefe de Servicio intentando modificar un Residente, alguien de otro sector, o cambiar a tipo Residente)",
+                                            "content": {
+                                                "application/json": {
+                                                    "schema": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "error": {"type": "string", "example": "Permisos insuficientes"},
+                                                            "mensaje": {"type": "string", "example": "Un Jefe de Servicio no puede modificar personas de tipo Residente."}
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "404": {
+                                            "description": "Persona no encontrada",
+                                            "content": {
+                                                "application/json": {
+                                                    "schema": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "error": {"type": "string", "example": "Persona no encontrada"}
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "409": {
+                                            "description": "Conflicto de datos (DNI ya registrado en otra persona)",
+                                            "content": {
+                                                "application/json": {
+                                                    "schema": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "error": {"type": "string", "example": "Conflicto de datos"},
+                                                            "detalles": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "DNI": {"type": "string", "example": "El DNI ingresado ya pertenece a otra persona."}
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                         "delete": {
+                                            "summary": "Eliminar o desactivar físicamente/lógicamente un miembro del personal",
+                                            "parameters": [
+                                                {
+                                                    "name": "person_id",
+                                                    "in": "path",
+                                                    "required": True,
+                                                    "schema": {"type": "integer"},
+                                                    "description": "ID del miembro del personal a eliminar o desactivar"
+                                                }
+                                            ],
+                                            "responses": {
+                                                "200": {
+                                                    "description": "Personal eliminado o desactivado correctamente",
+                                                    "content": {
+                                                        "application/json": {
+                                                            "schema": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "mensaje": {
+                                                                        "type": "string",
+                                                                        "example": "El personal fue desactivado correctamente."
+                                                                    },
+                                                                    "accion": {
+                                                                        "type": "string",
+                                                                        "example": "desactivado"
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "401": {"description": "No autorizado (token no enviado o inválido)"},
+                                                "403": {
+                                                    "description": "Permisos insuficientes (p. ej. Jefe de Servicio intentando eliminar un Residente o personal de otro sector)",
+                                                    "content": {
+                                                        "application/json": {
+                                                            "schema": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "error": {"type": "string", "example": "Permisos insuficientes"},
+                                                                    "mensaje": {
+                                                                        "type": "string",
+                                                                        "example": "Un Jefe de Servicio no puede eliminar personas de tipo Residente."
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "404": {
+                                                    "description": "Recurso no encontrado",
+                                                    "content": {
+                                                        "application/json": {
+                                                            "schema": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "error": {"type": "string", "example": "Recurso no encontrado"},
+                                                                    "mensaje": {"type": "string", "example": "La persona solicitada no existe."}
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+            },
+
+            
+            "/api/v1/sectores/{sector_id}/personal": {
+                "get": {
+                    "summary": "Listar el personal activo perteneciente a un sector específico",
+                    "parameters": [
+                        {
+                            "name": "sector_id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "integer"},
+                            "description": "ID del sector a consultar"
+                        },
+                        {
+                            "name": "fecha",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string", "format": "date"},
+                            "description": "Fecha de consulta en formato YYYY-MM-DD (por defecto la fecha actual)"
+                        },
+                        {
+                            "name": "pagina",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "integer", "default": 1},
+                            "description": "Número de página para la paginación"
+                        },
+                        {
+                            "name": "por_pagina",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "integer", "default": 10},
+                            "description": "Cantidad de registros por página"
+                        }
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "Lista paginada de personal del sector obtenida exitosamente",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "sector_id": {"type": "integer", "example": 3},
+                                            "sector_nombre": {"type": "string", "example": "Guardia"},
+                                            "fecha": {"type": "string", "format": "date", "example": "2026-10-11"},
+                                            "pagina_actual": {"type": "integer", "example": 1},
+                                            "por_pagina": {"type": "integer", "example": 10},
+                                            "total": {"type": "integer", "example": 25},
+                                            "personal": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {"type": "integer", "example": 12},
+                                                        "dni": {"type": "string", "example": "38123456"},
+                                                        "nombre": {"type": "string", "example": "Juan"},
+                                                        "apellido": {"type": "string", "example": "Pérez"},
+                                                        "nombre_completo": {"type": "string", "example": "Juan Pérez"},
+                                                        "tipo_personal_id": {"type": "integer", "nullable": True, "example": 1},
+                                                        "tipo_personal": {"type": "string", "nullable": True, "example": "Médico"},
+                                                        "sector_id": {"type": "integer", "nullable": True, "example": 3},
+                                                        "sector": {"type": "string", "nullable": True, "example": "Guardia"},
+                                                        "tipo_menu_id": {"type": "integer", "nullable": True, "example": 2},
+                                                        "tipo_menu": {"type": "string", "nullable": True, "example": "General"},
+                                                        "activo": {"type": "boolean", "example": True}
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "400": {
+                            "description": "Error de validación en la fecha ingresada",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "error": {"type": "string", "example": "Error de validación"},
+                                            "mensaje": {"type": "string", "example": "El formato de la fecha debe ser YYYY-MM-DD."}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"},
+                        "403": {
+                            "description": "Permisos insuficientes (rol no permitido o Jefe de Servicio intentando listar otro sector)",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "error": {"type": "string", "example": "Permisos insuficientes"},
+                                            "mensaje": {"type": "string", "example": "Un Jefe de Servicio solo puede listar el personal perteneciente a su propio sector."}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "404": {
+                            "description": "Sector no encontrado",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "error": {"type": "string", "example": "Recurso no encontrado"},
+                                            "mensaje": {"type": "string", "example": "El sector con ID 3 no existe."}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "/api/v1/authorized-meals": {
+                "get": {
+                    "summary": "Consultar las comidas autorizadas filtradas por distintos criterios",
+                    "parameters": [
+                        {
+                            "name": "fecha",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string", "format": "date"},
+                            "description": "Fecha a consultar en formato YYYY-MM-DD"
+                        },
+                        {
+                            "name": "dni",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string"},
+                            "description": "DNI de la persona"
+                        },
+                        {
+                            "name": "nombre",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string"},
+                            "description": "Nombre o apellido de la persona"
+                        },
+                        {
+                            "name": "sector",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "integer"},
+                            "description": "ID del sector a filtrar"
+                        },
+                        {
+                            "name": "tipo_comida",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string"},
+                            "description": "Tipo de comida (p. ej. Almuerzo, Cena)"
+                        }
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "Lista de comidas autorizadas obtenida con éxito",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "detalle_id": {"type": "integer", "example": 101},
+                                                "pedido_id": {"type": "integer", "example": 45},
+                                                "fecha": {"type": "string", "format": "date", "example": "2026-10-11"},
+                                                "persona": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {"type": "integer", "example": 12},
+                                                        "dni": {"type": "string", "example": "38123456"},
+                                                        "nombre_completo": {"type": "string", "example": "Juan Pérez"},
+                                                        "sector": {"type": "string", "example": "Guardia"}
+                                                    }
+                                                },
+                                                "comida": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "tipo_comida": {"type": "string", "example": "Almuerzo"},
+                                                        "tipo_menu": {"type": "string", "example": "General"},
+                                                        "condicion": {"type": "string", "example": "Regular"}
+                                                    }
+                                                },
+                                                "entregado": {"type": "boolean", "example": False}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "400": {
+                            "description": "Error en los parámetros enviados",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "error": {"type": "string", "example": "Formato de fecha inválido."}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"},
+                        "403": {"description": "Acceso prohibido (falta de permisos)"}
+                    }
+                }
+            },
+            "/api/v1/authorized-meals/{person_id}": {
+                "get": {
+                    "summary": "Consultar las comidas autorizadas para una persona específica en una fecha determinada",
+                    "parameters": [
+                        {
+                            "name": "person_id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "integer"},
+                            "description": "ID del miembro del personal a consultar"
+                        },
+                        {
+                            "name": "fecha",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string", "format": "date"},
+                            "description": "Fecha a consultar en formato YYYY-MM-DD (por defecto la fecha actual)"
+                        }
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "Comidas autorizadas de la persona obtenidas con éxito",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "fecha": {"type": "string", "format": "date", "example": "2026-10-11"},
+                                            "persona": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {"type": "integer", "example": 12},
+                                                    "dni": {"type": "string", "example": "38123456"},
+                                                    "nombre_completo": {"type": "string", "example": "Juan Pérez"},
+                                                    "sector": {"type": "string", "example": "Guardia"}
+                                                }
+                                            },
+                                            "comidas_autorizadas": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "detalle_id": {"type": "integer", "example": 101},
+                                                        "pedido_id": {"type": "integer", "example": 45},
+                                                        "tipo_comida": {"type": "string", "example": "Almuerzo"},
+                                                        "tipo_menu": {"type": "string", "example": "General"},
+                                                        "condicion": {"type": "string", "example": "Regular"},
+                                                        "entregado": {"type": "boolean", "example": False}
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "400": {
+                            "description": "Error en el formato de la fecha u otros parámetros",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "error": {"type": "string", "example": "Formato de fecha inválido."}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"},
+                        "403": {"description": "Acceso prohibido (falta de permisos)"},
+                        "404": {
+                            "description": "Persona no encontrada",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "error": {"type": "string", "example": "Persona con ID 12 no encontrada"}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "/api/v1/menu-types": {
+                "get": {
+                    "summary": "Obtener el listado de todos los tipos de menú disponibles",
+                    "responses": {
+                        "200": {
+                            "description": "Lista de tipos de menú obtenida con éxito",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {"type": "integer", "example": 1},
+                                                "nombre": {"type": "string", "example": "General"}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"}
+                    }
+                }
+            },
+            "/api/v1/personal-types": {
+                "get": {
+                    "summary": "Obtener el listado de todos los tipos de personal disponibles",
+                    "responses": {
+                        "200": {
+                            "description": "Lista de tipos de personal obtenida con éxito",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {"type": "integer", "example": 1},
+                                                "nombre": {"type": "string", "example": "Médico"}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"}
                     }
                 }
             },
