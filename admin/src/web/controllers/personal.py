@@ -58,7 +58,7 @@ def index():
         nombre_o_apellido=nombre,
         sector_id=sector_id,
         tipo_personal_id=tipo_personal_id,
-        activo=None,
+        activo=activo,
         order_by=order_by,
         order_dir=order_dir
     )

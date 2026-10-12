@@ -323,11 +323,6 @@ def listar_personal(
     )
 
 
-def obtener_items_por_pagina() -> int:
-    ajuste = db.session.query(Ajustes).first()
-    if ajuste and ajuste.items_por_pagina:
-        return min(ajuste.items_por_pagina, 25)
-    return 25
 
 
 def obtener_personal_por_id(person_id: int, usuario_actual: dict = None):
