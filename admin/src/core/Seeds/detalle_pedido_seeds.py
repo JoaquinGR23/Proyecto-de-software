@@ -31,13 +31,15 @@ def run():
         luis = obtener_personal_por_dni("30333444")
         marta = obtener_personal_por_dni("30555666")
 
+        esta_autorizado = pedido.estado == EstadoPedido.autorizado.value
+
         detalles = [
             {"pedido_id": pedido.id, "persona_id": ana.id, "tipo_comida": TipoComida.almuerzo.value,
-             "tipo_menu_id": ana.tipo_menu_id, "condicion": Condicion.regular.value, "autorizado": True},
+            "tipo_menu_id": ana.tipo_menu_id, "condicion": Condicion.regular.value, "autorizado": esta_autorizado},
             {"pedido_id": pedido.id, "persona_id": luis.id, "tipo_comida": TipoComida.almuerzo.value,
-             "tipo_menu_id": luis.tipo_menu_id, "condicion": Condicion.regular.value, "autorizado": True},
+            "tipo_menu_id": luis.tipo_menu_id, "condicion": Condicion.regular.value, "autorizado": esta_autorizado},
             {"pedido_id": pedido.id, "persona_id": marta.id, "tipo_comida": TipoComida.almuerzo.value,
-             "tipo_menu_id": marta.tipo_menu_id, "condicion": Condicion.excepcion.value, "autorizado": False},
+            "tipo_menu_id": marta.tipo_menu_id, "condicion": Condicion.excepcion.value, "autorizado": False},
         ]
         for d in detalles:
             db.session.add(DetallePedido(**d))
