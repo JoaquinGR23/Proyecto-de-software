@@ -107,7 +107,7 @@ def nuevo():
         for campo, mensaje in errores.items():
             flash(f"Error en {campo}: {mensaje}", "danger")
 
-    # Delegación completa a los repositorios correspondientes (sin ORM en el controlador)
+    # Delegación completa a los repositorios correspondientes 
     tipos_personal = listar_tipos_personal()
     tipos_menu = listar_tipos_menu()
     sectores = listar_sectores()
