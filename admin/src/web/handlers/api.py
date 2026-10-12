@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 from src.core.database import db
 from src.core.models.usuarios import Usuarios
 from src.core.Repository.usuarios_repository import crear_usuario, listar_usuarios_busqueda, actualizar_usuario
@@ -33,6 +33,9 @@ from src.core.services.cupo_service import (
 )
 from src.core.Repository.sectores_repository import obtener_sector_por_id
 from src.core.models.sectores import Sectores
+
+#entrega
+from src.core.services import entrega_service
 
 SECRET_KEY = "clave_secreta_hospital_grupo16"  # Cambiar a una clave más segura en producción
 
@@ -608,6 +611,55 @@ def actualizar_quota(cupo_id):
 
     return jsonify({"data": _serializar_cupo(cupo_actualizado)}), 200
 
+#entregas
+@api_bp.route('/deliveries', methods=['GET'])
+def get_deliveries():
+    filtros = request.args
+    entregas = entrega_service.listar_entregas_service(filtros)
+    
+    resultado = [{
+        "id": e.id,
+        "responsable_id": e.responsable_id,
+        "entregado_en": e.entregado_en.isoformat()
+    } for e in entregas]
+    return jsonify(resultado), 200
+
+@api_bp.route('/deliveries', methods=['POST'])
+def post_delivery():
+    data = request.get_json()
+    usuario_actual_id = session.get("user_id", 1) # Fallback a 1 para pruebas locales
+    
+    try:
+        nueva_entrega = entrega_service.registrar_entrega_multiple(data, usuario_actual_id)
+        return jsonify({
+            "mensaje": "Entrega registrada exitosamente",
+            "delivery_id": nueva_entrega.id
+        }), 201
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except KeyError as e:
+        return jsonify({"error": str(e)}), 409
+
+@api_bp.route('/deliveries/<int:delivery_id>', methods=['GET'])
+def get_delivery_detail(delivery_id):
+    entrega = entrega_service.obtener_detalle_entrega(delivery_id)
+    if not entrega:
+        return jsonify({"error": "Entrega no encontrada"}), 404
+        
+    return jsonify({
+        "id": entrega.id,
+        "entregado_por": entrega.entregado_por,
+        "responsable_id": entrega.responsable_id,
+        "entregado_en": entrega.entregado_en.isoformat()
+    }), 200
+
+@api_bp.route('/deliveries/summary', methods=['GET'])
+def get_delivery_summary():
+    filtros = request.args
+    resumen = entrega_service.obtener_resumen_service(filtros)
+    return jsonify(resumen), 200
+
+
 #endregion - QUOTAS (CUPOS) ENDPOINTS
 #region - CONFIGURATION ENDPOINT
 @api_bp.route('/configuration', methods=['GET'])
@@ -960,6 +1012,156 @@ def swagger_spec():
                     }
                 }
             },
+            "/api/v1/deliveries": {
+                "get": {
+                    "summary": "Listar entregas",
+                    "description": "Retorna el listado de entregas. Accesible por Sector Comedor y Servicio de Alimentación.",
+                    "parameters": [
+                        {"name": "fecha", "in": "query", "required": False, "schema": {"type": "string", "format": "date"}, "description": "Filtrar por fecha (YYYY-MM-DD)"},
+                        {"name": "tipo_comida", "in": "query", "required": False, "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}},
+                        {"name": "page", "in": "query", "required": False, "schema": {"type": "integer", "default": 1}, "description": "Número de página"},
+                        {"name": "per_page", "in": "query", "required": False, "schema": {"type": "integer", "default": 10}, "description": "Elementos por página"}
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "Lista de entregas obtenida correctamente",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {"type": "integer"},
+                                                "responsable_id": {"type": "integer"},
+                                                "entregado_en": {"type": "string", "format": "date-time"},
+                                                "comidas_incluidas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "persona_id": {"type": "integer"},
+                                                            "tipo_comida": {"type": "string"}
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "post": {
+                    "summary": "Registrar una nueva entrega",
+                    "description": "Permite registrar el retiro de comida de una o varias personas en una sola operación. Exclusivo para Sector Comedor.",
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["person_ids", "tipo_comida", "responsable_id"],
+                                    "properties": {
+                                        "person_ids": {
+                                            "type": "array",
+                                            "items": {"type": "integer"},
+                                            "example": [1, 2, 3],
+                                            "description": "Lista de IDs de las personas incluidas en el retiro"
+                                        },
+                                        "tipo_comida": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"], "example": "almuerzo"},
+                                        "responsable_id": {"type": "integer", "example": 10, "description": "ID de la persona (Personal) que retira físicamente"}
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "201": {
+                            "description": "Entrega registrada con éxito",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "delivery_id": {"type": "integer"},
+                                            "mensaje": {"type": "string"}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "400": {"description": "Alguna persona no tiene autorización vigente para esa comida y fecha"},
+                        "401": {"description": "Falta token o sesión inválida"},
+                        "409": {"description": "Alguna persona ya tiene esa comida entregada el día de hoy"}
+                    }
+                }
+            },
+            "/api/v1/deliveries/{delivery_id}": {
+                "get": {
+                    "summary": "Obtener el detalle de una entrega",
+                    "description": "Retorna el detalle completo de una entrega específica por su ID. Accesible por Sector Comedor y Servicio de Alimentación.",
+                    "parameters": [
+                        {"name": "delivery_id", "in": "path", "required": True, "schema": {"type": "integer"}}
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "Detalle de la entrega obtenido",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {"type": "integer"},
+                                            "entregado_por": {"type": "integer"},
+                                            "responsable_id": {"type": "integer"},
+                                            "entregado_en": {"type": "string", "format": "date-time"},
+                                            "detalles_pedido_vinculados": {
+                                                "type": "array",
+                                                "items": {"type": "integer"},
+                                                "description": "Lista de IDs de detalle_pedidos consumidos"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado"},
+                        "404": {"description": "Entrega no encontrada"}
+                    }
+                }
+            },
+            "/api/v1/deliveries/summary": {
+                "get": {
+                    "summary": "Obtener el resumen de entregas",
+                    "description": "Muestra totales autorizados vs entregados por comida y menú. Accesible por Sector Comedor y Servicio de Alimentación.",
+                    "parameters": [
+                        {"name": "fecha", "in": "query", "required": False, "schema": {"type": "string", "format": "date"}, "description": "Fecha del resumen (Por defecto hoy)"},
+                        {"name": "tipo_comida", "in": "query", "required": False, "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}},
+                        {"name": "sector", "in": "query", "required": False, "schema": {"type": "string"}, "description": "Filtrar opcionalmente por sector"}
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "Resumen calculado con éxito",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "fecha": {"type": "string"},
+                                            "tipo_comida": {"type": "string"},
+                                            "autorizados": {"type": "integer"},
+                                            "entregados": {"type": "integer"}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
         }
     })
 #endregion - Swagger Spec
