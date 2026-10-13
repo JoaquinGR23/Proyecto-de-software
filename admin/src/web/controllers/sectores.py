@@ -7,6 +7,10 @@ from src.core.Repository.sectores_repository import (
 from src.core.services import sectores_service as service
 from src.core.services.permisos_service import admin_permission_required
 from src.core.services.session_service import login_required
+import math
+from src.core.Repository.ajuste_repository import obtener_ajustes
+from src.core.Repository.sectores_repository import buscar_sectores
+from src.core.validations import validaciones_sectores as validaciones
 
 sectores_bp = Blueprint("sectores", __name__, url_prefix="/admin/sectores")
 
@@ -15,9 +19,24 @@ sectores_bp = Blueprint("sectores", __name__, url_prefix="/admin/sectores")
 @login_required
 @admin_permission_required("sectores", "ver")
 def listado():
-    """Lista los sectores."""
-    return render_template("admin/sectores.html", sectores=listar_sectores())
+    """Lista sectores con búsqueda, orden y paginación (máx. 25 por página)."""
+    filtros = validaciones.normalizar_filtros(request.args)
+    ajustes = obtener_ajustes()
+    por_pagina = min(ajustes.items_por_pagina if ajustes else 10, validaciones.POR_PAGINA_MAX)
 
+    sectores, total = buscar_sectores(por_pagina=por_pagina, **filtros)
+    total_paginas = max(math.ceil(total / por_pagina), 1)
+
+    return render_template(
+        "admin/sectores.html",
+        sectores=sectores,
+        jefes=listar_jefes_servicio(),
+        filtros=filtros,
+        filtros_url={k: v for k, v in request.args.items() if k != "page"},
+        pagina_actual=filtros["pagina"],
+        total_paginas=total_paginas,
+        total=total,
+    )
 
 @sectores_bp.get("/nuevo")
 @login_required

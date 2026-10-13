@@ -128,3 +128,29 @@ def validar_eliminacion(sector: Sectores) -> str | None:
     else:
         mensaje += " Podés desactivarlo en su lugar."
     return mensaje
+
+POR_PAGINA_MAX = 25
+
+
+def normalizar_filtros(args):
+    """Sanea los parámetros de búsqueda/orden/paginación recibidos por query string."""
+    estado = (args.get("estado") or "").lower()
+    activo = True if estado == "activo" else False if estado == "inactivo" else None
+
+    orden = args.get("orden", "nombre")
+    if orden not in ("nombre", "fecha"):
+        orden = "nombre"
+
+    direccion = args.get("dir", "asc")
+    if direccion not in ("asc", "desc"):
+        direccion = "asc"
+
+    pagina = args.get("page", 1, type=int)
+    return {
+        "nombre": (args.get("nombre") or "").strip()[:NOMBRE_MAX] or None,
+        "activo": activo,
+        "jefe_id": args.get("jefe", type=int),
+        "orden": orden,
+        "direccion": direccion,
+        "pagina": max(pagina or 1, 1),
+    }
