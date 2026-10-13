@@ -24,6 +24,7 @@ def validate_person_payload(payload, session, existing_person=None):
     apellido = str(raw_apellido).strip() if raw_apellido is not None else ""
 
 
+
     raw_staff_type_id = payload.get("staff_type_id") or payload.get("tipo_personal_id")
     raw_menu_type_id = payload.get("menu_type_id") or payload.get("tipo_menu_id")
     raw_sector_id = payload.get("sector_id")
@@ -63,7 +64,11 @@ def validate_person_payload(payload, session, existing_person=None):
     if not apellido:
         errors["Apellido"] = "El apellido es un campo obligatorio."
     else:
+
         cleaned_data["apellido"] = nombre
+
+        cleaned_data["apellido"] = apellido
+
 
     # --- 4. Validar Tipo de Personal ---
     staff_type = None
