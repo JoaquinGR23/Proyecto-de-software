@@ -154,3 +154,14 @@ def normalizar_filtros(args):
         "direccion": direccion,
         "pagina": max(pagina or 1, 1),
     }
+
+
+ESTADOS_API = ("activo", "todos")
+
+
+def validar_estado_api(valor):
+    """Valida el parámetro 'estado' de la API. Devuelve (estado, errores)."""
+    estado = (valor or "activo").strip().lower()
+    if estado not in ESTADOS_API:
+        return None, {"estado": "El parámetro 'estado' debe ser 'activo' o 'todos'."}
+    return estado, {}

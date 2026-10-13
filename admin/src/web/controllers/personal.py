@@ -162,7 +162,6 @@ def editar(person_id):
     return render_template(
         "personal/form.html",
         persona=persona, # Ahora es el objeto Personal directo y form.html detecta persona.id
-        persona=persona,  # Ahora es el objeto Personal directo y form.html detecta persona.id
         errores=errores,
         tipos_personal=tipos_personal,
         tipos_menu=tipos_menu,
