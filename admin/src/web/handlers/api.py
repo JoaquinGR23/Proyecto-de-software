@@ -532,7 +532,6 @@ def obtener_sector_api(sector_id):
 @api_bp.route('/sectores/<int:sector_id>/personal', methods=['GET'])
 @token_requerido
 @api_permission_required('personal', 'ver')
-
 def listar_personal_por_sector_api(sector_id):
     # 1. Procesar parámetros de query para la fecha (si se recibe)
     fecha_str = request.args.get('fecha')
@@ -545,7 +544,7 @@ def listar_personal_por_sector_api(sector_id):
                 "mensaje": "El formato de la fecha debe ser YYYY-MM-DD."
             }), 400
     else:
-        fecha_consulta = datetime.now().date()
+        fecha_consulta = datetime.datetime.now().date()
 
     # Parámetros de paginación
     pagina = max(request.args.get('page', 1, type=int), 1)
@@ -2322,13 +2321,6 @@ def swagger_spec():
                             "required": False,
                             "schema": {"type": "integer", "default": 1},
                             "description": "Número de página para la paginación"
-                        },
-                        {
-                            "name": "por_pagina",
-                            "in": "query",
-                            "required": False,
-                            "schema": {"type": "integer", "default": 10},
-                            "description": "Cantidad de registros por página"
                         }
                     ],
                     "responses": {

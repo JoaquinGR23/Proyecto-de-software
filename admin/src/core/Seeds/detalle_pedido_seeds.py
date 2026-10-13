@@ -9,14 +9,12 @@ from src.core.database import db
 
 TIPO_PERSONAL_FIJO = 2
 
-# Detalles de los pedidos de prueba de pedido_seeds.py: (sector_id, días respecto de hoy) -> {comida: cantidad de personas}
-# Las primeras N personas (N = cupo del sector) quedan Regular, el resto Excepción.
 DETALLES_PRUEBA = {
     (1, -3): {TipoComida.almuerzo.value: 6, TipoComida.cena.value: 3},
     (1, -2): {TipoComida.desayuno.value: 4, TipoComida.almuerzo.value: 4},
     (1, -1): {TipoComida.almuerzo.value: 8, TipoComida.merienda.value: 5, TipoComida.cena.value: 4},
     (1, 1): {TipoComida.almuerzo.value: 5, TipoComida.cena.value: 2},
-    (1, 2): {TipoComida.almuerzo.value: 15, TipoComida.desayuno.value: 3},  # 15 > cupo: algunos en Excepción
+    (1, 2): {TipoComida.almuerzo.value: 15, TipoComida.desayuno.value: 3},
     (2, 1): {TipoComida.almuerzo.value: 1},
 }
 
