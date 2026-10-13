@@ -35,6 +35,7 @@ from src.core.Repository.usuarios_repository import crear_usuario, listar_usuari
 from src.core.services.login_service import autenticar_usuario
 from src.core.Repository.ajuste_repository import obtener_ajustes
 
+
 #token 
 import jwt
 import datetime
@@ -61,8 +62,10 @@ from src.core.services.autorizacion_service import (
     autorizar_pedido,
     rechazar_pedido,
 )
-from src.core.Repository.sectores_repository import obtener_sector_por_id
 
+# Sectores
+from src.core.Repository.sectores_repository import obtener_sector_por_id, listar_sectores_por_estado
+from src.core.validations import validaciones_sectores as sectores_val
 
 SECRET_KEY = "clave_secreta_hospital_grupo16"  # Cambiar a una clave más segura en producción
 
@@ -283,7 +286,6 @@ def listar_personal_api():
     por_pagina = ajustes.items_por_pagina if ajustes else 25
 
 
-
     # 2. Resolver sector y rol de Jefe de Servicio mediante el Service
     sector_id, es_jefe_servicio = resolver_sector_para_busqueda(
         usuario_actual=request.usuario_actual,
@@ -484,11 +486,53 @@ def eliminar_persona_api(person_id):
     return jsonify({"mensaje": mensaje, "accion": accion}), 200
 
 
+def _sector_a_dict(sector, completo=False):
+    """Serializa un sector para la API; con completo=True suma fechas de alta y modificación."""
+    datos = {
+        "id": sector.id,
+        "nombre": sector.nombre,
+        "descripcion": sector.descripcion,
+        "estado": "activo" if sector.activo else "inactivo",
+    }
+    if completo:
+        datos["creado"] = sector.created_at.isoformat() if sector.created_at else None
+        datos["modificado"] = sector.updated_at.isoformat() if sector.updated_at else None
+    return datos
+
+# Sectores
+@api_bp.route('/sectors', methods=['GET'])
+@token_requerido
+@api_permission_required('sectores', 'ver')
+def listar_sectores_api():
+    """Lista sectores. Parámetro estado=activo (por defecto) | todos."""
+    estado, errores = sectores_val.validar_estado_api(request.args.get('estado'))
+    if errores:
+        return jsonify({
+            "error": "Error de validación",
+            "mensaje": errores["estado"]
+        }), 400
+
+    sectores = listar_sectores_por_estado(solo_activos=(estado == "activo"))
+    return jsonify({"data": [_sector_a_dict(s) for s in sectores]}), 200
+
+
+@api_bp.route('/sectors/<int:sector_id>', methods=['GET'])
+@token_requerido
+@api_permission_required('sectores', 'ver')
+def obtener_sector_api(sector_id):
+    """Devuelve un sector por id (incluye inactivos). 404 si no existe."""
+    sector = obtener_sector_por_id(sector_id)
+    if not sector:
+        return jsonify({
+            "error": "Recurso no encontrado",
+            "mensaje": f"No existe un sector con ID {sector_id}."
+        }), 404
+    return jsonify({"data": _sector_a_dict(sector, completo=True)}), 200
 
 @api_bp.route('/sectores/<int:sector_id>/personal', methods=['GET'])
 @token_requerido
 @api_permission_required('personal', 'ver')
-@api_permission_required('sector', 'ver')
+
 def listar_personal_por_sector_api(sector_id):
     # 1. Procesar parámetros de query para la fecha (si se recibe)
     fecha_str = request.args.get('fecha')
@@ -503,10 +547,12 @@ def listar_personal_por_sector_api(sector_id):
     else:
         fecha_consulta = datetime.now().date()
 
+    # Parámetros de paginación
     pagina = max(request.args.get('page', 1, type=int), 1)
 
     ajustes = obtener_ajustes()
     por_pagina = min(ajustes.items_por_pagina, 25) if ajustes else 25
+
 
     # 2. Delegar consulta y control de permisos al Service
     exito, tipo_error, resultado = listar_personal_por_sector(
@@ -1203,6 +1249,7 @@ def actualizar_quota(cupo_id):
 #endregion - QUOTAS (CUPOS) ENDPOINTS
 #region - CONFIGURATION ENDPOINT
 @api_bp.route('/configuration', methods=['GET'])
+@token_requerido
 def get_configuration():
     ajustes = obtener_ajustes()
     if ajustes is None:
@@ -2098,7 +2145,90 @@ def swagger_spec():
                                         },
             },
 
-            
+            "/api/v1/sectors": {
+                "get": {
+                    "summary": "Listar sectores", 
+                    "parameters": [
+                        {
+                            "name": "estado",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string", "enum": ["activo", "todos"], "default": "activo"},
+                            "description": "Filtra por estado. Por defecto solo sectores activos."
+                        }
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "Lista de sectores",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "data": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {"type": "integer", "example": 1},
+                                                        "nombre": {"type": "string", "example": "Guardia"},
+                                                        "descripcion": {"type": "string", "example": "Sector de guardia"},
+                                                        "estado": {"type": "string", "enum": ["activo", "inactivo"], "example": "activo"}
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "400": {"description": "Parámetro 'estado' inválido"},
+                        "401": {"description": "Token ausente o inválido"},
+                        "403": {"description": "Rol sin permiso (por ejemplo, Jefe de Servicio)"}
+                    }
+                }
+            },
+            "/api/v1/sectors/{sector_id}": {
+                "get": {
+                    "summary": "Obtener un sector por ID (incluye inactivos)",
+                    "parameters": [
+                        {
+                            "name": "sector_id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "integer"},
+                            "description": "ID del sector"
+                        }
+                    ],
+                    "responses": {
+                        "200": {
+                            "description": "Sector encontrado",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "data": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {"type": "integer", "example": 1},
+                                                    "nombre": {"type": "string", "example": "Guardia"},
+                                                    "descripcion": {"type": "string", "example": "Sector de guardia"},
+                                                    "estado": {"type": "string", "enum": ["activo", "inactivo"], "example": "activo"}
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "Token ausente o inválido"},
+                        "403": {"description": "Rol sin permiso"},
+                        "404": {"description": "El sector no existe"}
+                    }
+                }
+            },
+
             "/api/v1/sectores/{sector_id}/personal": {
                 "get": {
                     "summary": "Listar el personal activo perteneciente a un sector específico",
@@ -2400,6 +2530,29 @@ def swagger_spec():
                 }
             },
             "/api/v1/menu-types": {
+                "/api/v1/configuration": {
+                "get": {
+                    "summary": "Consultar los parámetros generales del sistema",
+                    "responses": {
+                        "200": {
+                            "description": "Parámetros generales obtenidos con éxito",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "items_por_pagina": {"type": "integer", "example": 10},
+                                            "sitio_deshabilitado": {"type": "boolean", "example": False},
+                                            "mensaje_mantenimiento": {"type": "string", "example": "El sitio se encuentra en mantenimiento."}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"}
+                    }
+                }
+            },
                 "get": {
                     "summary": "Obtener el listado de todos los tipos de menú disponibles",
                     "responses": {

@@ -86,9 +86,9 @@ def create_app(env="development", static_folder="../../static"):
    
     @app.cli.command("seed-db")
     def seed_db():
-        from src.core import Seeds as seeds
+        from src.core import Seeds
         print("Seeding database...")
-        seeds.run()
+        Seeds.run()
         print(" Database seeded!")
         
 
