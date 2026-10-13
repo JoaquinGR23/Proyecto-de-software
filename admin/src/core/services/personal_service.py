@@ -102,6 +102,8 @@ def _validate_person_payload(payload: dict, session, existing_person: Personal =
                 sector = session.get(Sectores, sector_id)
                 if not sector:
                     errors["Sector"] = "El sector seleccionado no existe."
+                elif not sector.activo and (not existing_person or existing_person.sector_id != sector.id):
+                    errors["Sector"] = "El sector seleccionado está inactivo y no admite nuevas asignaciones."
                 else:
                     cleaned_data["sector_id"] = sector.id
 
@@ -113,6 +115,8 @@ def _validate_person_payload(payload: dict, session, existing_person: Personal =
                 sector = session.get(Sectores, sector_id)
                 if not sector:
                     errors["Sector"] = "El sector seleccionado no existe."
+                elif not sector.activo and (not existing_person or existing_person.sector_id != sector.id):
+                    errors["Sector"] = "El sector seleccionado está inactivo y no admite nuevas asignaciones."
                 else:
                     cleaned_data["sector_id"] = sector.id
             else:
@@ -206,6 +210,8 @@ def crear_personal(payload: dict, usuario_actual: dict = None):
         return False, None, {"permisos": msj_error}
 
     # 2. Si es Jefe de Servicio:
+
+    # Si NO envió el sector, NO se lo asignamos automáticamente para que `_validate_person_payload`
     # Si especificó un sector en el payload, forzamos que sea el suyo.
 
     # detecte que falta el campo obligatorio y devuelva un error 400.
@@ -272,6 +278,8 @@ def actualizar_personal(person_id: int, payload: dict, usuario_actual: dict = No
     # Completar los campos no provistos con los valores existentes de la persona
     payload_completo = {
         "dni": payload.get("dni", persona.dni),
+
+       "nombre": payload.get("nombre") or payload.get("nombre", persona.nombre),
         "nombre": payload.get("nombre") or payload.get("nombre", persona.nombre),
         "apellido": payload.get("apellido") or payload.get("apellido", persona.apellido),
         "staff_type_id": nuevo_tipo_id,
@@ -318,8 +326,6 @@ def listar_personal(
         order_dir=order_dir,
         es_jefe_servicio=es_jefe_servicio
     )
-
-
 
 
 def obtener_personal_por_id(person_id: int, usuario_actual: dict = None):
