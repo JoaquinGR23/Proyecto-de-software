@@ -39,7 +39,7 @@ from src.core.bcrypt import bcrypt
 from src.web.controllers.admin import admin_bp
 from src.web.handlers.api import api_bp
 from src.web.controllers.sectores import sectores_bp
-
+from src.web.controllers.tipos_menu import tipos_menu_bp
 
 session = Session()
 def create_app(env="development", static_folder="../../static"):
@@ -62,6 +62,7 @@ def create_app(env="development", static_folder="../../static"):
     app.register_blueprint(auth_bp)
     app.register_blueprint(sectores_bp)
     app.register_blueprint(personal_bp)
+    app.register_blueprint(tipos_menu_bp)
 
     # --- CONFIGURACIÓN GLOBAL DE SWAGGER ---
     SWAGGER_URL = '/docs'  # URL donde vas a entrar a ver los botones

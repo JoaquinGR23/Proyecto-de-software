@@ -1,0 +1,71 @@
+{% extends "layout.html" %}
+
+{% block title %}Tipos de menú · Sistema de Alimentación{% endblock %}
+{% block page_title %}Tipos de menú{% endblock %}
+{% block page_subtitle %}Gestión de los tipos de menú disponibles{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="toolbar" style="padding: 18px 20px; border-bottom: 1px solid var(--border); width: 100%; display: flex; justify-content: space-between; align-items: center;">
+    <span style="font-size: 15px; font-weight: 600; color: var(--text-primary);">Listado de tipos de menú</span>
+    <a href="{{ url_for('tipos_menu.nuevo') }}" class="btn btn-primary">+ Registrar tipo de menú</a>
+  </div>
+
+  <form method="get" action="{{ url_for('tipos_menu.listado') }}"
+        style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; padding: 16px 20px; border-bottom: 1px solid var(--border);">
+    <div class="form-group" style="margin: 0;">
+      <label for="nombre">Nombre</label>
+      <input type="text" id="nombre" name="nombre" maxlength="50" value="{{ filtros.nombre or '' }}">
+    </div>
+    <button type="submit" class="btn btn-primary">Buscar</button>
+    <a href="{{ url_for('tipos_menu.listado') }}" class="btn btn-secondary">Limpiar</a>
+  </form>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Personal asociado</th>
+          <th><span class="sr-only">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tipo in tipos %}
+        <tr>
+          <td style="font-weight: 600;">{{ tipo.nombre }}</td>
+          <td class="is-muted">{{ cantidades.get(tipo.id, 0) }}</td>
+          <td class="is-actions">
+            <a href="{{ url_for('tipos_menu.editar', tipo_id=tipo.id) }}" class="btn btn-secondary">Editar</a>
+            <form method="post" action="{{ url_for('tipos_menu.eliminar', tipo_id=tipo.id) }}"
+                  style="display: inline-block; margin: 0;"
+                  onsubmit="return confirm('¿Estás seguro de que querés eliminar este tipo de menú?');">
+              <button type="submit" class="btn btn-danger"
+                      style="color: var(--danger-fg); border: 1px solid var(--danger-fg); background: transparent; padding: 0 16px; height: 38px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 13.5px;">
+                Eliminar
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="3" class="is-muted" style="text-align: center;">No hay tipos de menú que coincidan con la búsqueda.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-top: 1px solid var(--border);">
+    <span class="is-muted">Página {{ pagina_actual }} de {{ total_paginas }} · {{ total }} tipo{{ '' if total == 1 else 's' }}</span>
+    <div style="display: flex; gap: 8px;">
+      {% if pagina_actual > 1 %}
+        <a href="{{ url_for('tipos_menu.listado', page=pagina_actual - 1, **filtros_url) }}" class="btn btn-secondary">« Anterior</a>
+      {% endif %}
+      {% if pagina_actual < total_paginas %}
+        <a href="{{ url_for('tipos_menu.listado', page=pagina_actual + 1, **filtros_url) }}" class="btn btn-secondary">Siguiente »</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
