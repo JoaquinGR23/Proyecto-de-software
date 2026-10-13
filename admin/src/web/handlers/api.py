@@ -29,44 +29,43 @@ from datetime import date, datetime, timedelta, timezone
 #    cambiar_rol_de_usuario,
 #    crear_usuario_nuevo)
 from flask import Blueprint, jsonify, request
-from src.core.database import db
+from sqlalchemy import true
 from src.core.models.usuarios import Usuarios
 from src.core.Repository.usuarios_repository import crear_usuario, listar_usuarios_busqueda, actualizar_usuario
 from src.core.services.login_service import autenticar_usuario
 from src.core.Repository.ajuste_repository import obtener_ajustes
-from src.core.Repository.roles_repository import rol_tiene_permiso
 
 
 #token 
 import jwt
 import datetime
 from functools import wraps
-from flask import current_app 
 
 #pedidos
 import math
 
 from sqlalchemy.exc import IntegrityError
 from src.core.models.pedido import Pedido
-from src.core.models.detalle_pedido import DetallePedido
-from src.core.models.enums import TipoComida, Condicion, EstadoPedido
+from src.core.models.enums import TipoComida, EstadoPedido
 from src.core.Repository.usuarios_repository import obtener_usuario_por_id
-from src.core.Repository.personal_repository import obtener_personal_por_id, obtener_tipo_personal_por_id
-from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.pedido_repository import obtener_pedido, crear_pedido_con_detalles, obtener_pedido_por_id,reemplazar_detalles_de_pedido,eliminar_pedido_con_detalles,listar_pedidos_filtrados,totales_de_pedidos
-from src.core.Repository.detalle_pedido_repository import listar_detalles_de_pedido, listar_detalles_con_persona
+from src.core.Repository.detalle_pedido_repository import listar_detalles_con_persona
 from src.core.services.pedido_service import armar_filas_pedido
 from src.core.services.cupo_service import (
     crear_cupo as service_crear_cupo,
     editar_cupo as service_editar_cupo,
     listar_cupos as service_listar_cupos,
-    ErrorDetalle,
+)
+from src.core.services.autorizacion_service import (
+    listar_autorizaciones,
+    obtener_detalle_autorizacion,
+    autorizar_pedido,
+    rechazar_pedido,
 )
 
 # Sectores
 from src.core.Repository.sectores_repository import obtener_sector_por_id, listar_sectores_por_estado
 from src.core.validations import validaciones_sectores as sectores_val
-from src.core.models.sectores import Sectores
 
 SECRET_KEY = "clave_secreta_hospital_grupo16"  # Cambiar a una clave más segura en producción
 
@@ -663,7 +662,7 @@ def consultar_comidas_autorizadas_api():
 @api_permission_required('comidas-autorizadas', 'ver')
 def consultar_comidas_autorizadas_persona_api(person_id):
     # 1. Validar que la persona existe (Requisito: Errores 404)
-    persona = obtener_personal_por_id(person_id)
+    persona = obtener_por_id(person_id)
     if not persona:
         return jsonify({"error": f"Persona con ID {person_id} no encontrada"}), 404
 
@@ -953,6 +952,111 @@ def api_listar_pedidos():
         }
     }), 200
 #endregion - Requests de PEDIDOS
+#region - AUTORIZACIONES - Endpoints
+
+@api_bp.route('/authorizations', methods=['GET'])
+@token_requerido
+@api_permission_required('pedidos', 'autorizar')
+def api_listar_autorizaciones():
+    """Lista pedidos de todos los sectores para autorización (Servicio de Alimentación)."""
+    filtros = {}
+    try:
+        if request.args.get("fecha_desde"):
+            filtros["fecha_desde"] = date.fromisoformat(request.args["fecha_desde"])
+        if request.args.get("fecha_hasta"):
+            filtros["fecha_hasta"] = date.fromisoformat(request.args["fecha_hasta"])
+    except ValueError:
+        return jsonify({"status": "error", "message": "Las fechas deben tener formato AAAA-MM-DD"}), 400
+
+    tipo_comida = request.args.get("tipo_comida")
+    if tipo_comida:
+        if tipo_comida not in {t.value for t in TipoComida}:
+            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
+        filtros["tipo_comida"] = tipo_comida
+
+    estado = request.args.get("estado")
+    if estado:
+        if estado not in {e.value for e in EstadoPedido}:
+            return jsonify({"status": "error", "message": f"Estado inválido: {estado}"}), 400
+        filtros["estado"] = estado
+
+    tipo_menu_id = request.args.get("tipo_menu_id", type=int)
+    if tipo_menu_id:
+        filtros["tipo_menu_id"] = tipo_menu_id
+
+    sector_id = request.args.get("sector_id", type=int)
+    if sector_id:
+        filtros["sector_id"] = sector_id
+
+    pagina = max(request.args.get("page", 1, type=int), 1)
+
+    data, errores = listar_autorizaciones(filtros, pagina)
+    if errores:
+        return jsonify({"status": "error", "message": errores[0]}), 400
+
+    return jsonify(data), 200
+
+
+@api_bp.route('/authorizations/<int:auth_id>', methods=['GET'])
+@token_requerido
+@api_permission_required('pedidos', 'autorizar')
+def api_obtener_autorizacion(auth_id):
+    """Detalle completo de un pedido para autorización (Servicio de Alimentación)."""
+    data, errores = obtener_detalle_autorizacion(auth_id)
+    if errores:
+        if "no existe" in errores[0].lower():
+            return jsonify({"status": "error", "message": errores[0]}), 404
+        return jsonify({"status": "error", "message": errores[0]}), 400
+    return jsonify(data), 200
+
+
+@api_bp.route('/authorizations/<int:auth_id>', methods=['PUT'])
+@token_requerido
+@api_permission_required('pedidos', 'autorizar')
+def api_autorizar_pedido(auth_id):
+    """Autoriza un pedido completo (Servicio de Alimentación)."""
+    datos = request.get_json()
+    if datos is None:
+        return jsonify({"status": "error", "message": "Body JSON obligatorio"}), 400
+
+    solicitudes = datos.get("solicitudes")
+    if not isinstance(solicitudes, list):
+        return jsonify({"status": "error", "message": "El campo 'solicitudes' debe ser una lista"}), 400
+
+    usuario_id = request.usuario_actual["user_id"]
+    data, errores = autorizar_pedido(auth_id, solicitudes, usuario_id)
+    if errores:
+        msg = errores[0]
+        if "no existe" in msg.lower():
+            return jsonify({"status": "error", "message": msg}), 404
+        if "confirmado" in msg.lower() or "conflicto" in msg.lower():
+            return jsonify({"status": "error", "message": msg}), 409
+        return jsonify({"status": "error", "message": msg}), 400
+
+    return jsonify({"status": "success", "data": data}), 200
+
+
+@api_bp.route('/authorizations/<int:auth_id>/reject', methods=['POST'])
+@token_requerido
+@api_permission_required('pedidos', 'autorizar')
+def api_rechazar_pedido(auth_id):
+    """Rechaza un pedido completo (Servicio de Alimentación)."""
+    datos = request.get_json() or {}
+    motivo_rechazo = datos.get("motivo_rechazo")
+
+    usuario_id = request.usuario_actual["user_id"]
+    data, errores = rechazar_pedido(auth_id, motivo_rechazo, usuario_id)
+    if errores:
+        msg = errores[0]
+        if "no existe" in msg.lower():
+            return jsonify({"status": "error", "message": msg}), 404
+        if "confirmado" in msg.lower():
+            return jsonify({"status": "error", "message": msg}), 409
+        return jsonify({"status": "error", "message": msg}), 400
+
+    return jsonify({"status": "success", "data": data}), 200
+
+#endregion - AUTORIZACIONES - Endpoints
 
 #region - QUOTAS (CUPOS) ENDPOINTS
 def _serializar_cupo(cupo):
@@ -1189,21 +1293,65 @@ def swagger_spec():
         },
         "security": [
             {"BearerAuth": []}
-        ]
-        ,
+        ],
+        "tags": [
+            {
+                "name": "Autenticación",
+                "description": "Login, logout y datos del usuario autenticado"
+            },
+            {
+                "name": "Sectores y datos generales",
+                "description": "Sectores, tipos de menú, tipos de personal y configuración global"
+            },
+            {
+                "name": "Personal",
+                "description": "Gestión de personal (listado, detalle, creación, edición, eliminación y consulta por sector)"
+            },
+            {
+                "name": "Pedidos (Jefe de Servicio)",
+                "description": "Creación, listado, detalle, modificación y eliminación de pedidos de comidas"
+            },
+            {
+                "name": "Autorizaciones (Servicio de Alimentación)",
+                "description": "Listado, detalle, autorización y rechazo de pedidos por Servicio de Alimentación"
+            },
+            {
+                "name": "Cupos",
+                "description": "Gestión de cupos por sector y tipo de comida"
+            },
+            {
+                "name": "Comidas autorizadas",
+                "description": "Consulta de comidas autorizadas global y por persona"
+            },
+            {
+                "name": "Entregas",
+                "description": "Registro y consulta de entregas de comidas (pendiente de implementar)"
+            },
+            {
+                "name": "Resúmenes",
+                "description": "Reportes y resúmenes agregados (pendiente de implementar)"
+            },
+            {
+                "name": "Usuarios y sistema",
+                "description": "Gestión de usuarios, cambio de rol y estado de la API"
+            }
+        ],
         "paths": {
             "/api/v1/status": {
                 "get": {
+                    "tags": ["Usuarios y sistema"],
                     "summary": "Verificar estado de la API",
                     "responses": {"200": {"description": "API Activa"}}
                 }
             },
             "/api/v1/usuarios": {
                 "get": {
+                    "tags": ["Usuarios y sistema"],
                     "summary": "Obtener la lista de todos los usuarios",
                     "responses": {"200": {"description": "Lista de usuarios en JSON"}}
                 },
                 "post": {
+                    "tags": ["Usuarios y sistema"],
                     "summary": "Crear un nuevo usuario en el sistema",
                     "requestBody": {
                         "required": True,
@@ -1230,6 +1378,7 @@ def swagger_spec():
             },
             "/api/v1/usuarios/cambiar-rol": {
                 "post": {
+                    "tags": ["Usuarios y sistema"],
                     "summary": "Cambiar el rol de un usuario",
                     "requestBody": {
                         "required": True,
@@ -1254,6 +1403,7 @@ def swagger_spec():
             },
             "/api/v1/auth/login": {
                 "post": {
+                    "tags": ["Autenticación"],
                     "summary": "Iniciar sesión de un usuario y obtener un token JWT",
                     "requestBody": {
                         "required": True,
@@ -1278,6 +1428,7 @@ def swagger_spec():
             },
             "/api/v1/auth/logout": {
                 "post": {
+                    "tags": ["Autenticación"],
                     "summary": "Cerrar sesión de un usuario",
                     "responses": {"200": {"description": "Cierre de sesión exitoso"}}
                 }
@@ -1285,6 +1436,7 @@ def swagger_spec():
 
             "/api/v1/requests": {
                 "get": {
+                    "tags": ["Pedidos (Jefe de Servicio)"],
                     "summary": "Listar los pedidos del sector del usuario (Jefe de Servicio)",
                     "description": "El sector se toma del usuario autenticado. Devuelve los pedidos paginados con sus totales por comida y tipo de menú. Si se filtra por comida o menú, los totales respetan el filtro.",
                     "parameters": [
@@ -1303,6 +1455,7 @@ def swagger_spec():
                     }
                 },
                 "post": {
+                    "tags": ["Pedidos (Jefe de Servicio)"],
                     "summary": "Crear un pedido de comidas (Jefe de Servicio)",
                     "description": "El sector se toma del usuario autenticado. Las personas que exceden el cupo quedan como Excepción.",
                     "requestBody": {
@@ -1339,6 +1492,7 @@ def swagger_spec():
             },
             "/api/v1/requests/{request_id}": {
                 "get": {
+                    "tags": ["Pedidos (Jefe de Servicio)"],
                     "summary": "Obtener el detalle de un pedido (Jefe de Servicio, solo de su sector)",
                     "parameters": [
                         {"name": "request_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
@@ -1351,6 +1505,7 @@ def swagger_spec():
                     }
                 },
                 "put": {
+                    "tags": ["Pedidos (Jefe de Servicio)"],
                     "summary": "Modificar un pedido pendiente (Jefe de Servicio, solo de su sector)",
                     "parameters": [
                         {"name": "request_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
@@ -1384,6 +1539,7 @@ def swagger_spec():
                     }
                 },
                 "delete": {
+                    "tags": ["Pedidos (Jefe de Servicio)"],
                     "summary": "Eliminar un pedido pendiente (Jefe de Servicio, solo de su sector)",
                     "parameters": [
                         {"name": "request_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
@@ -1397,8 +1553,118 @@ def swagger_spec():
                     }
                 }
             },
+            "/api/v1/authorizations": {
+                "get": {
+                    "tags": ["Autorizaciones (Servicio de Alimentación)"],
+                    "summary": "Listar pedidos de todos los sectores para autorización (Servicio de Alimentación)",
+                    "description": "Requiere permiso pedidos.autorizar. Devuelve pedidos paginados con totales pedidos y autorizados por separado. Los pedidos en estado confirmado son los pendientes.",
+                    "parameters": [
+                        {"name": "fecha_desde", "in": "query", "schema": {"type": "string", "format": "date"}, "description": "Fecha mínima (AAAA-MM-DD)"},
+                        {"name": "fecha_hasta", "in": "query", "schema": {"type": "string", "format": "date"}, "description": "Fecha máxima (AAAA-MM-DD)"},
+                        {"name": "sector_id", "in": "query", "schema": {"type": "integer"}, "description": "Filtrar por sector (opcional)"},
+                        {"name": "tipo_comida", "in": "query", "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}, "description": "Filtrar por tipo de comida"},
+                        {"name": "tipo_menu_id", "in": "query", "schema": {"type": "integer"}, "description": "Filtrar por tipo de menú"},
+                        {"name": "estado", "in": "query", "schema": {"type": "string", "enum": ["confirmado", "autorizado", "rechazado"]}, "description": "Filtrar por estado del pedido"},
+                        {"name": "page", "in": "query", "schema": {"type": "integer", "default": 1}, "description": "Número de página"}
+                    ],
+                    "responses": {
+                        "200": {"description": "Listado paginado de pedidos con totales pedidos y autorizados"},
+                        "400": {"description": "Filtro inválido (fecha, tipo de comida o estado)"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Sin permiso pedidos.autorizar"}
+                    }
+                }
+            },
+            "/api/v1/authorizations/{auth_id}": {
+                "get": {
+                    "tags": ["Autorizaciones (Servicio de Alimentación)"],
+                    "summary": "Detalle completo de un pedido para autorización (Servicio de Alimentación)",
+                    "description": "Requiere permiso pedidos.autorizar. Devuelve detalle discriminado por comida y tipo de menú, con personas, condición, autorizado, y totales pedidos/autorizados por separado.",
+                    "parameters": [
+                        {"name": "auth_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
+                    ],
+                    "responses": {
+                        "200": {"description": "Detalle del pedido para autorización"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Sin permiso pedidos.autorizar"},
+                        "404": {"description": "El pedido no existe"}
+                    }
+                },
+                "put": {
+                    "tags": ["Autorizaciones (Servicio de Alimentación)"],
+                    "summary": "Autoriza un pedido completo (Servicio de Alimentación)",
+                    "description": "Requiere permiso pedidos.autorizar. Body: {\"solicitudes\": [{\"id\": <detalle_id>, \"autorizado\": true|false}, ...]}. La lista debe cubrir TODAS las solicitudes del pedido. Transacción todo-o-nada: marca cada detalle y pasa el pedido a estado autorizado con revisado_por y revisado_en.",
+                    "parameters": [
+                        {"name": "auth_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
+                    ],
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "solicitudes": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {"type": "integer", "example": 1},
+                                                    "autorizado": {"type": "boolean", "example": True}
+                                                },
+                                                "required": ["id", "autorizado"]
+                                            },
+                                            "minItems": 1
+                                        }
+                                    },
+                                    "required": ["solicitudes"]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {"description": "Pedido autorizado con totales resultantes"},
+                        "400": {"description": "Body inválido, solicitudes faltantes o ids ajenos al pedido"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Sin permiso pedidos.autorizar"},
+                        "404": {"description": "El pedido no existe"},
+                        "409": {"description": "El pedido no está en estado confirmado (ya autorizado/rechazado) o conflicto de concurrencia"}
+                    }
+                }
+            },
+            "/api/v1/authorizations/{auth_id}/reject": {
+                "post": {
+                    "tags": ["Autorizaciones (Servicio de Alimentación)"],
+                    "summary": "Rechaza un pedido completo (Servicio de Alimentación)",
+                    "description": "Requiere permiso pedidos.autorizar. Body opcional: {\"motivo_rechazo\": \"texto\"}. Pasa el estado a rechazado con revisado_por, revisado_en y motivo_rechazo. Los detalles no se tocan. Un pedido rechazado no queda disponible para entrega pero sí visible en historial.",
+                    "parameters": [
+                        {"name": "auth_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
+                    ],
+                    "requestBody": {
+                        "required": False,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "motivo_rechazo": {"type": "string", "example": "Cupo excedido sin justificación"}
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {"description": "Pedido rechazado"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Sin permiso pedidos.autorizar"},
+                        "404": {"description": "El pedido no existe"},
+                        "409": {"description": "El pedido no está en estado confirmado (ya autorizado/rechazado)"}
+                    }
+                }
+            },
             "/api/v1/auth/me": {
                 "get": {
+                    "tags": ["Autenticación"],
                     "summary": "Obtener los datos del usuario autenticado",
                     "responses": {
                         "200": {"description": "Datos del usuario (id, nombre, apellido, email, rol, sector)"},
@@ -1408,6 +1674,7 @@ def swagger_spec():
             },
             "/api/v1/quotas": {
                 "get": {
+                    "tags": ["Cupos"],
                     "summary": "Listar cupos con filtros y paginación",
                     "description": "Filtros: sector_id, tipo_comida, page, sort (sector|fecha), order (asc|desc). Jefe de Servicio ve solo su sector.",
                     "parameters": [
@@ -1424,6 +1691,7 @@ def swagger_spec():
                     }
                 },
                 "post": {
+                    "tags": ["Cupos"],
                     "summary": "Crear un nuevo cupo",
                     "description": "Requiere permiso cupos.crear (Administrador, Servicio de Alimentación). Valida sector activo, tipo_comida válido, cantidad > 0, unicidad sector+tipo.",
                     "requestBody": {
@@ -1454,6 +1722,7 @@ def swagger_spec():
             },
             "/api/v1/quotas/{id}": {
                 "get": {
+                    "tags": ["Cupos"],
                     "summary": "Obtener un cupo por ID",
                     "parameters": [
                         {"name": "id", "in": "path", "required": True, "schema": {"type": "integer"}}
@@ -1466,6 +1735,7 @@ def swagger_spec():
                     }
                 },
                 "put": {
+                    "tags": ["Cupos"],
                     "summary": "Actualizar un cupo",
                     "description": "Requiere permiso cupos.editar (Administrador, Servicio de Alimentación). Jefe de Servicio no puede editar.",
                     "parameters": [
@@ -1498,6 +1768,7 @@ def swagger_spec():
             },
             "/api/v1/personal": {
                 "get": {
+                    "tags": ["Personal"],
                     "summary": "Obtener una lista del personal filtrado según los parámetros enviados",
                     "parameters": [
                         {
@@ -1586,6 +1857,7 @@ def swagger_spec():
                     }
                 },
                 "post": {
+                                    "tags": ["Personal"],
                                     "summary": "Crear un nuevo miembro del personal",
                                     "requestBody": {
                                         "required": True,
@@ -1684,6 +1956,7 @@ def swagger_spec():
             },
             "/api/v1/personal/{person_id}": {
                 "get": {
+                    "tags": ["Personal"],
                     "summary": "Obtener el detalle de una persona por su ID",
                     "parameters": [
                         {
@@ -1751,6 +2024,7 @@ def swagger_spec():
                     }
                 },
                 "put": {
+                                    "tags": ["Personal"],
                                     "summary": "Actualizar los datos de un miembro del personal",
                                     "parameters": [
                                         {
@@ -1869,6 +2143,7 @@ def swagger_spec():
                                     }
                                 },
                          "delete": {
+                                            "tags": ["Personal"],
                                             "summary": "Eliminar o desactivar físicamente/lógicamente un miembro del personal",
                                             "parameters": [
                                                 {
@@ -1938,6 +2213,7 @@ def swagger_spec():
 
             "/api/v1/sectors": {
                 "get": {
+                    "tags": ["Sectores y datos generales"],
                     "summary": "Listar sectores", 
                     "parameters": [
                         {
@@ -1981,6 +2257,7 @@ def swagger_spec():
             },
             "/api/v1/sectors/{sector_id}": {
                 "get": {
+                    "tags": ["Sectores y datos generales"],
                     "summary": "Obtener un sector por ID (incluye inactivos)",
                     "parameters": [
                         {
@@ -2022,6 +2299,7 @@ def swagger_spec():
 
             "/api/v1/sectores/{sector_id}/personal": {
                 "get": {
+                    "tags": ["Personal"],
                     "summary": "Listar el personal activo perteneciente a un sector específico",
                     "parameters": [
                         {
@@ -2140,6 +2418,7 @@ def swagger_spec():
             },
             "/api/v1/authorized-meals": {
                 "get": {
+                    "tags": ["Comidas autorizadas"],
                     "summary": "Consultar las comidas autorizadas filtradas por distintos criterios",
                     "parameters": [
                         {
@@ -2235,6 +2514,7 @@ def swagger_spec():
             },
             "/api/v1/authorized-meals/{person_id}": {
                 "get": {
+                    "tags": ["Comidas autorizadas"],
                     "summary": "Consultar las comidas autorizadas para una persona específica en una fecha determinada",
                     "parameters": [
                         {
@@ -2321,30 +2601,8 @@ def swagger_spec():
                 }
             },
             "/api/v1/menu-types": {
-                "/api/v1/configuration": {
                 "get": {
-                    "summary": "Consultar los parámetros generales del sistema",
-                    "responses": {
-                        "200": {
-                            "description": "Parámetros generales obtenidos con éxito",
-                            "content": {
-                                "application/json": {
-                                    "schema": {
-                                        "type": "object",
-                                        "properties": {
-                                            "items_por_pagina": {"type": "integer", "example": 10},
-                                            "sitio_deshabilitado": {"type": "boolean", "example": False},
-                                            "mensaje_mantenimiento": {"type": "string", "example": "El sitio se encuentra en mantenimiento."}
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        "401": {"description": "No autorizado (token no enviado o inválido)"}
-                    }
-                }
-            },
-                "get": {
+                    "tags": ["Sectores y datos generales"],
                     "summary": "Obtener el listado de todos los tipos de menú disponibles",
                     "responses": {
                         "200": {
@@ -2368,8 +2626,33 @@ def swagger_spec():
                     }
                 }
             },
+            "/api/v1/configuration": {
+                "get": {
+                    "tags": ["Sectores y datos generales"],
+                    "summary": "Consultar los parámetros generales del sistema",
+                    "responses": {
+                        "200": {
+                            "description": "Parámetros generales obtenidos con éxito",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "items_por_pagina": {"type": "integer", "example": 10},
+                                            "sitio_deshabilitado": {"type": "boolean", "example": False},
+                                            "mensaje_mantenimiento": {"type": "string", "example": "El sitio se encuentra en mantenimiento."}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"}
+                    }
+                }
+            },
             "/api/v1/personal-types": {
                 "get": {
+                    "tags": ["Sectores y datos generales"],
                     "summary": "Obtener el listado de todos los tipos de personal disponibles",
                     "responses": {
                         "200": {
