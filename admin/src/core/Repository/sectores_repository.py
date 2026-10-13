@@ -1,4 +1,4 @@
-from sqlalchemy import func
+from sqlalchemy import func, select
 from src.core.database import db
 from src.core.models.cupo import Cupo
 from src.core.models.pedido import Pedido
@@ -133,3 +133,26 @@ def guardar_sector_con_jefes(sector: Sectores, jefe_ids: list[int]) -> Sectores:
         db.session.rollback()
         raise
     return sector
+
+def buscar_sectores(nombre=None, activo=None, jefe_id=None,
+                    orden="nombre", direccion="asc", pagina=1, por_pagina=10):
+    """Busca sectores con filtros, orden y paginación.
+
+    Devuelve (lista_de_sectores, total_de_resultados).
+    """
+    consulta = select(Sectores)
+
+    if nombre:
+        consulta = consulta.where(Sectores.nombre.ilike(f"%{nombre}%"))
+    if activo is not None:
+        consulta = consulta.where(Sectores.activo == activo)
+    if jefe_id:
+        consulta = consulta.where(Sectores.usuarios.any(Usuarios.id == jefe_id))
+
+    total = db.session.scalar(select(func.count()).select_from(consulta.subquery()))
+
+    columna = Sectores.created_at if orden == "fecha" else Sectores.nombre
+    columna = columna.desc() if direccion == "desc" else columna.asc()
+    consulta = consulta.order_by(columna, Sectores.id).limit(por_pagina).offset((pagina - 1) * por_pagina)
+
+    return list(db.session.scalars(consulta)), total
