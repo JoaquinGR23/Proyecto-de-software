@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date
 from src.core.models.enums import TipoComida, Condicion, EstadoPedido
 from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.personal import Personal
@@ -20,45 +20,29 @@ DETALLES_PRUEBA = {
     (2, 1): {TipoComida.almuerzo.value: 1},
 }
 
-
 def run():
     pedido = obtener_pedido(sector_id=1, fecha=date.today())
     if pedido is None:
         return
 
+    # Verificamos si ya hay detalles para no duplicar
     if db.session.query(DetallePedido).filter_by(pedido_id=pedido.id).count() == 0:
         ana = obtener_personal_por_dni("30111222")
         luis = obtener_personal_por_dni("30333444")
         marta = obtener_personal_por_dni("30555666")
 
+        esta_autorizado = pedido.estado == EstadoPedido.autorizado.value
+
+        # Único bloque de inserción
         detalles = [
             {"pedido_id": pedido.id, "persona_id": ana.id, "tipo_comida": TipoComida.almuerzo.value,
-             "tipo_menu_id": ana.tipo_menu_id, "condicion": Condicion.regular.value, "autorizado": True},
+             "tipo_menu_id": ana.tipo_menu_id, "condicion": Condicion.regular.value, "autorizado": esta_autorizado},
             {"pedido_id": pedido.id, "persona_id": luis.id, "tipo_comida": TipoComida.almuerzo.value,
-             "tipo_menu_id": luis.tipo_menu_id, "condicion": Condicion.regular.value, "autorizado": True},
+             "tipo_menu_id": luis.tipo_menu_id, "condicion": Condicion.regular.value, "autorizado": esta_autorizado},
             {"pedido_id": pedido.id, "persona_id": marta.id, "tipo_comida": TipoComida.almuerzo.value,
              "tipo_menu_id": marta.tipo_menu_id, "condicion": Condicion.excepcion.value, "autorizado": False},
         ]
+        
         for d in detalles:
             db.session.add(DetallePedido(**d))
         db.session.commit()
-
-    personas_a_procesar = [
-        (ana, "regular", True),
-        (luis, "regular", True),
-        (marta, "excepcion", False),
-    ]
-
-    for persona, condicion, autorizado in personas_a_procesar:
-        # Validamos que la persona realmente exista en la BD antes de usar su ID
-        if persona is not None:
-            detalle = DetallePedido(
-                pedido_id=pedido.id,
-                persona_id=persona.id,
-                tipo_comida="almuerzo",
-                tipo_menu_id=persona.tipo_menu_id,
-                condicion=condicion,
-                autorizado=autorizado
-            )
-            db.session.add(detalle)
-    db.session.commit()

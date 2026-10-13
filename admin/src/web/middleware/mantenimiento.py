@@ -8,6 +8,7 @@ EXCEPTED_ENDPOINTS = {
     "auth.logout",
     "admin.ajustes_form",
     "admin.ajustes_guardar",
+    "api.swagger_spec",
 }
 
 
