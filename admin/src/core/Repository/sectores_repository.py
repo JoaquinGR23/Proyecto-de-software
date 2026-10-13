@@ -156,3 +156,10 @@ def buscar_sectores(nombre=None, activo=None, jefe_id=None,
     consulta = consulta.order_by(columna, Sectores.id).limit(por_pagina).offset((pagina - 1) * por_pagina)
 
     return list(db.session.scalars(consulta)), total
+
+def listar_sectores_por_estado(solo_activos=True):
+    """Lista sectores ordenados por nombre; si solo_activos es True, excluye los inactivos."""
+    consulta = select(Sectores).order_by(Sectores.nombre)
+    if solo_activos:
+        consulta = consulta.where(Sectores.activo.is_(True))
+    return list(db.session.scalars(consulta))
