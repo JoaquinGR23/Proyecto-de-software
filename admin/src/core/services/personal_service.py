@@ -138,7 +138,6 @@ def validar_permiso_jefe_servicio_sobre_persona(
     Valida si el usuario logueado (si es Jefe de Servicio) tiene derecho a realizar 
     operaciones de lectura/escritura/eliminación sobre una persona dada o sector/tipo destino.
     
-    Si usuario_actual es None (ej: invocación desde controlador HTML/web), no aplica restricciones.
     Retorna: (es_permitido: bool, error_msg: str, sector_jefe_id: int | None)
     """
     if not usuario_actual:
@@ -211,7 +210,10 @@ def crear_personal(payload: dict, usuario_actual: dict = None):
         return False, None, {"permisos": msj_error}
 
     # 2. Si es Jefe de Servicio:
+
     # Si NO envió el sector, NO se lo asignamos automáticamente para que `_validate_person_payload`
+    # Si especificó un sector en el payload, forzamos que sea el suyo.
+
     # detecte que falta el campo obligatorio y devuelva un error 400.
     if sector_jefe_id and sector_id is not None:
         payload["sector_id"] = sector_jefe_id
@@ -276,7 +278,9 @@ def actualizar_personal(person_id: int, payload: dict, usuario_actual: dict = No
     # Completar los campos no provistos con los valores existentes de la persona
     payload_completo = {
         "dni": payload.get("dni", persona.dni),
+
        "nombre": payload.get("nombre") or payload.get("nombre", persona.nombre),
+        "nombre": payload.get("nombre") or payload.get("nombre", persona.nombre),
         "apellido": payload.get("apellido") or payload.get("apellido", persona.apellido),
         "staff_type_id": nuevo_tipo_id,
         "menu_type_id": safe_int(payload.get("menu_type_id") or payload.get("tipo_menu_id", persona.tipo_menu_id)),
@@ -322,7 +326,6 @@ def listar_personal(
         order_dir=order_dir,
         es_jefe_servicio=es_jefe_servicio
     )
-
 
 
 def obtener_personal_por_id(person_id: int, usuario_actual: dict = None):

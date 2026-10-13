@@ -282,6 +282,7 @@ def listar_personal_api():
     ajustes = obtener_ajustes()
     por_pagina = ajustes.items_por_pagina if ajustes else 25
 
+
     # 2. Resolver sector y rol de Jefe de Servicio mediante el Service
     sector_id, es_jefe_servicio = resolver_sector_para_busqueda(
         usuario_actual=request.usuario_actual,
@@ -324,7 +325,6 @@ def listar_personal_api():
             "total_pages": math.ceil(total / por_pagina) if total else 1
         }
     }), 200
-
 
 # 2. Detalle de una persona por ID
 @api_bp.route('/personal/<int:person_id>', methods=['GET'])
