@@ -1913,13 +1913,6 @@ def swagger_spec():
                             "required": False,
                             "schema": {"type": "integer", "default": 1},
                             "description": "Número de página para la paginación"
-                        },
-                        {
-                            "name": "por_pagina",
-                            "in": "query",
-                            "required": False,
-                            "schema": {"type": "integer", "default": 10},
-                            "description": "Cantidad de registros por página"
                         }
                     ],
                     "responses": {

@@ -92,8 +92,8 @@ def nuevo():
             "dni": request.form.get("dni"),
             "nombre": request.form.get("nombre"),
             "apellido": request.form.get("apellido"),
-            "staff_type_id": request.form.get("tipo_personal_id", type=int),
-            "menu_type_id": request.form.get("tipo_menu_id", type=int),
+            "tipo_personal_id": request.form.get("tipo_personal_id", type=int),
+            "tipo_menu_id": request.form.get("tipo_menu_id", type=int),
             "sector_id": request.form.get("sector_id", type=int),
         }
 
@@ -137,8 +137,8 @@ def editar(person_id):
             "dni": request.form.get("dni"),
             "nombre": request.form.get("nombre"),
             "apellido": request.form.get("apellido"),
-            "staff_type_id": request.form.get("tipo_personal_id", type=int),
-            "menu_type_id": request.form.get("tipo_menu_id", type=int),
+            "tipo_personal_id": request.form.get("tipo_personal_id", type=int),
+            "tipo_menu_id": request.form.get("tipo_menu_id", type=int),
             "sector_id": request.form.get("sector_id", type=int),
             "is_active": "activo" in request.form,
         }
