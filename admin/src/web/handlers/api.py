@@ -283,7 +283,6 @@ def listar_personal_api():
     por_pagina = ajustes.items_por_pagina if ajustes else 25
 
 
-
     # 2. Resolver sector y rol de Jefe de Servicio mediante el Service
     sector_id, es_jefe_servicio = resolver_sector_para_busqueda(
         usuario_actual=request.usuario_actual,
@@ -503,10 +502,12 @@ def listar_personal_por_sector_api(sector_id):
     else:
         fecha_consulta = datetime.now().date()
 
+    # Parámetros de paginación
     pagina = max(request.args.get('page', 1, type=int), 1)
 
     ajustes = obtener_ajustes()
     por_pagina = min(ajustes.items_por_pagina, 25) if ajustes else 25
+
 
     # 2. Delegar consulta y control de permisos al Service
     exito, tipo_error, resultado = listar_personal_por_sector(

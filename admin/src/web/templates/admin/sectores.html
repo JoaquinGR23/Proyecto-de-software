@@ -23,6 +23,7 @@
           <th>Creado</th>
           <th>Estado</th>
           <th>Modificado</th>
+          <th>Jefes de Servicio</th>
           <th><span class="sr-only">Acciones</span></th>
         </tr>
       </thead>
@@ -40,7 +41,15 @@
             {% endif %}
           </td>
           <td class="is-muted">{{ sector.updated_at.strftime('%d/%m/%Y') }}</td>
-          {# En la celda de acciones de cada fila #}
+          <td class="is-muted">
+            {# Solo usuarios con rol Jefe de Servicio (otros roles pueden tener sector_id cargado) #}
+            {% set jefes = sector.usuarios | selectattr('rol.nombre', 'equalto', 'Jefe de Servicio') | list %}
+            {% if jefes %}
+              {% for j in jefes %}{{ j.apellido }}, {{ j.nombre }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+            {% else %}
+              —
+            {% endif %}
+          </td>
           <td class="is-actions">
             {% if tiene_permiso('sectores', 'editar') %}
               <a href="{{ url_for('sectores.editar', sector_id=sector.id) }}" class="btn btn-secondary">Editar</a>
@@ -60,7 +69,7 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="6" class="is-muted" style="text-align: center;">No se encontraron sectores.</td>
+          <td colspan="7" class="is-muted" style="text-align: center;">No se encontraron sectores.</td>
         </tr>
         {% endfor %}
       </tbody>

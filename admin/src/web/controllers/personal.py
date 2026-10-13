@@ -107,7 +107,9 @@ def nuevo():
         for campo, mensaje in errores.items():
             flash(f"Error en {campo}: {mensaje}", "danger")
 
+    # Delegación completa a los repositorios correspondientes
     # Delegación completa a los repositorios correspondientes 
+
     tipos_personal = listar_tipos_personal()
     tipos_menu = listar_tipos_menu()
     sectores = listar_sectores()
@@ -126,6 +128,7 @@ def nuevo():
 @admin_permission_required('personal', 'editar')
 def editar(person_id):
     errores = {}
+
     
     # Desempaquetamos la tupla (persona, error)
     persona, error = obtener_personal_por_id(person_id) 
@@ -158,6 +161,7 @@ def editar(person_id):
 
     return render_template(
         "personal/form.html",
+        persona=persona, # Ahora es el objeto Personal directo y form.html detecta persona.id
         persona=persona,  # Ahora es el objeto Personal directo y form.html detecta persona.id
         errores=errores,
         tipos_personal=tipos_personal,
