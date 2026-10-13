@@ -2,6 +2,7 @@
 
 {% set es_edicion = sector is not none %}
 {% set v = datos or {} %}
+{% set jefes_ids = v.get('jefes', []) if datos else (sector.usuarios | map(attribute='id') | list if es_edicion else []) %}
 
 {% block title %}{{ 'Editar' if es_edicion else 'Registrar' }} sector · Sistema de Alimentación{% endblock %}
 {% block page_title %}Sectores{% endblock %}
@@ -13,7 +14,7 @@
 
     <div class="form-group" style="grid-column: 1 / -1;">
       <label for="nombre">Nombre <span class="required">*</span></label>
-      <input type="text" id="nombre" name="nombre" maxlength="100" required
+      <input type="text" id="nombre" name="nombre" maxlength="100" required pattern=".*\S.*"
              value="{{ v.get('nombre', sector.nombre if es_edicion else '') }}">
       {% if errores and errores.nombre %}
         <span style="color: var(--danger-fg); font-size: 12px; margin-top: 4px;">⚠️ {{ errores.nombre }}</span>
@@ -39,6 +40,25 @@
       {% endif %}
     </div>
     {% endif %}
+
+    <div class="form-group" style="grid-column: 1 / -1;">
+      <label>Jefes de Servicio</label>
+      {% for j in jefes %}
+        {% set otro_sector = j.sector_id is not none and (not es_edicion or j.sector_id != sector.id) %}
+        <label class="checkbox-inline" style="display: block; margin-bottom: 6px;">
+          <input type="checkbox" name="jefes" value="{{ j.id }}"
+                 {% if j.id in jefes_ids %}checked{% endif %}
+                 {% if otro_sector %}disabled{% endif %}>
+          {{ j.apellido }}, {{ j.nombre }}
+          {% if otro_sector %}<span class="is-muted">(asignado a {{ j.sector.nombre }})</span>{% endif %}
+        </label>
+      {% else %}
+        <p class="is-muted">No hay usuarios con rol Jefe de Servicio.</p>
+      {% endfor %}
+      {% if errores and errores.jefes %}
+        <span style="color: var(--danger-fg); font-size: 12px;">⚠️ {{ errores.jefes }}</span>
+      {% endif %}
+    </div>
 
     <div class="form-actions">
       <button type="submit" class="btn btn-primary">{{ 'Guardar cambios' if es_edicion else 'Registrar' }}</button>

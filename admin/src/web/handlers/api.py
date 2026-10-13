@@ -236,7 +236,7 @@ def api_crear_usuario():
 
 
 #region - Personal - Endpoints
-FILTROS_PERMITIDOS = {'dni', 'nombre', 'sector', 'tipo_personal', 'page', 'per_page', 'activo'}
+FILTROS_PERMITIDOS = {'dni', 'nombre', 'sector', 'tipo_personal', 'page', 'activo'}
 # 1. Listar personal (con soporte opcional para filtros que envíes por Query Params)
 @api_bp.route('/personal', methods=['GET'])
 @token_requerido
@@ -276,6 +276,12 @@ def listar_personal_api():
     else:
         activo = True
 
+    # --- Paginación ---
+    pagina = max(request.args.get('page', 1, type=int), 1)
+
+    ajustes = obtener_ajustes()
+    por_pagina = ajustes.items_por_pagina if ajustes else 25
+
     # 2. Resolver sector y rol de Jefe de Servicio mediante el Service
     sector_id, es_jefe_servicio = resolver_sector_para_busqueda(
         usuario_actual=request.usuario_actual,
@@ -283,9 +289,9 @@ def listar_personal_api():
     )
 
     # 3. Llamada al servicio/repositorio
-    personal_paginado, _ = listar_personal(
-        pagina_actual=1,
-        por_pagina=10,
+    personal_paginado, total = listar_personal(
+        pagina_actual=pagina,
+        por_pagina=por_pagina,
         dni=dni,
         nombre_o_apellido=nombre,
         sector_id=sector_id,
@@ -309,7 +315,16 @@ def listar_personal_api():
             "activo": p.activo
         })
 
-    return jsonify(resultado), 200
+    return jsonify({
+        "data": resultado,
+        "pagination": {
+            "page": pagina,
+            "per_page": por_pagina,
+            "total": total,
+            "total_pages": math.ceil(total / por_pagina) if total else 1
+        }
+    }), 200
+
 
 # 2. Detalle de una persona por ID
 @api_bp.route('/personal/<int:person_id>', methods=['GET'])
@@ -488,14 +503,17 @@ def listar_personal_por_sector_api(sector_id):
         fecha_consulta = datetime.now().date()
 
     # Parámetros de paginación
-    pagina_actual = request.args.get('pagina', 1, type=int)
-    por_pagina = request.args.get('por_pagina', 10, type=int)
+    pagina = max(request.args.get('page', 1, type=int), 1)
+
+    ajustes = obtener_ajustes()
+    por_pagina = min(ajustes.items_por_pagina, 25) if ajustes else 25
+
 
     # 2. Delegar consulta y control de permisos al Service
     exito, tipo_error, resultado = listar_personal_por_sector(
         sector_id=sector_id,
         usuario_actual=request.usuario_actual,
-        pagina_actual=pagina_actual,
+        pagina_actual=pagina,
         por_pagina=por_pagina
     )
 
@@ -538,10 +556,13 @@ def listar_personal_por_sector_api(sector_id):
         "sector_id": sector_id,
         "sector_nombre": sector.nombre,
         "fecha": fecha_consulta.strftime("%Y-%m-%d"),
-        "pagina_actual": pagina_actual,
-        "por_pagina": por_pagina,
-        "total": total,
-        "personal": personal_lista
+        "data": personal_lista,
+        "pagination": {
+            "page": pagina,
+            "per_page": por_pagina,
+            "total": total,
+            "total_pages": math.ceil(total / por_pagina) if total else 1
+        }
     }), 200
 
 @api_bp.route('/authorized-meals', methods=['GET'])
@@ -1466,6 +1487,13 @@ def swagger_spec():
                             "required": False,
                             "schema": {"type": "boolean", "default": True},
                             "description": "Filtrar por estado activo/inactivo (por defecto True)"
+                        },
+                        {
+                            "name": "page",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "integer", "default": 1},
+                            "description": "Número de página (por defecto 1)"
                         }
                     ],
                     "responses": {

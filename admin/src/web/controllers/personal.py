@@ -58,7 +58,7 @@ def index():
         nombre_o_apellido=nombre,
         sector_id=sector_id,
         tipo_personal_id=tipo_personal_id,
-        activo=None,
+        activo=activo,
         order_by=order_by,
         order_dir=order_dir
     )
@@ -90,8 +90,8 @@ def nuevo():
     if request.method == "POST":
         payload = {
             "dni": request.form.get("dni"),
-            "firstname": request.form.get("nombre"),
-            "lastname": request.form.get("apellido"),
+            "nombre": request.form.get("nombre"),
+            "apellido": request.form.get("apellido"),
             "staff_type_id": request.form.get("tipo_personal_id", type=int),
             "menu_type_id": request.form.get("tipo_menu_id", type=int),
             "sector_id": request.form.get("sector_id", type=int),
@@ -107,7 +107,7 @@ def nuevo():
         for campo, mensaje in errores.items():
             flash(f"Error en {campo}: {mensaje}", "danger")
 
-    # Delegación completa a los repositorios correspondientes (sin ORM en el controlador)
+    # Delegación completa a los repositorios correspondientes
     tipos_personal = listar_tipos_personal()
     tipos_menu = listar_tipos_menu()
     sectores = listar_sectores()
@@ -126,15 +126,17 @@ def nuevo():
 @permission_required('personal', 'editar')
 def editar(person_id):
     errores = {}
-    persona = obtener_personal_por_id(person_id)
+
+    # Desempaquetamos la tupla (persona, error)
+    persona, error = obtener_personal_por_id(person_id) 
     if not persona:
         abort(404)
 
     if request.method == "POST":
         payload = {
             "dni": request.form.get("dni"),
-            "firstname": request.form.get("nombre"),
-            "lastname": request.form.get("apellido"),
+            "nombre": request.form.get("nombre"),
+            "apellido": request.form.get("apellido"),
             "staff_type_id": request.form.get("tipo_personal_id", type=int),
             "menu_type_id": request.form.get("tipo_menu_id", type=int),
             "sector_id": request.form.get("sector_id", type=int),
@@ -156,7 +158,7 @@ def editar(person_id):
 
     return render_template(
         "personal/form.html",
-        persona=persona,
+        persona=persona, # Ahora es el objeto Personal directo y form.html detecta persona.id
         errores=errores,
         tipos_personal=tipos_personal,
         tipos_menu=tipos_menu,

@@ -24,12 +24,12 @@ def _validate_person_payload(payload: dict, session, existing_person: Personal =
 
     # --- 1. Extraer campos de forma segura ---
     raw_dni = payload.get("dni")
-    raw_nombre = payload.get("nombre") or payload.get("firstname")
-    raw_apellido = payload.get("apellido") or payload.get("lastname")
+    raw_nombre = payload.get("nombre") 
+    raw_apellido = payload.get("apellido") 
     
     dni = str(raw_dni).strip() if raw_dni is not None else ""
-    firstname = str(raw_nombre).strip() if raw_nombre is not None else ""
-    lastname = str(raw_apellido).strip() if raw_apellido is not None else ""
+    nombre = str(raw_nombre).strip() if raw_nombre is not None else ""
+    apellido = str(raw_apellido).strip() if raw_apellido is not None else ""
 
     raw_staff_type_id = payload.get("staff_type_id") or payload.get("tipo_personal_id")
     raw_menu_type_id = payload.get("menu_type_id") or payload.get("tipo_menu_id")
@@ -59,15 +59,15 @@ def _validate_person_payload(payload: dict, session, existing_person: Personal =
             cleaned_data["dni"] = dni
 
     # --- 3. Validar Nombre y Apellido ---
-    if not firstname:
+    if not nombre:
         errors["Nombre"] = "El nombre es un campo obligatorio."
     else:
-        cleaned_data["firstname"] = firstname
+        cleaned_data["nombre"] = nombre
 
-    if not lastname:
+    if not apellido:
         errors["Apellido"] = "El apellido es un campo obligatorio."
     else:
-        cleaned_data["lastname"] = lastname
+        cleaned_data["apellido"] = apellido
 
     # --- 4. Validar Tipo de Personal ---
     staff_type = None
@@ -102,6 +102,8 @@ def _validate_person_payload(payload: dict, session, existing_person: Personal =
                 sector = session.get(Sectores, sector_id)
                 if not sector:
                     errors["Sector"] = "El sector seleccionado no existe."
+                elif not sector.activo and (not existing_person or existing_person.sector_id != sector.id):
+                    errors["Sector"] = "El sector seleccionado está inactivo y no admite nuevas asignaciones."
                 else:
                     cleaned_data["sector_id"] = sector.id
 
@@ -113,6 +115,8 @@ def _validate_person_payload(payload: dict, session, existing_person: Personal =
                 sector = session.get(Sectores, sector_id)
                 if not sector:
                     errors["Sector"] = "El sector seleccionado no existe."
+                elif not sector.activo and (not existing_person or existing_person.sector_id != sector.id):
+                    errors["Sector"] = "El sector seleccionado está inactivo y no admite nuevas asignaciones."
                 else:
                     cleaned_data["sector_id"] = sector.id
             else:
@@ -158,7 +162,7 @@ def validar_permiso_jefe_servicio_sobre_persona(
         if tipo_personal and tipo_personal.nombre.lower() in ["residente", "residentes"]:
             return False, "Un Jefe de Servicio no puede crear ni gestionar personal de tipo Residente.", sector_jefe_id
 
-    # 2. Validar persona existente (para Editar / Eliminar / Ver detalle)
+    # 2. Validar persona existente (para Editar / Eliminar)
     if persona:
         if persona.sector_id != sector_jefe_id:
             return False, "No tiene permisos para interactuar con personal de otro sector.", sector_jefe_id
@@ -207,7 +211,6 @@ def crear_personal(payload: dict, usuario_actual: dict = None):
         return False, None, {"permisos": msj_error}
 
     # 2. Si es Jefe de Servicio:
-    # Si especificó un sector en el payload, forzamos que sea el suyo.
     # Si NO envió el sector, NO se lo asignamos automáticamente para que `_validate_person_payload`
     # detecte que falta el campo obligatorio y devuelva un error 400.
     if sector_jefe_id and sector_id is not None:
@@ -221,8 +224,8 @@ def crear_personal(payload: dict, usuario_actual: dict = None):
     # 4. Crear entidad y guardar en BD
     personal = Personal(
         dni=cleaned_data["dni"],
-        nombre=cleaned_data["firstname"],
-        apellido=cleaned_data["lastname"],
+        nombre=cleaned_data["nombre"],
+        apellido=cleaned_data["apellido"],
         tipo_personal_id=cleaned_data["staff_type_id"],
         tipo_menu_id=cleaned_data["menu_type_id"],
         sector_id=cleaned_data.get("sector_id"),
@@ -273,12 +276,11 @@ def actualizar_personal(person_id: int, payload: dict, usuario_actual: dict = No
     # Completar los campos no provistos con los valores existentes de la persona
     payload_completo = {
         "dni": payload.get("dni", persona.dni),
-        "firstname": payload.get("nombre") or payload.get("firstname", persona.nombre),
-        "lastname": payload.get("apellido") or payload.get("lastname", persona.apellido),
+       "nombre": payload.get("nombre") or payload.get("nombre", persona.nombre),
+        "apellido": payload.get("apellido") or payload.get("apellido", persona.apellido),
         "staff_type_id": nuevo_tipo_id,
         "menu_type_id": safe_int(payload.get("menu_type_id") or payload.get("tipo_menu_id", persona.tipo_menu_id)),
         "sector_id": payload.get("sector_id", persona.sector_id),
-        "is_active": payload.get("activo", payload.get("is_active", persona.activo))
     }
 
     is_valid, errors, cleaned_data = _validate_person_payload(payload_completo, db.session, existing_person=persona)
@@ -286,12 +288,11 @@ def actualizar_personal(person_id: int, payload: dict, usuario_actual: dict = No
         return False, None, errors
 
     persona.dni = cleaned_data["dni"]
-    persona.nombre = cleaned_data["firstname"]
-    persona.apellido = cleaned_data["lastname"]
+    persona.nombre = cleaned_data["nombre"]
+    persona.apellido = cleaned_data["apellido"]
     persona.tipo_personal_id = cleaned_data["staff_type_id"]
     persona.tipo_menu_id = cleaned_data["menu_type_id"]
     persona.sector_id = cleaned_data.get("sector_id")
-    persona.activo = cleaned_data.get("is_active", True)
 
     persona_actualizada = personal_repository.actualizar_personal_existente(persona)
     return True, persona_actualizada, {}
@@ -322,12 +323,6 @@ def listar_personal(
         es_jefe_servicio=es_jefe_servicio
     )
 
-
-def obtener_items_por_pagina() -> int:
-    ajuste = db.session.query(Ajustes).first()
-    if ajuste and ajuste.items_por_pagina:
-        return min(ajuste.items_por_pagina, 25)
-    return 25
 
 
 def obtener_personal_por_id(person_id: int, usuario_actual: dict = None):
@@ -455,8 +450,8 @@ def importar_personal_csv(file_stream):
 
         payload = {
             "dni": dni,
-            "firstname": nombre,
-            "lastname": apellido,
+            "nombre": nombre,
+            "apellido": apellido,
             "staff_type_id": tipo_personal_id,
             "sector_id": sector_id,
             "menu_type_id": tipo_menu_id,
@@ -477,8 +472,8 @@ def importar_personal_csv(file_stream):
 
         nueva_persona = Personal(
             dni=cleaned_data["dni"],
-            nombre=cleaned_data["firstname"],
-            apellido=cleaned_data["lastname"],
+            nombre=cleaned_data["nombre"],
+            apellido=cleaned_data["apellido"],
             tipo_personal_id=cleaned_data["staff_type_id"],
             sector_id=cleaned_data.get("sector_id"),
             tipo_menu_id=cleaned_data["menu_type_id"],
