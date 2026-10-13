@@ -3,12 +3,12 @@ from src.core.Repository.permisos_repository import crear_permiso, obtener_permi
 
 def run():
     modulos = {
-        "usuarios": ["ver", "crear", "editar", "eliminar"],
+        "usuarios": ["ver", "crear", "editar", "eliminar","editarRol"],
         "sectores": ["ver", "crear", "editar", "eliminar"],
         "personal": ["ver", "crear", "editar", "eliminar"],
         "pedidos": ["ver", "crear", "editar", "eliminar", "autorizar"],
         "cupos": ["ver", "crear", "editar", "eliminar"],
-        "entregas": ["ver", "crear"],
+        "entregas": ["ver", "crear", "detalle", "resumen"],
         "ajustes": ["ver", "editar"]
     }
 

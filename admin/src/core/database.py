@@ -25,28 +25,10 @@ def reset_db():
     from src.core.models.entrega import Entrega
     from src.core.models.detalle_entrega import DetalleEntrega
 
-    print("Limpiando base de datos con CASCADE...")
-    
-    # Executamos un borrado forzado del esquema para limpiar restricciones fantasmas
-    with db.engine.connect() as connection:
-        transaction = connection.begin()
-        try:
-            # Esto elimina el esquema público y lo recrea vacío, borrando CUALQUIER tabla colgada
-            connection.execute(text("DROP SCHEMA public CASCADE;"))
-            connection.execute(text("CREATE SCHEMA public;"))
-            connection.execute(text("GRANT ALL ON SCHEMA public TO public;"))
-            transaction.commit()
-            print("Esquema purgado con éxito.")
-        except Exception as e:
-            transaction.rollback()
-            print(f"Error al purgar el esquema: {e}")
-            raise e
-
-    # Ahora que todo está en cero absoluto, creamos las tablas limpias
-    print("Creando nuevas tablas mapeadas...")
+    print("Resetting database...")
+    Base.metadata.drop_all(bind=db.engine)
     Base.metadata.create_all(bind=db.engine)
-
-
+    print("Done")
 
 class Base(DeclarativeBase):
     pass

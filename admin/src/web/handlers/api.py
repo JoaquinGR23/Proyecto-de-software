@@ -66,22 +66,27 @@ def token_requerido(f):
 
         return f(*args, **kwargs)
     return decorada
+
 def api_permission_required(modulo: str, accion: str):
     """Decorador para endpoints de API: chequea permiso en BD y devuelve 403 JSON."""
     def decorator(f):
         @wraps(f)
         def decorada(*args, **kwargs):
             from src.core.Repository.roles_repository import rol_tiene_permiso
-            rol = request.usuario_actual.get("rol")
-            if not rol:
-                return jsonify({"status": "error", "message": "Rol no encontrado en token"}), 403
-            # Buscar rol_id por nombre (simple: mapeo hardcodeado de seeds)
-            rol_map = {"Administrador": 1, "Jefe de Servicio": 2, "Servicio de Alimentación": 3, "Sector Comedor": 4}
-            rol_id = rol_map.get(rol)
-            if rol_id is None:
-                return jsonify({"status": "error", "message": f"Rol desconocido: {rol}"}), 403
+            
+            # Buscamos los datos reales inyectados por tu validador de JWT en la petición
+            if not hasattr(request, "usuario_actual") or request.usuario_actual is None:
+                return jsonify({"status": "error", "message": "Falta token de autenticación obligatorio"}), 401
+            
+            # Extraemos el 'rol_id' real que viene dentro del Token (en tu token figura como 'rol_id': 4)
+            rol_id = request.usuario_actual.get("rol_id")
+            if not rol_id:
+                return jsonify({"status": "error", "message": "Rol no identificado en el token"}), 403
+                
+            # Validamos contra la base de datos usando el rol_id del JWT
             if not rol_tiene_permiso(rol_id, modulo, accion):
-                return jsonify({"status": "error", "message": f"Sin permiso {accion} en {modulo}"}), 403
+                return jsonify({"status": "error", "message": f"Sin permiso {accion} en módulo {modulo}"}), 403
+                
             return f(*args, **kwargs)
         return decorada
     return decorator
@@ -91,6 +96,7 @@ def status():
     return jsonify({"status": "ok", "message": "API de Gestión de Comidas activa"})
 
 #region - AUTH - Endpoints
+#Iniciar sesión y obtener token JWT
 @api_bp.route('/auth/login', methods=['POST'])
 def api_login():
     datos = request.get_json() or {}
@@ -116,6 +122,7 @@ def api_login():
         "token": token
     }), 200
 
+#Cerrar sesion
 @api_bp.route('/auth/logout', methods=['POST'])
 @token_requerido
 def api_logout():
@@ -124,6 +131,7 @@ def api_logout():
         "message": f"Cierre de sesión exitoso para el usuario {request.usuario_actual['email']}."
     }), 200
 
+#Obtener información del usuario autenticado
 @api_bp.route('/auth/me', methods=['GET'])
 @token_requerido
 def api_me():
@@ -142,8 +150,10 @@ def api_me():
 
 #endregion - AUTH - Endpoints
 #region - USUARIOS - Endpoints
+#Endpointer de prueba para cambiar el rol de un usuario (solo Admin puede hacerlo)
 @api_bp.route('/usuarios/cambiar-rol', methods=['POST'])
 @token_requerido
+@api_permission_required('usuarios', 'editarRol')
 def api_cambiar_rol():
     if request.usuario_actual["rol"] != "Administrador":
         return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
@@ -160,8 +170,10 @@ def api_cambiar_rol():
         }), 200
     return jsonify({"status": "error", "message": "Usuario no encontrado"}), 404
 
+#Listado de usuarios 
 @api_bp.route('/usuarios', methods=['GET'])
 @token_requerido
+@api_permission_required('usuarios', 'listar')
 def listar_usuarios_api():
     # 1. Validamos usando el nombre exacto de tu seed
     if request.usuario_actual["rol"] != "Administrador":
@@ -182,8 +194,10 @@ def listar_usuarios_api():
 
     return jsonify(resultado), 200
 
+#Agregar un usuario nuevo (solo prueba)
 @api_bp.route('/usuarios', methods=['POST'])    
 @token_requerido 
+@api_permission_required('usuarios', 'crear')
 def api_crear_usuario():
     if request.usuario_actual["rol"] != "Administrador":
         return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
@@ -204,9 +218,10 @@ def api_crear_usuario():
         "message": f"Usuario {nuevo.nombre} creado con éxito desde la API.",
         "id": nuevo.id
     }), 201
+
 #endregion - USUARIOS - Endpoints
 #region - Requests de PEDIDOS
-
+#Crear un pedido nuevo 
 @api_bp.route('/requests', methods=['POST'])
 @token_requerido
 @api_permission_required('pedidos', 'crear')
@@ -253,6 +268,7 @@ def api_crear_pedido():
         "total_detalles": len(filas)
     }), 201
 
+#Obtener un pedido en especifico
 @api_bp.route('/requests/<int:request_id>', methods=['GET'])
 @token_requerido
 @api_permission_required('pedidos', 'ver')
@@ -301,6 +317,7 @@ def api_obtener_pedido(request_id):
 
     return jsonify(respuesta), 200
 
+#Editar un pedido existente (solo si está pendiente de revisión)    
 @api_bp.route('/requests/<int:request_id>', methods=['PUT'])
 @token_requerido
 @api_permission_required('pedidos', 'editar')
@@ -346,6 +363,7 @@ def api_modificar_pedido(request_id):
         "total_detalles": len(filas)
     }), 200
 
+#Eliminar un pedido existente 
 @api_bp.route('/requests/<int:request_id>', methods=['DELETE'])
 @token_requerido
 @api_permission_required('pedidos', 'eliminar')
@@ -363,6 +381,7 @@ def api_eliminar_pedido(request_id):
     eliminar_pedido_con_detalles(pedido)
     return "", 204
 
+#Listar pedidos con filtros y paginación
 @api_bp.route('/requests', methods=['GET'])
 @token_requerido
 @api_permission_required('pedidos', 'ver')
@@ -421,6 +440,7 @@ def api_listar_pedidos():
             "total_pages": math.ceil(total / por_pagina) if total else 1
         }
     }), 200
+
 #endregion - Requests de PEDIDOS
 
 #region - QUOTAS (CUPOS) ENDPOINTS
@@ -447,6 +467,7 @@ def _aplicar_filtro_sector(filtros: dict, usuario_actual: dict) -> dict:
     # Servicio de Alimentación y Administrador: ven todos (sin filtro extra)
     # Sector Comedor: ve todos (solo lectura)
     return filtros
+
 @api_bp.route('/quotas', methods=['GET'])
 @token_requerido
 @api_permission_required('cupos', 'ver')
@@ -612,7 +633,10 @@ def actualizar_quota(cupo_id):
     return jsonify({"data": _serializar_cupo(cupo_actualizado)}), 200
 
 #entregas
+#Listar entregas (todas, filtradas por fecha, o tipo de menu)
 @api_bp.route('/deliveries', methods=['GET'])
+@token_requerido
+@api_permission_required('entregas', 'ver')
 def get_deliveries():
     filtros = request.args
     entregas = entrega_service.listar_entregas_service(filtros)
@@ -624,7 +648,10 @@ def get_deliveries():
     } for e in entregas]
     return jsonify(resultado), 200
 
+#Registrar una entrega
 @api_bp.route('/deliveries', methods=['POST'])
+@token_requerido
+@api_permission_required('entregas', 'crear')
 def post_delivery():
     data = request.get_json()
     usuario_actual_id = session.get("user_id", 1) # Fallback a 1 para pruebas locales
@@ -640,7 +667,10 @@ def post_delivery():
     except KeyError as e:
         return jsonify({"error": str(e)}), 409
 
+#Detalle de una entrega específica
 @api_bp.route('/deliveries/<int:delivery_id>', methods=['GET'])
+@token_requerido
+@api_permission_required('entregas', 'detalle')
 def get_delivery_detail(delivery_id):
     entrega = entrega_service.obtener_detalle_entrega(delivery_id)
     if not entrega:
@@ -653,7 +683,10 @@ def get_delivery_detail(delivery_id):
         "entregado_en": entrega.entregado_en.isoformat()
     }), 200
 
+#Resumen de entregas
 @api_bp.route('/deliveries/summary', methods=['GET'])
+@token_requerido
+@api_permission_required('entregas', 'resumen')
 def get_delivery_summary():
     filtros = request.args
     resumen = entrega_service.obtener_resumen_service(filtros)
@@ -1015,6 +1048,7 @@ def swagger_spec():
             "/api/v1/deliveries": {
                 "get": {
                     "summary": "Listar entregas",
+                    "security": [{"BearerAuth": []}],
                     "description": "Retorna el listado de entregas. Accesible por Sector Comedor y Servicio de Alimentación.",
                     "parameters": [
                         {"name": "fecha", "in": "query", "required": False, "schema": {"type": "string", "format": "date"}, "description": "Filtrar por fecha (YYYY-MM-DD)"},
@@ -1056,6 +1090,7 @@ def swagger_spec():
                 "post": {
                     "summary": "Registrar una nueva entrega",
                     "description": "Permite registrar el retiro de comida de una o varias personas en una sola operación. Exclusivo para Sector Comedor.",
+                    "security": [{"BearerAuth": []}],
                     "requestBody": {
                         "required": True,
                         "content": {
@@ -1102,6 +1137,7 @@ def swagger_spec():
                 "get": {
                     "summary": "Obtener el detalle de una entrega",
                     "description": "Retorna el detalle completo de una entrega específica por su ID. Accesible por Sector Comedor y Servicio de Alimentación.",
+                    "security": [{"BearerAuth": []}],
                     "parameters": [
                         {"name": "delivery_id", "in": "path", "required": True, "schema": {"type": "integer"}}
                     ],
@@ -1135,6 +1171,7 @@ def swagger_spec():
             "/api/v1/deliveries/summary": {
                 "get": {
                     "summary": "Obtener el resumen de entregas",
+                    "security": [{"BearerAuth": []}],
                     "description": "Muestra totales autorizados vs entregados por comida y menú. Accesible por Sector Comedor y Servicio de Alimentación.",
                     "parameters": [
                         {"name": "fecha", "in": "query", "required": False, "schema": {"type": "string", "format": "date"}, "description": "Fecha del resumen (Por defecto hoy)"},
