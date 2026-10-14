@@ -20,7 +20,7 @@ NOMBRES_FIJO = {"personal fijo", "fijo"}
 
 _VALORES_TRUE = {"true", "1", "si", "sí", "yes", "on"}
 _VALORES_FALSE = {"false", "0", "no", "off"}
-
+MAX_LONGITUD_NOMBRE = 100 
 
 # ---------------------------------------------------------------------------
 # Helpers de normalización (a nivel módulo, sin duplicar)
@@ -137,11 +137,15 @@ def _validate_person_payload(
     # --- 3. Nombre y apellido ---
     if not nombre:
         errors["nombre"] = "El nombre es un campo obligatorio."
+    elif len(nombre) > MAX_LONGITUD_NOMBRE:
+        errors["nombre"] = f"El nombre no puede superar los {MAX_LONGITUD_NOMBRE} caracteres."
     else:
         cleaned_data["nombre"] = nombre
 
     if not apellido:
         errors["apellido"] = "El apellido es un campo obligatorio."
+    elif len(apellido) > MAX_LONGITUD_NOMBRE:
+        errors["apellido"] = f"El apellido no puede superar los {MAX_LONGITUD_NOMBRE} caracteres."
     else:
         cleaned_data["apellido"] = apellido
 
