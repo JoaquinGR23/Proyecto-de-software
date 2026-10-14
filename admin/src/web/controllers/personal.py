@@ -181,6 +181,7 @@ def eliminar(person_id):
 
 @bp.post("/importar-csv")
 @login_required
+@admin_permission_required('personal', 'crear')
 def importar_csv():
     file = request.files.get("archivo_csv")
 

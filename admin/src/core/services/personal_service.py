@@ -11,7 +11,6 @@ from src.core.Repository import personal_repository
 from src.core.Repository.usuarios_repository import obtener_usuario_por_id
 
 
-
 # ---------------------------------------------------------------------------
 # Constantes
 # ---------------------------------------------------------------------------
@@ -27,12 +26,12 @@ _VALORES_FALSE = {"false", "0", "no", "off"}
 # Helpers de normalización (a nivel módulo, sin duplicar)
 # ---------------------------------------------------------------------------
 def _clean_str(val) -> str:
-    """Convierte cualquier valor a str sin espacios en los extremos ('' si es None)."""
+    """Elimina espacios al inicio y final de un valor, o retorna cadena vacía si es None."""
     return str(val).strip() if val is not None else ""
 
 
 def _safe_int(val):
-    """Convierte a int o devuelve None si no se puede / está vacío."""
+    """Convierte un valor a entero o retorna None si no es válido o está vacío."""
     try:
         return int(val) if val is not None and str(val).strip() != "" else None
     except (ValueError, TypeError):
@@ -40,9 +39,7 @@ def _safe_int(val):
 
 
 def _parse_bool(val, default: bool = True) -> bool:
-    """
-    Interpreta booleanos que pueden venir como bool, int o string
-    """
+    """Interpreta un valor como booleano admitiendo cadenas, números o bool."""
     if val is None:
         return default
     if isinstance(val, bool):
@@ -58,28 +55,32 @@ def _parse_bool(val, default: bool = True) -> bool:
 
 
 def _normalizar_dni(dni: str) -> str:
-    """Quita puntos y espacios: '12.345.678' -> '12345678'."""
+    """Quita puntos y espacios de una cadena de DNI."""
     return re.sub(r"[.\s]", "", dni)
 
 
 def _nombre_tipo(tipo) -> str:
+    """Devuelve el nombre del tipo de personal en minúsculas y sin espacios."""
     return (tipo.nombre or "").strip().lower() if tipo else ""
 
 
 def _es_residente(tipo) -> bool:
+    """Verifica si el tipo de personal corresponde a un residente."""
     return _nombre_tipo(tipo) in NOMBRES_RESIDENTE
 
 
 def _es_fijo(tipo) -> bool:
+    """Verifica si el tipo de personal corresponde a personal fijo."""
     return _nombre_tipo(tipo) in NOMBRES_FIJO
 
 
 def _es_jefe_servicio(usuario_actual: dict = None) -> bool:
+    """Verifica si el usuario actual tiene el rol de Jefe de Servicio."""
     return bool(usuario_actual) and usuario_actual.get("rol") == ROL_JEFE_SERVICIO
 
 
 def _sector_del_usuario(usuario_actual: dict = None):
-    """Devuelve el sector_id asignado al usuario logueado (o None)."""
+    """Devuelve el ID del sector asignado al usuario logueado o None."""
     user_id = usuario_actual.get("user_id") if usuario_actual else None
     usuario_db = obtener_usuario_por_id(user_id) if user_id else None
     return usuario_db.sector_id if usuario_db else None
@@ -95,13 +96,9 @@ def _validate_person_payload(
     dnis_conocidos: set = None,
 ):
     """
-    Valida el payload de creación/edición de personal.
+    Valida los datos de entrada para la creación o edición de personal.
 
-    `dnis_conocidos` es opcional: si se pasa (importación masiva), el control
-    de DNI duplicado se hace contra ese set en vez de consultar la base fila
-    por fila, y además permite detectar duplicados dentro del mismo archivo.
-
-    Devuelve: (is_valid: bool, errors: dict, cleaned_data: dict)
+    Devuelve (es_valido, errores, datos_limpios).
     """
     errors = {}
     cleaned_data = {}
@@ -201,10 +198,9 @@ def validar_permiso_jefe_servicio_sobre_persona(
     sector_id_destino: int = None,
 ):
     """
-    Valida si el usuario logueado (si es Jefe de Servicio) puede operar sobre
-    una persona dada o hacia un sector/tipo destino.
+    Verifica si un Jefe de Servicio tiene permisos sobre un sector, tipo de personal o registro específico.
 
-    Retorna: (es_permitido: bool, error_msg: str | None, sector_jefe_id: int | None)
+    Devuelve (es_permitido, mensaje_error, sector_jefe_id).
     """
     if not _es_jefe_servicio(usuario_actual):
         return True, None, None
@@ -234,7 +230,7 @@ def validar_permiso_jefe_servicio_sobre_persona(
 
 
 def resolver_sector_para_busqueda(usuario_actual: dict = None, sector_id_solicitado=None):
-    """Resuelve el sector_id y la bandera es_jefe_servicio para búsquedas/listados."""
+    """Determina el ID de sector a filtrar según si el usuario es Jefe de Servicio."""
     if not _es_jefe_servicio(usuario_actual):
         return sector_id_solicitado, False
     return _sector_del_usuario(usuario_actual), True
@@ -244,10 +240,11 @@ def resolver_sector_para_busqueda(usuario_actual: dict = None, sector_id_solicit
 # Alta / modificación
 # ---------------------------------------------------------------------------
 def crear_personal(payload: dict, usuario_actual: dict = None):
+    """Crea y guarda un nuevo registro de personal tras validar sus campos y permisos."""
     payload = dict(payload or {})  # copia: no mutamos lo que nos pasan
 
-    tipo_personal_id = payload.get("tipo_personal_id")
-    sector_id = payload.get("sector_id")
+    tipo_personal_id = _safe_int(payload.get("tipo_personal_id"))
+    sector_id = _safe_int(payload.get("sector_id"))
 
     # 1. Permisos del Jefe de Servicio
     permitido, msj_error, sector_jefe_id = validar_permiso_jefe_servicio_sobre_persona(
@@ -283,6 +280,7 @@ def crear_personal(payload: dict, usuario_actual: dict = None):
 
 
 def actualizar_personal(person_id: int, payload: dict, usuario_actual: dict = None):
+    """Actualiza la información de un integrante del personal existente."""
     persona = personal_repository.obtener_personal_por_id(person_id)
     if not persona:
         return False, None, {"not_found": "Persona no encontrada"}
@@ -350,6 +348,7 @@ def listar_personal(
     order_dir="asc",
     es_jefe_servicio: bool = False,
 ):
+    """Consulta paginada y filtrada del personal."""
     return personal_repository.listar_personal_busqueda(
         pagina_actual=pagina_actual,
         por_pagina=por_pagina,
@@ -366,9 +365,9 @@ def listar_personal(
 
 def obtener_personal_por_id(person_id: int, usuario_actual: dict = None):
     """
-    Obtiene la persona por ID.
-    Si el usuario es Jefe de Servicio, solo devuelve personas de su sector
-    o de tipo Residente.
+    Obtiene los datos de una persona por ID verificando los permisos del usuario.
+
+    Devuelve (persona, tipo_error).
     """
     persona = personal_repository.obtener_personal_por_id(person_id)
     if not persona:
@@ -391,8 +390,9 @@ def listar_personal_por_sector(
     por_pagina: int = 10,
 ):
     """
-    Obtiene el personal activo de un sector específico.
-    Retorna: (exito: bool, tipo_error: str | None, resultado: dict | str)
+    Obtiene el personal activo de un sector específico de forma paginada.
+
+    Devuelve (exito, tipo_error, resultado).
     """
     sector = db.session.get(Sectores, sector_id)
     if not sector:
@@ -420,6 +420,7 @@ def listar_personal_por_sector(
 # Baja / activación
 # ---------------------------------------------------------------------------
 def eliminar_o_desactivar_personal(person_id: int, usuario_actual: dict = None):
+    """Elimina lógicamente (desactiva) si la persona tiene historial o la borra si no posee registros."""
     persona = personal_repository.obtener_personal_por_id(person_id)
     if not persona:
         return False, "not_found", "La persona solicitada no existe."
@@ -440,6 +441,7 @@ def eliminar_o_desactivar_personal(person_id: int, usuario_actual: dict = None):
 
 
 def activar_personal(person_id: int, usuario_actual: dict = None):
+    """Marca como activo a un integrante del personal previamente desactivado."""
     persona = personal_repository.obtener_personal_por_id(person_id)
     if not persona:
         return False, "not_found", "La persona no existe."
@@ -459,7 +461,7 @@ def activar_personal(person_id: int, usuario_actual: dict = None):
 # Importación CSV
 # ---------------------------------------------------------------------------
 def _leer_contenido_csv(file_stream) -> str:
-    """Lee el archivo y lo decodifica (UTF-8 con/sin BOM; si falla, cp1252 de Excel)."""
+    """Lee el contenido de un archivo CSV intentando decodificarlo en UTF-8 o CP1252."""
     contenido = file_stream.read()
     if isinstance(contenido, str):
         return contenido
@@ -470,12 +472,14 @@ def _leer_contenido_csv(file_stream) -> str:
 
 
 def _detectar_delimitador(contenido: str) -> str:
+    """Infiere si el separador de columnas del CSV es punto y coma (;) o coma (,)."""
     lineas = contenido.splitlines()
     primera = lineas[0] if lineas else ""
     return ";" if primera.count(";") > primera.count(",") else ","
 
 
 def importar_personal_csv(file_stream):
+    """Procesa un archivo CSV e importa masivamente registros de personal validando duplicados y relaciones."""
     reporte = {
         "procesados": 0,
         "importados": 0,
