@@ -121,12 +121,6 @@ def nuevo():
         detalle_errores = " | ".join(errores.values())
         flash(f"Error al registrar: {detalle_errores}", "error")
 
-<<<<<<< HEAD
-    # Delegación completa a los repositorios correspondientes
-    # Delegación completa a los repositorios correspondientes 
-
-=======
->>>>>>> feature/personal
     tipos_personal = listar_tipos_personal()
     tipos_menu = listar_tipos_menu()
     sectores = listar_sectores()
@@ -150,13 +144,7 @@ def editar(person_id):
 
     errores = {}
 
-<<<<<<< HEAD
-    
-    # Desempaquetamos la tupla (persona, error)
-    persona, error = obtener_personal_por_id(person_id) 
-=======
     persona, error = obtener_personal_por_id(person_id)
->>>>>>> feature/personal
     if not persona:
         abort(404)
 
@@ -187,11 +175,7 @@ def editar(person_id):
 
     return render_template(
         "personal/form.html",
-<<<<<<< HEAD
-        persona=persona, # Ahora es el objeto Personal directo y form.html detecta persona.id
-=======
         persona=persona,
->>>>>>> feature/personal
         errores=errores,
         tipos_personal=tipos_personal,
         tipos_menu=tipos_menu,
