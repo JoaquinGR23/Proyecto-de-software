@@ -27,13 +27,3 @@ def admin_permission_required(modulo: str, accion: str):
             return f(*args, **kwargs)
         return decorada
     return decorator
-
-
-def solo_admin_required(f): # para que el acceso siga restringido aunque se le asigne el permiso a otro rol (por ejemplo `sectores.ver` a Sector Comedor, que necesita la API GET /api/sectors).
-    """Permite el acceso únicamente a usuarios con rol Administrador; cualquier otro recibe 403."""
-    @wraps(f)
-    def decorada(*args, **kwargs):
-        if not es_admin():
-            return abort(403)
-        return f(*args, **kwargs)
-    return decorada

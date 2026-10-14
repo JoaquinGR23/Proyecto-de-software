@@ -183,6 +183,10 @@ def _validate_person_payload(
             sector = session.get(Sectores, sector_id)
             if not sector:
                 errors["sector"] = "El sector seleccionado no existe."
+            elif not sector.activo and (
+                not existing_person or existing_person.sector_id != sector.id
+            ):
+                errors["sector"] = "El sector seleccionado está inactivo y no admite nuevas asignaciones."
             else:
                 cleaned_data["sector_id"] = sector.id
 

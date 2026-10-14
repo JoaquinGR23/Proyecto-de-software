@@ -1,16 +1,17 @@
+import math
+
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+
+from src.core.Repository.ajuste_repository import obtener_ajustes
 from src.core.Repository.sectores_repository import (
+    buscar_sectores,
     listar_jefes_servicio,
-    listar_sectores,
     obtener_sector_por_id,
 )
 from src.core.services import sectores_service as service
 from src.core.services.permisos_service import admin_permission_required
 from src.core.services.session_service import login_required
-import math
-from src.core.Repository.ajuste_repository import obtener_ajustes
-from src.core.Repository.sectores_repository import buscar_sectores
-from src.core.validations import validaciones_sectores as validaciones
+
 
 sectores_bp = Blueprint("sectores", __name__, url_prefix="/admin/sectores")
 
@@ -20,9 +21,9 @@ sectores_bp = Blueprint("sectores", __name__, url_prefix="/admin/sectores")
 @admin_permission_required("sectores", "ver")
 def listado():
     """Lista sectores con búsqueda, orden y paginación (máx. 25 por página)."""
-    filtros = validaciones.normalizar_filtros(request.args)
+    filtros = service.normalizar_filtros(request.args)
     ajustes = obtener_ajustes()
-    por_pagina = min(ajustes.items_por_pagina if ajustes else 10, validaciones.POR_PAGINA_MAX)
+    por_pagina = min(ajustes.items_por_pagina if ajustes else 10, service.POR_PAGINA_MAX)
 
     sectores, total = buscar_sectores(por_pagina=por_pagina, **filtros)
     total_paginas = max(math.ceil(total / por_pagina), 1)

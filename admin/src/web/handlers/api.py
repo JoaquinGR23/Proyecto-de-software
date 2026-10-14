@@ -65,7 +65,7 @@ from src.core.services.autorizacion_service import (
 
 # Sectores
 from src.core.Repository.sectores_repository import obtener_sector_por_id, listar_sectores_por_estado
-from src.core.validations import validaciones_sectores as sectores_val
+from src.core.services.sectores_service import validar_estado_api
 
 SECRET_KEY = "clave_secreta_hospital_grupo16"  # Cambiar a una clave más segura en producción
 
@@ -505,7 +505,7 @@ def _sector_a_dict(sector, completo=False):
 @api_permission_required('sectores', 'ver')
 def listar_sectores_api():
     """Lista sectores. Parámetro estado=activo (por defecto) | todos."""
-    estado, errores = sectores_val.validar_estado_api(request.args.get('estado'))
+    estado, errores = validar_estado_api(request.args.get('estado'))
     if errores:
         return jsonify({
             "error": "Error de validación",
@@ -742,6 +742,10 @@ def api_crear_pedido():
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or usuario.sector_id is None:
         return jsonify({"status": "error", "message": "Ud. debe tener un sector asignado para realizar pedidos"}), 400
+
+    sector = obtener_sector_por_id(usuario.sector_id)
+    if sector is None or not sector.activo:
+        return jsonify({"status": "error", "message": "El sector asignado está inactivo y no admite nuevos pedidos"}), 400
 
 
     datos = request.get_json() or {}
