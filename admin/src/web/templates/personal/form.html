@@ -1,95 +1,159 @@
 {% extends "layout.html" %}
-
+ 
 {% set es_edicion = persona.id is defined and persona.id is not none %}
-
+{# Largo máximo de nombre y apellido: debe coincidir con la columna del modelo Personal #}
+{% set max_nombre = 100 %}
+ 
 {% block title %}{{ 'Editar' if es_edicion else 'Registrar' }} personal · Sistema de Alimentación{% endblock %}
 {% block page_title %}Personal{% endblock %}
 {% block page_subtitle %}{{ 'Editar datos de personal' if es_edicion else 'Registrar nuevo integrante del personal' }}{% endblock %}
-
+ 
 {% block content %}
-<div class="card">
-  <form method="post" class="form-grid" novalidate>
-
-    <!-- DNI -->
-    <div class="form-group">
-      <label for="dni">DNI <span class="required">*</span></label>
-      <input type="text" id="dni" name="dni" value="{{ request.form.dni if request.form.dni else (persona.dni if es_edicion else '') }}" required pattern="^\d{7,8}$">
-      {% if errores and errores.dni %}
-        <span class="error-message">⚠️ {{ errores.dni }}</span>
-      {% endif %}
-    </div>
-
-    <!-- Nombre -->
-    <div class="form-group">
-      <label for="nombre">Nombre <span class="required">*</span></label>
-      <input type="text" id="nombre" name="nombre" value="{{ request.form.nombre if request.form.nombre else (persona.nombre if es_edicion else '') }}" required>
-      {% if errores and errores.nombre %}
-        <span class="error-message">⚠️ {{ errores.nombre }}</span>
-      {% endif %}
-    </div>
-
-    <!-- Apellido -->
-    <div class="form-group">
-      <label for="apellido">Apellido <span class="required">*</span></label>
-      <input type="text" id="apellido" name="apellido" value="{{ request.form.apellido if request.form.apellido else (persona.apellido if es_edicion else '') }}" required>
-      {% if errores and errores.apellido %}
-        <span class="error-message">⚠️ {{ errores.apellido }}</span>
-      {% endif %}
-    </div>
-
-    <!-- Tipo de Personal -->
-    <div class="form-group">
-      <label for="tipo_personal_id">Tipo de Personal <span class="required">*</span></label>
-      <select id="tipo_personal_id" name="tipo_personal_id" required>
-        <option value="">-- Seleccionar --</option>
-        {% for tp in tipos_personal %}
-        <option value="{{ tp.id }}" {% if (request.form.tipo_personal_id|int if request.form.tipo_personal_id else (persona.tipo_personal_id if es_edicion else 0)) == tp.id %}selected{% endif %}>
-          {{ tp.nombre }}
-        </option>
-        {% endfor %}
-      </select>
-      {% if errores and errores.tipo_personal_id %}
-        <span class="error-message">⚠️ {{ errores.tipo_personal_id }}</span>
-      {% endif %}
-    </div>
-
-    <!-- Sector (Opcional según tipo de personal, validado en backend) -->
-    <div class="form-group">
-      <label for="sector_id">Sector</label>
-      <select id="sector_id" name="sector_id">
-        <option value="">-- Seleccionar (No aplica a Residentes) --</option>
-        {% for sector in sectores %}
-        <option value="{{ sector.id }}" {% if (request.form.sector_id|int if request.form.sector_id else (persona.sector_id if (es_edicion and persona.sector_id) else '')) == sector.id %}selected{% endif %}>
-          {{ sector.nombre }}
-        </option>
-        {% endfor %}
-      </select>
-      {% if errores and errores.sector_id %}
-        <span class="error-message">⚠️ {{ errores.sector_id }}</span>
-      {% endif %}
-    </div>
-
-    <!-- Tipo de Menú -->
-    <div class="form-group">
-      <label for="tipo_menu_id">Tipo de Menú<span class="required">*</span></label>
-      <select id="tipo_menu_id" name="tipo_menu_id">
-        <option value="">-- Seleccionar --</option>
-        {% for menu in tipos_menu %}
-        <option value="{{ menu.id }}" {% if (request.form.tipo_menu_id|int if request.form.tipo_menu_id else (persona.tipo_menu_id if (es_edicion and persona.tipo_menu_id) else '')) == menu.id %}selected{% endif %}>
-          {{ menu.nombre }}
-        </option>
-        {% endfor %}
-      </select>
-      {% if errores and errores.tipo_menu_id %}
-        <span class="error-message">⚠️ {{ errores.tipo_menu_id }}</span>
-      {% endif %}
-    </div>
-
+<section class="card" aria-labelledby="form-titulo">
+  <form method="post" class="form-grid">
+    <fieldset style="border: none; padding: 0; margin: 0; display: contents;">
+      <legend id="form-titulo" class="visually-hidden" style="display: none;">
+        {{ 'Editar datos del integrante del personal' if es_edicion else 'Formulario de registro de nuevo personal' }}
+      </legend>
+ 
+      <!-- DNI -->
+      <div class="form-group">
+        <label for="dni">
+          DNI <span class="required" aria-hidden="true">*</span>
+        </label>
+        <input 
+          type="text" 
+          id="dni" 
+          name="dni" 
+          value="{{ request.form.dni if request.form.dni else (persona.dni if es_edicion else '') }}" 
+          required 
+          aria-required="true"
+          inputmode="numeric" 
+          pattern="[0-9]{7,8}" 
+          maxlength="8" 
+          title="El DNI debe tener 7 u 8 dígitos numéricos"
+          {% if errores and errores.dni %}aria-invalid="true" aria-describedby="dni-error"{% endif %}
+        >
+        {% if errores and errores.dni %}
+          <span id="dni-error" class="error-message" role="alert">⚠️ {{ errores.dni }}</span>
+        {% endif %}
+      </div>
+ 
+      <!-- Nombre -->
+      <div class="form-group">
+        <label for="nombre">
+          Nombre <span class="required" aria-hidden="true">*</span>
+        </label>
+        <input 
+          type="text" 
+          id="nombre" 
+          name="nombre" 
+          value="{{ request.form.nombre if request.form.nombre else (persona.nombre if es_edicion else '') }}" 
+          required 
+          aria-required="true"
+          maxlength="{{ max_nombre }}"
+          autocomplete="given-name"
+          {% if errores and errores.nombre %}aria-invalid="true" aria-describedby="nombre-error"{% endif %}
+        >
+        {% if errores and errores.nombre %}
+          <span id="nombre-error" class="error-message" role="alert">⚠️ {{ errores.nombre }}</span>
+        {% endif %}
+      </div>
+ 
+      <!-- Apellido -->
+      <div class="form-group">
+        <label for="apellido">
+          Apellido <span class="required" aria-hidden="true">*</span>
+        </label>
+        <input 
+          type="text" 
+          id="apellido" 
+          name="apellido" 
+          value="{{ request.form.apellido if request.form.apellido else (persona.apellido if es_edicion else '') }}" 
+          required 
+          aria-required="true"
+          maxlength="{{ max_nombre }}"
+          autocomplete="family-name"
+          {% if errores and errores.apellido %}aria-invalid="true" aria-describedby="apellido-error"{% endif %}
+        >
+        {% if errores and errores.apellido %}
+          <span id="apellido-error" class="error-message" role="alert">⚠️ {{ errores.apellido }}</span>
+        {% endif %}
+      </div>
+ 
+      <!-- Tipo de Personal -->
+      <div class="form-group">
+        <label for="tipo_personal_id">
+          Tipo de Personal <span class="required" aria-hidden="true">*</span>
+        </label>
+        <select 
+          id="tipo_personal_id" 
+          name="tipo_personal_id" 
+          required 
+          aria-required="true"
+          {% if errores and errores.tipo_personal %}aria-invalid="true" aria-describedby="tipo-personal-error"{% endif %}
+        >
+          <option value="">-- Seleccionar --</option>
+          {% for tp in tipos_personal %}
+          <option value="{{ tp.id }}" {% if (request.form.tipo_personal_id|int if request.form.tipo_personal_id else (persona.tipo_personal_id if es_edicion else 0)) == tp.id %}selected{% endif %}>
+            {{ tp.nombre }}
+          </option>
+          {% endfor %}
+        </select>
+        {% if errores and errores.tipo_personal %}
+          <span id="tipo-personal-error" class="error-message" role="alert">⚠️ {{ errores.tipo_personal }}</span>
+        {% endif %}
+      </div>
+ 
+      <!-- Sector (obligatorio para Personal Fijo, no aplica a Residentes) -->
+      <div class="form-group">
+        <label for="sector_id">Sector</label>
+        <select 
+          id="sector_id" 
+          name="sector_id"
+          {% if errores and errores.sector %}aria-invalid="true" aria-describedby="sector-error"{% endif %}
+        >
+          <option value="">-- Seleccionar (No aplica a Residentes) --</option>
+          {% for sector in sectores %}
+          <option value="{{ sector.id }}" {% if (request.form.sector_id|int if request.form.sector_id else (persona.sector_id if (es_edicion and persona.sector_id) else '')) == sector.id %}selected{% endif %}>
+            {{ sector.nombre }}
+          </option>
+          {% endfor %}
+        </select>
+        {% if errores and errores.sector %}
+          <span id="sector-error" class="error-message" role="alert">⚠️ {{ errores.sector }}</span>
+        {% endif %}
+      </div>
+ 
+      <!-- Tipo de Menú -->
+      <div class="form-group">
+        <label for="tipo_menu_id">
+          Tipo de Menú <span class="required" aria-hidden="true">*</span>
+        </label>
+        <select 
+          id="tipo_menu_id" 
+          name="tipo_menu_id" 
+          required 
+          aria-required="true"
+          {% if errores and errores.tipo_menu %}aria-invalid="true" aria-describedby="tipo-menu-error"{% endif %}
+        >
+          <option value="">-- Seleccionar --</option>
+          {% for menu in tipos_menu %}
+          <option value="{{ menu.id }}" {% if (request.form.tipo_menu_id|int if request.form.tipo_menu_id else (persona.tipo_menu_id if (es_edicion and persona.tipo_menu_id) else '')) == menu.id %}selected{% endif %}>
+            {{ menu.nombre }}
+          </option>
+          {% endfor %}
+        </select>
+        {% if errores and errores.tipo_menu %}
+          <span id="tipo-menu-error" class="error-message" role="alert">⚠️ {{ errores.tipo_menu }}</span>
+        {% endif %}
+      </div>
+    </fieldset>
 
     <div class="form-actions">
       <button type="submit" class="btn btn-primary">{{ 'Guardar cambios' if es_edicion else 'Registrar' }}</button>
       <a href="{{ url_for('personal.index') }}" class="btn btn-secondary">Cancelar</a>
     </div>
   </form>
-</div>
+</section>
 {% endblock %}
