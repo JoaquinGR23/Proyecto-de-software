@@ -33,6 +33,8 @@ bp = Blueprint("personal", __name__, url_prefix="/personal")
 @login_required
 @admin_permission_required("personal", "ver")
 def index():
+    """Muestra el listado paginado y filtrado de personal con opciones de ordenamiento."""
+
     filtros_activos = request.args.to_dict()
 
     try:
@@ -97,6 +99,7 @@ def index():
 @login_required
 @admin_permission_required("personal", "crear")
 def nuevo():
+    """ Muestra y procesa el formulario para crear una nueva persona del personal """
     errores = {}
     if request.method == "POST":
         payload = {
@@ -136,6 +139,9 @@ def nuevo():
 @login_required
 @admin_permission_required("personal", "editar")
 def editar(person_id):
+
+    """ Muestra y procesa el formulario para modificar una persona del personal """
+
     errores = {}
 
     persona, error = obtener_personal_por_id(person_id)
@@ -181,6 +187,9 @@ def editar(person_id):
 @login_required
 @admin_permission_required("personal", "eliminar")
 def eliminar(person_id):
+
+    """ Procesa la eliminación o desactivación de una persona del personal """
+
     exito, accion, mensaje = eliminar_o_desactivar_personal(person_id)
 
     if exito:
@@ -196,6 +205,9 @@ def eliminar(person_id):
 @login_required
 @admin_permission_required("personal", "crear")
 def importar_csv():
+
+    """ Recibe y procesa un archivo CSV para la carga masiva del personal """
+
     file = request.files.get("archivo_csv")
 
     if not file or not file.filename.endswith(".csv"):

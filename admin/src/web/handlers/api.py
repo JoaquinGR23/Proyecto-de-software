@@ -237,11 +237,29 @@ def api_crear_usuario():
 
 #region - Personal - Endpoints
 FILTROS_PERMITIDOS = {'dni', 'nombre', 'sector', 'tipo_personal', 'page', 'activo'}
-# 1. Listar personal (con soporte opcional para filtros que envíes por Query Params)
+# 1. Listar personal 
 @api_bp.route('/personal', methods=['GET'])
 @token_requerido
 @api_permission_required('personal', 'ver')
 def listar_personal_api():
+
+    """
+    Obtiene la lista paginada de personal en formato JSON.
+
+    Query Params:
+        page (int): Número de página (default: 1).
+        dni (str): Filtro opcional por DNI.
+        nombre (str): Filtro opcional por nombre/apellido.
+        sector (int): Filtro opcional por id del sector
+        tipo_personal (int): Filtro opcional por id del tipo de personal
+        activo (bool): Filtro opcional por activo/inactivo
+
+    Respuestas:
+            200 OK: Objeto JSON con los datos de las personas.
+            400 Bad Request: Si los filtros son inválidos
+        
+    """
+
     parametros_recibidos = set(request.args.keys())
     parametros_invalidos = parametros_recibidos - FILTROS_PERMITIDOS
 
@@ -332,6 +350,19 @@ def listar_personal_api():
 @token_requerido
 @api_permission_required('personal', 'ver')
 def obtener_persona_api(person_id):
+
+    """
+    Obtiene los detalles de un integrante del personal por su ID.
+
+    Parámetros de URL:
+        person_id (int): Identificador único de la persona.
+
+    Respuestas:
+        200 OK: Objeto JSON con los datos de la persona.
+        403 Forbidden: Si el usuario no tiene permisos sobre el sector de la persona.
+        404 Not Found: Si no existe una persona con el ID especificado.
+    """
+
     persona, error = obtener_por_id(person_id, request.usuario_actual)
 
     if error == "not_found":
@@ -362,6 +393,20 @@ def obtener_persona_api(person_id):
 @token_requerido
 @api_permission_required('personal', 'crear')
 def crear_persona_api():
+
+    """
+    Crea un nuevo integrante del personal a partir de un JSON.
+
+    Payload JSON esperable:
+        { "dni": "12345678", "nombre": "Juan", "apellido": "Pérez", "tipo_personal_id": 1, "tipo_menu_id": 2, "sector_id": 2 }
+
+    Respuestas:
+        201 Created: JSON con la persona creada.
+        400 Bad Request: si faltan datos obligatorios o alguno de los datos es inválido
+        409 Conflict: si ya existe una persona con el mismo DNI
+        403 Forbidden: si un Jefe de Servicio intenta crear personal fuera de su sector o una persona de tipo Residente
+    """
+
     data = request.get_json() or {}
 
     # Llamada al servicio pasando la data y el usuario autenticado
@@ -411,6 +456,21 @@ def crear_persona_api():
 @token_requerido
 @api_permission_required('personal', 'editar')
 def editar_persona_api(person_id):
+
+    """
+        Actualiza la información de una persona del personal
+
+        Parámetros de URL:
+        person_id (int): Identificador único de la persona a modificar.
+
+        Respuestas:
+        200 OK: Objeto JSON con los datos actualizados de la persona.
+        400 Bad Request:  si los datos ingresados son inválidos
+        403 Forbidden: si un Jefe de Servicio intenta modificar una persona que no pertenece a su sector o una persona de tipo Residente
+        404 Not Found: Si no se encuentra la persona con el ID indicado.
+        409 Conflict: si el DNI ingresado corresponde a otra persona.
+    """
+
     data = request.get_json() or {}
 
     # Delegamos la verificación de existencia, permisos y actualización al servicio
@@ -465,7 +525,21 @@ def editar_persona_api(person_id):
 @api_permission_required('personal', 'eliminar')
 def eliminar_persona_api(person_id):
 
-    # Delegamos la verificación de existencia, permisos y eliminación/desactivación al servicio
+    """
+    Elimina una persona del personal (física o lógicamente según su historial).
+
+    Realiza una eliminación física si la persona no registra pedidos asociados.
+    Si posee registros previos, realiza una eliminación lógica marcándola como inactiva (activo=False).
+
+    Parámetros de URL:
+        person_id (int): Identificador único de la persona a eliminar.
+
+    Respuestas:
+        200 OK: JSON informando si el registro fue eliminado físicamente o desactivado lógicamente.
+        403 Forbidden: Si el usuario no tiene permisos para eliminar personal de ese sector/tipo.
+        404 Not Found: Si no existe una persona con el ID indicado.
+    """
+
     exito, accion, mensaje = eliminar_o_desactivar_personal(person_id, request.usuario_actual)
 
     if not exito:
@@ -490,6 +564,23 @@ def eliminar_persona_api(person_id):
 @api_permission_required('personal', 'ver')
 @api_permission_required('sector', 'ver')
 def listar_personal_por_sector_api(sector_id):
+
+    """
+    Obtiene la lista paginada del personal activo asignado a un sector específico.
+
+    Parámetros de URL:
+        sector_id (int): Identificador único del sector a consultar.
+
+    Query Params:
+        page (int): Número de página (default: 1).
+        fecha (str): Fecha de creación (default: fecha actual)
+
+    Respuestas:
+        200 OK: JSON con los datos del sector, la lista de personal activo y datos de paginación.
+        403 Forbidden: Si un Jefe de Servicio intenta listar el personal de un sector ajeno.
+        404 Not Found: Si el sector especificado no existe.
+    """
+    
     # 1. Procesar parámetros de query para la fecha (si se recibe)
     fecha_str = request.args.get('fecha')
     if fecha_str:
@@ -568,6 +659,22 @@ def listar_personal_por_sector_api(sector_id):
 @token_requerido
 @api_permission_required('comidas-autorizadas', 'ver')
 def consultar_comidas_autorizadas_api():
+
+    """
+    Consulta el listado de comidas autorizadas/pedidas aplicando filtros opcionales.
+
+    Query Params:
+        fecha (str): Fecha de la comida en formato YYYY-MM-DD.
+        dni (str): DNI del integrante del personal.
+        nombre (str): Nombre o apellido del integrante del personal.
+        sector (int): ID del sector a filtrar.
+        tipo_comida (str): Tipo de comida.
+
+    Respuestas:
+        200 OK: Lista JSON con el detalle de las comidas autorizadas, personas y menús.
+        400 Bad Request: si no se envía ningún filtro
+    """
+    
     # 1. Captura de parámetros HTTP
     fecha = request.args.get('fecha', type=str)
     dni = request.args.get('dni', type=str)
@@ -615,7 +722,22 @@ def consultar_comidas_autorizadas_api():
 @token_requerido
 @api_permission_required('comidas-autorizadas', 'ver')
 def consultar_comidas_autorizadas_persona_api(person_id):
-    # 1. Validar que la persona existe (Requisito: Errores 404)
+
+    """
+    Obtiene el historial de comidas autorizadas para una persona específica.
+
+    Parámetros de URL:
+        person_id (int): Identificador único de la persona.
+
+    Query Params:
+        fecha (str): Fecha específica a consultar (default: fecha actual)
+
+    Respuestas:
+        200 OK: Lista JSON con las comidas asociadas a la persona.
+        404 Not Found: Si no se encuentra la persona con el ID especificado.
+    """
+    
+    # 1. Validar que la persona existe 
     persona = obtener_personal_por_id(person_id)
     if not persona:
         return jsonify({"error": f"Persona con ID {person_id} no encontrada"}), 404
@@ -662,6 +784,9 @@ def consultar_comidas_autorizadas_persona_api(person_id):
 @api_bp.route('/menu-types', methods=['GET'])
 @token_requerido
 def listar_tipos_menu_api():
+
+    """ Lista todos los tipos de menú """
+    
     tipos_menu = listar_tipos_menu()
 
     resultado = [
@@ -677,6 +802,9 @@ def listar_tipos_menu_api():
 @api_bp.route('/personal-types', methods=['GET'])
 @token_requerido
 def listar_tipos_personal_api():
+
+    """ Lista todos los tipos de personal """
+    
     tipos = listar_tipos_personal()
 
     resultado = [
