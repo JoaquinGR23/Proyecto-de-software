@@ -4,8 +4,9 @@ from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.personal import Personal
 from src.core.models.sectores import Sectores
 from src.core.models.tipo_menu import TipoMenu
+from src.core.models.enums import Condicion
 from datetime import datetime, timezone
-from sqlalchemy import func
+from sqlalchemy import Date, cast, func, literal_column, select
 from src.core.models.enums import EstadoPedido
 
 def crear_pedido(pedido: Pedido) -> Pedido:
@@ -274,3 +275,56 @@ def autorizar_pedido_completo(pedido_id: int, decisiones: list, usuario_id: int)
     except Exception:
         db.session.rollback()
         raise
+
+def resumen_pedidos(filtros: dict, agrupar: list) -> list:
+    """Cuenta solicitudes nominadas (detalles de pedido) con filtros y agrupamiento.
+
+    Cada fila devuelta es un dict con las claves del agrupamiento, 'total',
+    'regulares' y 'excepciones'. Sin agrupamiento devuelve una sola fila.
+    """
+    unidades = {"dia": "day", "semana": "week", "mes": "month"}
+    columnas = []  # (clave, expresión)
+    for criterio in agrupar:
+        if criterio in unidades:
+            # literal_column: el mismo texto en SELECT y GROUP BY (un parámetro bind rompería el GROUP BY)
+            unidad = literal_column(f"'{unidades[criterio]}'")
+            columnas.append(("periodo", cast(func.date_trunc(unidad, Pedido.fecha), Date)))
+        elif criterio == "sector":
+            columnas.append(("sector_id", Pedido.sector_id))
+            columnas.append(("sector", Sectores.nombre))
+        elif criterio == "comida":
+            columnas.append(("tipo_comida", DetallePedido.tipo_comida))
+        elif criterio == "tipo_menu":
+            columnas.append(("tipo_menu_id", DetallePedido.tipo_menu_id))
+            columnas.append(("tipo_menu", TipoMenu.nombre))
+
+    consulta = (
+        select(
+            *[expr.label(clave) for clave, expr in columnas],
+            func.count().label("total"),
+            func.count().filter(DetallePedido.condicion == Condicion.regular.value).label("regulares"),
+            func.count().filter(DetallePedido.condicion == Condicion.excepcion.value).label("excepciones"),
+        )
+        .select_from(DetallePedido)
+        .join(Pedido, DetallePedido.pedido_id == Pedido.id)
+    )
+    if "sector" in agrupar:
+        consulta = consulta.join(Sectores, Pedido.sector_id == Sectores.id)
+    if "tipo_menu" in agrupar:
+        consulta = consulta.join(TipoMenu, DetallePedido.tipo_menu_id == TipoMenu.id)
+
+    if filtros.get("fecha_desde"):
+        consulta = consulta.where(Pedido.fecha >= filtros["fecha_desde"])
+    if filtros.get("fecha_hasta"):
+        consulta = consulta.where(Pedido.fecha <= filtros["fecha_hasta"])
+    if filtros.get("sector_id"):
+        consulta = consulta.where(Pedido.sector_id == filtros["sector_id"])
+    if filtros.get("tipo_comida"):
+        consulta = consulta.where(DetallePedido.tipo_comida == filtros["tipo_comida"])
+    if filtros.get("tipo_menu_id"):
+        consulta = consulta.where(DetallePedido.tipo_menu_id == filtros["tipo_menu_id"])
+
+    if columnas:
+        expresiones = [expr for _, expr in columnas]
+        consulta = consulta.group_by(*expresiones).order_by(*expresiones)
+    return [dict(fila._mapping) for fila in db.session.execute(consulta)]

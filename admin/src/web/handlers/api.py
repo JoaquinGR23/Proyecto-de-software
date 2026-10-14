@@ -51,6 +51,7 @@ from src.core.Repository.usuarios_repository import obtener_usuario_por_id
 from src.core.Repository.pedido_repository import obtener_pedido, crear_pedido_con_detalles, obtener_pedido_por_id,reemplazar_detalles_de_pedido,eliminar_pedido_con_detalles,listar_pedidos_filtrados,totales_de_pedidos
 from src.core.Repository.detalle_pedido_repository import listar_detalles_con_persona
 from src.core.services.pedido_service import armar_filas_pedido
+from src.core.services.resumen_service import resumen_de_pedidos
 from src.core.services.cupo_service import (
     crear_cupo as service_crear_cupo,
     editar_cupo as service_editar_cupo,
@@ -1060,6 +1061,30 @@ def api_rechazar_pedido(auth_id):
     return jsonify({"status": "success", "data": data}), 200
 
 #endregion - AUTORIZACIONES - Endpoints
+
+#region - RESÚMENES - Endpoints
+
+@api_bp.route('/summaries/requests', methods=['GET'])
+@token_requerido
+@api_permission_required('pedidos', 'ver')
+def api_resumen_pedidos():
+    """Resumen de comidas pedidas. Jefe de Servicio: limitado a su propio sector."""
+    usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
+    if usuario is None:
+        return jsonify({"status": "error", "message": "Usuario no encontrado"}), 401
+
+    sector_forzado = None
+    if request.usuario_actual.get("rol") == "Jefe de Servicio":
+        if usuario.sector_id is None:
+            return jsonify({"status": "error", "message": "Ud. debe tener un sector asignado para consultar resúmenes"}), 400
+        sector_forzado = usuario.sector_id
+
+    resultado, errores = resumen_de_pedidos(request.args, sector_forzado)
+    if errores:
+        return jsonify({"status": "error", "message": "Parámetros inválidos", "errors": errores}), 400
+    return jsonify(resultado), 200
+
+#endregion - RESÚMENES
 
 #region - QUOTAS (CUPOS) ENDPOINTS
 def _serializar_cupo(cupo):
@@ -2669,6 +2694,29 @@ def swagger_spec():
                             }
                         },
                         "401": {"description": "No autorizado (token no enviado o inválido)"}
+                    }
+                }
+            },
+             "/api/v1/summaries/requests": {
+                "get": {
+                    "tags": ["Resúmenes"],
+                    "summary": "Resumen de comidas pedidas (Servicio de Alimentación; Jefe de Servicio limitado a su sector)",
+                    "parameters": [
+                        {"name": "fecha_desde", "in": "query", "required": False, "schema": {"type": "string", "format": "date"}},
+                        {"name": "fecha_hasta", "in": "query", "required": False, "schema": {"type": "string", "format": "date"}},
+                        {"name": "sector_id", "in": "query", "required": False, "schema": {"type": "integer"},
+                         "description": "Ignorado si quien consulta es Jefe de Servicio: se usa su propio sector."},
+                        {"name": "tipo_comida", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}},
+                        {"name": "tipo_menu_id", "in": "query", "required": False, "schema": {"type": "integer"}},
+                        {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
+                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu. Ej: semana,comida"}
+                    ],
+                    "responses": {
+                        "200": {"description": "Totales de comidas pedidas (total, regulares y excepciones), agrupados según agrupar_por"},
+                        "400": {"description": "Filtros inválidos, o Jefe de Servicio sin sector asignado"},
+                        "401": {"description": "Token ausente o inválido"},
+                        "403": {"description": "Rol sin permiso (por ejemplo, Sector Comedor)"}
                     }
                 }
             },
