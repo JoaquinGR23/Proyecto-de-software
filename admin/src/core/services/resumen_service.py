@@ -74,24 +74,41 @@ def validar_filtros_resumen(args, sector_forzado=None):
     return filtros, agrupar, errores
 
 
+MEDIDAS_PEDIDOS = ("total", "regulares", "excepciones")
+MEDIDAS_AUTORIZACIONES = ("pedidas", "autorizadas", "diferencia")
+
+
+def _armar_resultado(filtros: dict, agrupar: list, filas: list, medidas: tuple) -> dict:
+    """Da formato final al resumen: períodos en ISO y total general de cada medida."""
+    for fila in filas:
+        if "periodo" in fila:
+            fila["periodo"] = fila["periodo"].isoformat()
+    return {
+        "filtros": {k: (v.isoformat() if isinstance(v, date) else v) for k, v in filtros.items()},
+        "agrupar_por": agrupar,
+        "data": filas,
+        "total_general": {m: sum(f[m] for f in filas) for m in medidas},
+    }
+
+
 def resumen_de_pedidos(args, sector_forzado=None):
     """Arma el resumen de comidas pedidas. Devuelve (resultado, errores)."""
     filtros, agrupar, errores = validar_filtros_resumen(args, sector_forzado)
     if errores:
         return None, errores
-
     filas = repo.resumen_pedidos(filtros, agrupar)
-    for fila in filas:
-        if "periodo" in fila:
-            fila["periodo"] = fila["periodo"].isoformat()
+    return _armar_resultado(filtros, agrupar, filas, MEDIDAS_PEDIDOS), None
 
-    return {
-        "filtros": {k: (v.isoformat() if isinstance(v, date) else v) for k, v in filtros.items()},
-        "agrupar_por": agrupar,
-        "data": filas,
-        "total_general": {
-            "total": sum(f["total"] for f in filas),
-            "regulares": sum(f["regulares"] for f in filas),
-            "excepciones": sum(f["excepciones"] for f in filas),
-        },
-    }, None
+
+def resumen_de_autorizaciones(args):
+    """Arma el resumen de comidas pedidas vs. autorizadas, con su diferencia.
+
+    Devuelve (resultado, errores).
+    """
+    filtros, agrupar, errores = validar_filtros_resumen(args)
+    if errores:
+        return None, errores
+    filas = repo.resumen_autorizaciones(filtros, agrupar)
+    for fila in filas:
+        fila["diferencia"] = fila["pedidas"] - fila["autorizadas"]
+    return _armar_resultado(filtros, agrupar, filas, MEDIDAS_AUTORIZACIONES), None

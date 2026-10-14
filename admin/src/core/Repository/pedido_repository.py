@@ -276,11 +276,12 @@ def autorizar_pedido_completo(pedido_id: int, decisiones: list, usuario_id: int)
         db.session.rollback()
         raise
 
-def resumen_pedidos(filtros: dict, agrupar: list) -> list:
-    """Cuenta solicitudes nominadas (detalles de pedido) con filtros y agrupamiento.
+def _resumen_agrupado(filtros: dict, agrupar: list, medidas: list) -> list:
+    """Consulta base de los resúmenes: filtra y agrupa solicitudes nominadas.
 
-    Cada fila devuelta es un dict con las claves del agrupamiento, 'total',
-    'regulares' y 'excepciones'. Sin agrupamiento devuelve una sola fila.
+    'medidas' son las columnas calculadas (expresiones con label) que cada
+    resumen quiere devolver. Cada fila es un dict con las claves del
+    agrupamiento más las medidas.
     """
     unidades = {"dia": "day", "semana": "week", "mes": "month"}
     columnas = []  # (clave, expresión)
@@ -299,12 +300,7 @@ def resumen_pedidos(filtros: dict, agrupar: list) -> list:
             columnas.append(("tipo_menu", TipoMenu.nombre))
 
     consulta = (
-        select(
-            *[expr.label(clave) for clave, expr in columnas],
-            func.count().label("total"),
-            func.count().filter(DetallePedido.condicion == Condicion.regular.value).label("regulares"),
-            func.count().filter(DetallePedido.condicion == Condicion.excepcion.value).label("excepciones"),
-        )
+        select(*[expr.label(clave) for clave, expr in columnas], *medidas)
         .select_from(DetallePedido)
         .join(Pedido, DetallePedido.pedido_id == Pedido.id)
     )
@@ -328,3 +324,20 @@ def resumen_pedidos(filtros: dict, agrupar: list) -> list:
         expresiones = [expr for _, expr in columnas]
         consulta = consulta.group_by(*expresiones).order_by(*expresiones)
     return [dict(fila._mapping) for fila in db.session.execute(consulta)]
+
+
+def resumen_pedidos(filtros: dict, agrupar: list) -> list:
+    """Resumen de comidas pedidas: total, regulares y excepciones."""
+    return _resumen_agrupado(filtros, agrupar, [
+        func.count().label("total"),
+        func.count().filter(DetallePedido.condicion == Condicion.regular.value).label("regulares"),
+        func.count().filter(DetallePedido.condicion == Condicion.excepcion.value).label("excepciones"),
+    ])
+
+
+def resumen_autorizaciones(filtros: dict, agrupar: list) -> list:
+    """Resumen de comidas pedidas vs. autorizadas (la diferencia la calcula el service)."""
+    return _resumen_agrupado(filtros, agrupar, [
+        func.count().label("pedidas"),
+        func.count().filter(DetallePedido.autorizado.is_(True)).label("autorizadas"),
+    ])
