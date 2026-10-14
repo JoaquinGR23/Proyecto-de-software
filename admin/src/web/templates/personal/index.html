@@ -7,34 +7,34 @@
 {% block content %}
 
   <!-- Tarjetas de estadísticas superiores -->
-  <div class="stats-row">
-    <div class="stat-card">
+  <section class="stats-row" aria-label="Estadísticas de personal">
+    <article class="stat-card">
       <span class="stat-card__label">Personal total</span>
       <span class="stat-card__value">{{ total if total is defined else personas | length }}</span>
-    </div>
-    <div class="stat-card">
+    </article>
+    <article class="stat-card">
       <span class="stat-card__label">Personal activo</span>
       <span class="stat-card__value">{{ personas | selectattr('activo') | list | length }}</span>
-    </div>
-  </div>
+    </article>
+  </section>
 
   <!-- Formulario de Búsqueda Avanzada -->
-  <div class="card" style="margin-bottom: 20px; padding: 20px;">
+  <search class="card" style="margin-bottom: 20px; padding: 20px;">
     <form method="get" action="{{ url_for('personal.index') }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: flex-end;">
         
         <div class="form-group">
-          <label style="font-size: 12px; font-weight: 600;">Nombre o Apellido</label>
-          <input type="text" name="nombre" value="{{ filtros_activos.get('nombre', '') }}" placeholder="Buscar por texto...">
+          <label for="filtro-nombre" style="font-size: 12px; font-weight: 600;">Nombre o Apellido</label>
+          <input type="text" id="filtro-nombre" name="nombre" value="{{ filtros_activos.get('nombre', '') }}" placeholder="Buscar por texto...">
         </div>
 
         <div class="form-group">
-          <label style="font-size: 12px; font-weight: 600;">DNI</label>
-          <input type="text" name="dni" value="{{ filtros_activos.get('dni', '') }}" placeholder="Número sin puntos">
+          <label for="filtro-dni" style="font-size: 12px; font-weight: 600;">DNI</label>
+          <input type="text" id="filtro-dni" name="dni" value="{{ filtros_activos.get('dni', '') }}" placeholder="Número sin puntos">
         </div>
 
         <div class="form-group">
-          <label style="font-size: 12px; font-weight: 600;">Estado</label>
-          <select name="estado">
+          <label for="filtro-estado" style="font-size: 12px; font-weight: 600;">Estado</label>
+          <select id="filtro-estado" name="estado">
               <option value="">-- Todos --</option>
               <option value="true" {% if filtros_activos.get('estado') == 'true' %}selected{% endif %}>Activo</option>
               <option value="false" {% if filtros_activos.get('estado') == 'false' %}selected{% endif %}>Inactivo</option>
@@ -42,8 +42,8 @@
         </div>
 
         <div class="form-group">
-          <label style="font-size: 12px; font-weight: 600;">Tipo de Personal</label>
-          <select name="tipo_personal">
+          <label for="filtro-tipo-personal" style="font-size: 12px; font-weight: 600;">Tipo de Personal</label>
+          <select id="filtro-tipo-personal" name="tipo_personal">
               <option value="">-- Todos --</option>
               {% for tp in tipos_personal %}
                 <option value="{{ tp.id }}" {% if filtros_activos.get('tipo_personal')|int == tp.id %}selected{% endif %}>{{ tp.nombre }}</option>
@@ -52,8 +52,8 @@
         </div>
 
         <div class="form-group">
-          <label style="font-size: 12px; font-weight: 600;">Sector</label>
-          <select name="sector">
+          <label for="filtro-sector" style="font-size: 12px; font-weight: 600;">Sector</label>
+          <select id="filtro-sector" name="sector">
               <option value="">-- Todos --</option>
               {% for sector in sectores %}
                 <option value="{{ sector.id }}" {% if filtros_activos.get('sector')|int == sector.id %}selected{% endif %}>{{ sector.nombre }}</option>
@@ -62,8 +62,8 @@
         </div>
 
         <div class="form-group">
-          <label style="font-size: 12px; font-weight: 600; color: var(--accent);">Ordenar por</label>
-          <select name="sort">
+          <label for="filtro-sort" style="font-size: 12px; font-weight: 600; color: var(--accent);">Ordenar por</label>
+          <select id="filtro-sort" name="sort">
               <option value="apellido_nombre" {% if filtros_activos.get('sort') == 'apellido_nombre' %}selected{% endif %}>Apellido y Nombre</option>
               <option value="dni" {% if filtros_activos.get('sort') == 'dni' %}selected{% endif %}>DNI</option>
               <option value="fecha_creacion" {% if filtros_activos.get('sort') == 'fecha_creacion' %}selected{% endif %}>Fecha de Creación</option>
@@ -71,8 +71,8 @@
         </div>
 
         <div class="form-group">
-          <label style="font-size: 12px; font-weight: 600; color: var(--accent);">Sentido</label>
-          <select name="order">
+          <label for="filtro-order" style="font-size: 12px; font-weight: 600; color: var(--accent);">Sentido</label>
+          <select id="filtro-order" name="order">
               <option value="asc" {% if filtros_activos.get('order') == 'asc' %}selected{% endif %}>Ascendente (A-Z)</option>
               <option value="desc" {% if filtros_activos.get('order') == 'desc' %}selected{% endif %}>Descendente (Z-A)</option>
           </select>
@@ -83,20 +83,20 @@
           <a href="{{ url_for('personal.index') }}" class="btn btn-secondary" style="flex: 1; justify-content: center; height: 38px; display: inline-flex; align-items: center;">Limpiar</a>
         </div>
     </form>
-  </div>
+  </search>
 
   <!-- Contenedor principal de la tabla -->
-  <!-- Contenedor principal de la tabla -->
-  <div class="card" style="overflow: visible;">
+  <section class="card" style="overflow: visible;">
     
     <!-- Barra de herramientas superior -->
-    <div class="toolbar" style="padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; width: 100%;">
-      <span style="font-size: 15px; font-weight: 600; color: var(--text-primary);">Listado de Personal</span>
+    <header class="toolbar" style="padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; width: 100%;">
+      <h2 style="font-size: 15px; font-weight: 600; color: var(--text-primary); margin: 0;">Listado de Personal</h2>
       
       <div style="display: flex; gap: 10px; align-items: center;">
-        <!-- Formulario inline directo para Subir el CSV -->
+        <!-- Formulario inline para Subir el CSV -->
         <form method="post" action="{{ url_for('personal.importar_csv') }}" enctype="multipart/form-data" style="display: flex; gap: 6px; align-items: center; margin: 0;">
-          <input type="file" name="archivo_csv" accept=".csv" required style="font-size: 12px; max-width: 200px;">
+          <label for="archivo_csv" class="visually-hidden" style="display: none;">Cargar archivo CSV</label>
+          <input type="file" id="archivo_csv" name="archivo_csv" accept=".csv" required style="font-size: 12px; max-width: 200px;">
           <button type="submit" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px;">
             📁 Cargar CSV
           </button>
@@ -106,20 +106,20 @@
           + Registrar Personal
         </a>
       </div>
-    </div>
+    </header>
 
     <!-- Contenedor responsivo con scroll lateral garantizado -->
     <div style="width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;">
       <table style="width: 100%; min-width: 800px; border-collapse: collapse; table-layout: auto;">
         <thead>
           <tr>
-            <th style="padding: 12px 16px;">Nombre y Apellido</th>
-            <th style="padding: 12px 16px;" class="mono">DNI</th>
-            <th style="padding: 12px 16px;">Tipo</th>
-            <th style="padding: 12px 16px;">Sector</th>
-            <th style="padding: 12px 16px;">Menú Predeterminado</th>
-            <th style="padding: 12px 16px;">Estado</th>
-            <th style="padding: 12px 16px; text-align: right; width: 210px; min-width: 210px;">Acciones</th>
+            <th scope="col" style="padding: 12px 16px;">Nombre y Apellido</th>
+            <th scope="col" style="padding: 12px 16px;" class="mono">DNI</th>
+            <th scope="col" style="padding: 12px 16px;">Tipo</th>
+            <th scope="col" style="padding: 12px 16px;">Sector</th>
+            <th scope="col" style="padding: 12px 16px;">Menú Predeterminado</th>
+            <th scope="col" style="padding: 12px 16px;">Estado</th>
+            <th scope="col" style="padding: 12px 16px; text-align: right; width: 210px; min-width: 210px;">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -181,7 +181,7 @@
     </div>
 
     <!-- Paginación -->
-    <div class="pagination">
+    <nav class="pagination" aria-label="Navegación de páginas">
       <div>
         Mostrando página <strong>{{ pagina_actual }}</strong> de <strong>{{ total_paginas }}</strong>
       </div>
@@ -189,15 +189,15 @@
       <div class="pagination__pages">
         <!-- Botón Anterior -->
         {% if pagina_actual > 1 %}
-          <a href="{{ url_for('personal.index', **dict(filtros_activos, page=pagina_actual - 1)) }}" class="pagination__page">&laquo;</a>
+          <a href="{{ url_for('personal.index', **dict(filtros_activos, page=pagina_actual - 1)) }}" class="pagination__page" aria-label="Página anterior">&laquo;</a>
         {% else %}
-          <span class="pagination__page is-disabled">&laquo;</span>
+          <span class="pagination__page is-disabled" aria-disabled="true">&laquo;</span>
         {% endif %}
 
         <!-- Números de Páginas -->
         {% for p in range(1, total_paginas + 1) %}
           {% if p == pagina_actual %}
-            <span class="pagination__page is-active">{{ p }}</span>
+            <span class="pagination__page is-active" aria-current="page">{{ p }}</span>
           {% else %}
             <a href="{{ url_for('personal.index', **dict(filtros_activos, page=p)) }}" class="pagination__page">{{ p }}</a>
           {% endif %}
@@ -205,13 +205,13 @@
 
         <!-- Botón Siguiente -->
         {% if pagina_actual < total_paginas %}
-          <a href="{{ url_for('personal.index', **dict(filtros_activos, page=pagina_actual + 1)) }}" class="pagination__page">&raquo;</a>
+          <a href="{{ url_for('personal.index', **dict(filtros_activos, page=pagina_actual + 1)) }}" class="pagination__page" aria-label="Página siguiente">&raquo;</a>
         {% else %}
-          <span class="pagination__page is-disabled">&raquo;</span>
+          <span class="pagination__page is-disabled" aria-disabled="true">&raquo;</span>
         {% endif %}
       </div>
-    </div>
+    </nav>
 
-  </div>
+  </section>
 
 {% endblock %}
