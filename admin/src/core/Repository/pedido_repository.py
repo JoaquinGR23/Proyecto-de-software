@@ -7,6 +7,8 @@ from src.core.models.tipo_menu import TipoMenu
 from src.core.models.enums import Condicion
 from datetime import datetime, timezone, date
 from sqlalchemy import Date, cast, func, literal_column, select
+from datetime import datetime, timezone, date
+from sqlalchemy import func
 from src.core.models.enums import EstadoPedido
 
 def crear_pedido(pedido: Pedido) -> Pedido:
