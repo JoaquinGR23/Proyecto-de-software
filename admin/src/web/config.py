@@ -1,28 +1,19 @@
 from os import environ
-import logging
-from logging.handlers import RotatingFileHandler
-import os
-
 
 class Config:
     """Configuración base para la aplicación Flask."""
     TESTING = False
-    SECRET_KEY = environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
+    SECRET_KEY = "secret_key"
     SESSION_TYPE = "filesystem"
     SQLALCHEMY_ENGINE_OPTIONS = {
-        "pool_size": 10,
-        "pool_recycle": 60,
+        "pool_size": 10, 
+        "pool_recycle": 60, 
         "pool_pre_ping": True
     }
-    # Logging
-    LOG_LEVEL = environ.get("LOG_LEVEL", "INFO")
-    LOG_FILE = environ.get("LOG_FILE", "logs/app.log")
-
 
 class ProductionConfig(Config):
     """Configuración de producción para la aplicación Flask."""
     SQLALCHEMY_ENGINES = {"default": environ.get("URL") or environ.get("DATABASE_URL")}
-
 
 class DevelopmentConfig(Config):
     """Configuración de desarrollo para la aplicación Flask."""
@@ -41,59 +32,8 @@ class TestingConfig(Config):
     """Configuración de pruebas para la aplicación Flask."""
     TESTING = True
 
-
 config = {
     "development": DevelopmentConfig,
     "production": ProductionConfig,
     "testing": TestingConfig
 }
-
-
-def configure_logging(app):
-    """Configura el logging de la aplicación: consola + archivo con rotación.
-
-    Crea el directorio de logs si no existe (exist_ok=True). Usa RotatingFileHandler
-    con 10MB por archivo y 5 backups. Nivel configurable por LOG_LEVEL (default INFO).
-    Loguea warning si SECRET_KEY usa el valor de desarrollo.
-    """
-    log_level = getattr(logging, app.config.get("LOG_LEVEL", "INFO").upper(), logging.INFO)
-    log_file = app.config.get("LOG_FILE", "logs/app.log")
-
-    # Crear directorio de logs si no existe
-    log_dir = os.path.dirname(log_file)
-    if log_dir and not os.path.exists(log_dir):
-        os.makedirs(log_dir, exist_ok=True)
-
-    # Formato común
-    formatter = logging.Formatter(
-        "%(asctime)s %(levelname)s %(name)s: %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S"
-    )
-
-    # Handler consola
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(formatter)
-    console_handler.setLevel(log_level)
-
-    # Handler archivo con rotación (10MB, 5 backups)
-    file_handler = RotatingFileHandler(log_file, maxBytes=10_000_000, backupCount=5, encoding="utf-8")
-    file_handler.setFormatter(formatter)
-    file_handler.setLevel(log_level)
-
-    # Configurar root logger
-    root_logger = logging.getLogger()
-    root_logger.setLevel(log_level)
-    root_logger.handlers.clear()
-    root_logger.addHandler(console_handler)
-    root_logger.addHandler(file_handler)
-
-    # Logger específico de la app
-    app.logger.setLevel(log_level)
-    app.logger.info("Logging configurado: nivel=%s archivo=%s", log_level, log_file)
-
-    # Warning si SECRET_KEY usa valor por defecto
-    if app.config.get("SECRET_KEY") == "dev-secret-key-change-in-production":
-        app.logger.warning(
-            "SECRET_KEY no configurada en variable de entorno, "
-            "usando valor de desarrollo. Configurar SECRET_KEY en producción."
-        )
