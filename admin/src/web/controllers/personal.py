@@ -261,7 +261,7 @@ def importar_csv():
         import io
         stream = io.StringIO(file.stream.read().decode('utf-8'))
         reader = csv.DictReader(stream)
-        columnas_requeridas = {'dni', 'nombre', 'apellido', 'tipo_personal_id', 'sector_id', 'tipo_menu_id'}
+        columnas_requeridas = {'dni', 'nombre', 'apellido', 'tipo_personal', 'sector', 'tipo_menu'}
         if not columnas_requeridas.issubset(set(reader.fieldnames or [])):
             faltantes = columnas_requeridas - set(reader.fieldnames or [])
             logger.warning(
