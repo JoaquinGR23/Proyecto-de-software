@@ -4,23 +4,33 @@ from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.personal import Personal
 from src.core.models.sectores import Sectores
 from src.core.models.tipo_menu import TipoMenu
-from datetime import datetime, timezone
+from src.core.models.enums import Condicion
+from datetime import datetime, timezone, date
+from sqlalchemy import Date, cast, func, literal_column, select
+from datetime import datetime, timezone, date
 from sqlalchemy import func
 from src.core.models.enums import EstadoPedido
 
 def crear_pedido(pedido: Pedido) -> Pedido:
+    """Guarda un pedido (sin detalles) y lo devuelve."""
     db.session.add(pedido)
     db.session.commit()
     return pedido
 
+
 def listar_pedidos():
+    """Devuelve todos los pedidos registrados."""
     return db.session.query(Pedido).all()
 
+
 def obtener_pedido(sector_id: int, fecha) -> Pedido | None:
+    """Busca el pedido de un sector para una fecha; devuelve None si no existe."""
     return db.session.query(Pedido).filter_by(sector_id=sector_id, fecha=fecha).first()
 
+
 def actualizar_pedido(id: int, **campos) -> Pedido | None:
-    pedido = db.session.query(Pedido).get(id)
+    """Actualiza los campos indicados de un pedido; devuelve None si no existe."""
+    pedido = db.session.get(Pedido, id)
     if pedido is None:
         return None
     for campo, valor in campos.items():
@@ -29,6 +39,12 @@ def actualizar_pedido(id: int, **campos) -> Pedido | None:
     return pedido
 
 def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=None, tipo_comida=None, person_id=None):
+    """Consulta las comidas autorizadas aplicando los filtros recibidos.
+
+    Exige al menos un filtro (person_id alcanza por sí solo). Devuelve
+    (exito, mensaje_error, resultados), donde cada resultado es una tupla
+    (detalle, pedido, persona, sector, tipo_menu).
+    """
     # Si viene person_id, no exigimos otros filtros de búsqueda
     if not any([fecha, dni, nombre, sector_id, tipo_comida, person_id]):
         return False, "Debe especificar al menos un filtro de búsqueda.", []
@@ -46,6 +62,11 @@ def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=Non
         query = query.filter(Personal.id == person_id)
 
     if fecha:
+        if isinstance(fecha, str):
+            try:
+                fecha = date.fromisoformat(fecha.strip())
+            except ValueError:
+                return False, "Formato de fecha inválido. Use YYYY-MM-DD.", []
         query = query.filter(Pedido.fecha == fecha)
         
     if dni:
@@ -67,6 +88,7 @@ def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=Non
     resultados = query.all()
     return True, None, resultados
 def crear_pedido_con_detalles(pedido: Pedido, detalles: list) -> Pedido:
+    """Guarda un pedido junto con sus solicitudes nominadas en una sola transacción."""
     try:
         db.session.add(pedido)
         db.session.flush()   # genera pedido.id sin cerrar la transacción
@@ -79,10 +101,14 @@ def crear_pedido_con_detalles(pedido: Pedido, detalles: list) -> Pedido:
         raise
     return pedido
 
+
 def obtener_pedido_por_id(id: int) -> Pedido | None:
-    return db.session.query(Pedido).get(id)
+    """Devuelve un pedido por su ID, o None si no existe."""
+    return db.session.get(Pedido, id)
+
 
 def reemplazar_detalles_de_pedido(pedido: Pedido, filas: list) -> Pedido:
+    """Reemplaza todas las solicitudes nominadas de un pedido por las nuevas."""
     try:
         db.session.query(DetallePedido).filter_by(pedido_id=pedido.id).delete()
         for f in filas:
@@ -95,14 +121,16 @@ def reemplazar_detalles_de_pedido(pedido: Pedido, filas: list) -> Pedido:
         raise
     return pedido
 
+
 def eliminar_pedido_con_detalles(pedido: Pedido) -> None:
+    """Elimina un pedido y todas sus solicitudes nominadas."""
     try:
         db.session.query(DetallePedido).filter_by(pedido_id=pedido.id).delete()
         db.session.delete(pedido)
         db.session.commit()
     except Exception:
         db.session.rollback()
-        raise    
+        raise   
 
 def listar_pedidos_filtrados(sector_id: int, filtros: dict, pagina: int, por_pagina: int = 25):
     """Pedidos de un sector con filtros y paginación. Devuelve (pedidos, total)."""
@@ -274,3 +302,69 @@ def autorizar_pedido_completo(pedido_id: int, decisiones: list, usuario_id: int)
     except Exception:
         db.session.rollback()
         raise
+
+def _resumen_agrupado(filtros: dict, agrupar: list, medidas: list) -> list:
+    """Consulta base de los resúmenes: filtra y agrupa solicitudes nominadas.
+
+    'medidas' son las columnas calculadas (expresiones con label) que cada
+    resumen quiere devolver. Cada fila es un dict con las claves del
+    agrupamiento más las medidas.
+    """
+    unidades = {"dia": "day", "semana": "week", "mes": "month"}
+    columnas = []  # (clave, expresión)
+    for criterio in agrupar:
+        if criterio in unidades:
+            # literal_column: el mismo texto en SELECT y GROUP BY (un parámetro bind rompería el GROUP BY)
+            unidad = literal_column(f"'{unidades[criterio]}'")
+            columnas.append(("periodo", cast(func.date_trunc(unidad, Pedido.fecha), Date)))
+        elif criterio == "sector":
+            columnas.append(("sector_id", Pedido.sector_id))
+            columnas.append(("sector", Sectores.nombre))
+        elif criterio == "comida":
+            columnas.append(("tipo_comida", DetallePedido.tipo_comida))
+        elif criterio == "tipo_menu":
+            columnas.append(("tipo_menu_id", DetallePedido.tipo_menu_id))
+            columnas.append(("tipo_menu", TipoMenu.nombre))
+
+    consulta = (
+        select(*[expr.label(clave) for clave, expr in columnas], *medidas)
+        .select_from(DetallePedido)
+        .join(Pedido, DetallePedido.pedido_id == Pedido.id)
+    )
+    if "sector" in agrupar:
+        consulta = consulta.join(Sectores, Pedido.sector_id == Sectores.id)
+    if "tipo_menu" in agrupar:
+        consulta = consulta.join(TipoMenu, DetallePedido.tipo_menu_id == TipoMenu.id)
+
+    if filtros.get("fecha_desde"):
+        consulta = consulta.where(Pedido.fecha >= filtros["fecha_desde"])
+    if filtros.get("fecha_hasta"):
+        consulta = consulta.where(Pedido.fecha <= filtros["fecha_hasta"])
+    if filtros.get("sector_id"):
+        consulta = consulta.where(Pedido.sector_id == filtros["sector_id"])
+    if filtros.get("tipo_comida"):
+        consulta = consulta.where(DetallePedido.tipo_comida == filtros["tipo_comida"])
+    if filtros.get("tipo_menu_id"):
+        consulta = consulta.where(DetallePedido.tipo_menu_id == filtros["tipo_menu_id"])
+
+    if columnas:
+        expresiones = [expr for _, expr in columnas]
+        consulta = consulta.group_by(*expresiones).order_by(*expresiones)
+    return [dict(fila._mapping) for fila in db.session.execute(consulta)]
+
+
+def resumen_pedidos(filtros: dict, agrupar: list) -> list:
+    """Resumen de comidas pedidas: total, regulares y excepciones."""
+    return _resumen_agrupado(filtros, agrupar, [
+        func.count().label("total"),
+        func.count().filter(DetallePedido.condicion == Condicion.regular.value).label("regulares"),
+        func.count().filter(DetallePedido.condicion == Condicion.excepcion.value).label("excepciones"),
+    ])
+
+
+def resumen_autorizaciones(filtros: dict, agrupar: list) -> list:
+    """Resumen de comidas pedidas vs. autorizadas (la diferencia la calcula el service)."""
+    return _resumen_agrupado(filtros, agrupar, [
+        func.count().label("pedidas"),
+        func.count().filter(DetallePedido.autorizado.is_(True)).label("autorizadas"),
+    ])
