@@ -73,33 +73,9 @@ def listar_usuarios_busqueda(filtros: dict, pagina_actual: int = 1, por_pagina: 
     return usuarios_paginados, total_filtrados
 
 
-def actualizar_usuario(id: int, **campos) -> Usuarios | None:
-    """Actualiza un usuario existente en la base de datos."""
-    usuario = db.session.query(Usuarios).get(id)
-    if usuario is None:
-        return None
-
-    for campo, valor in campos.items():
-        setattr(usuario, campo, valor)
-
-    db.session.commit()
-    return usuario
-
-
 def existe_usuario(email: str) -> Usuarios | None:
     """Verifica si un usuario con el correo electrónico proporcionado ya existe en la base de datos."""
     return db.session.query(Usuarios).filter_by(email=email).first()
-
-
-def cambiar_rol_de_usuario(user_id: int, nuevo_rol_id: int) -> Usuarios | None:
-    """Cambia el rol de un usuario existente en la base de datos."""
-    usuario = db.session.query(Usuarios).get(user_id)
-    if usuario is None:
-        return None
-
-    usuario.rol_id = nuevo_rol_id
-    db.session.commit()
-    return usuario
 
 
 def obtener_usuario_por_id(id: int) -> Usuarios | None:

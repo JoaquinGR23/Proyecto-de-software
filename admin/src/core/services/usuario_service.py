@@ -57,12 +57,13 @@ def _validar_datos_edicion(usuario: Usuarios, datos: dict) -> list[str]:
     rol_obj = obtener_rol_por_id(rol_id) if rol_id else None
     if rol_obj and rol_obj.nombre == ROL_JEFE:
         try:
-            sector_id = int(sector_id_raw) if sector_id_raw is not None else None
+            #si el usuario deja el sector vacío, lo interpretamos como None (opcional)
+            sector_id = int(sector_id_raw) if (sector_id_raw is not None and sector_id_raw != "") else None
         except (TypeError, ValueError):
             sector_id = None
-        if sector_id is None:
-            errores.append("El sector es obligatorio para el rol Jefe de Servicio.")
-        elif not _existe_sector(sector_id):
+            
+        #se eligio un sector, pero no existe en la base de datos
+        if sector_id is not None and not _existe_sector(sector_id):
             errores.append("El sector seleccionado no existe.")
     else:
         pass
@@ -90,18 +91,20 @@ def editar_usuario(usuario_id: int, datos: dict) -> tuple[Usuarios | None, list[
 
     rol_id = int(datos["rol_id"])
     rol_obj = obtener_rol_por_id(rol_id)
-    sector_id = None
+    
+    #si el rol es Jefe de Servicio, se permite asignar un sector (o dejarlo vacío). Para cualquier otro rol, se limpia el sector.
     if rol_obj and rol_obj.nombre == ROL_JEFE:
-        sector_id = int(datos["sector_id"]) if datos.get("sector_id") else None
+        sector_id = int(datos["sector_id"]) if (datos.get("sector_id") and datos["sector_id"] != "") else None
     else:
         sector_id = None
 
     campos = {k: datos[k] for k in CAMPOS_EDITABLES if k in datos and k != "sector_id"}
     campos["rol_id"] = rol_id
-    if sector_id is not None:
-        campos["sector_id"] = sector_id
+    
+    campos["sector_id"] = sector_id
 
     contrasena = datos.get("contrasena", "").strip()
+    
     if contrasena:
         campos["contrasena"] = contrasena
 
