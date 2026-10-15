@@ -1,11 +1,13 @@
 import math
 from datetime import date, datetime, timedelta, timezone
 from functools import wraps
+import logging
 
 import jwt
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, current_app
 from sqlalchemy.exc import IntegrityError
 
+from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.models.enums import EstadoPedido, TipoComida
 from src.core.models.pedido import Pedido
 from src.core.models.usuarios import Usuarios
@@ -13,13 +15,14 @@ from src.core.Repository.ajuste_repository import obtener_ajustes
 from src.core.Repository.detalle_pedido_repository import listar_detalles_con_persona
 from src.core.Repository.menu_repository import listar_tipos_menu
 from src.core.Repository.pedido_repository import (
-    crear_pedido_con_detalles,
+    crear_pedidos_con_detalles,
     eliminar_pedido_con_detalles,
     listar_pedidos_filtrados,
     obtener_comidas_autorizadas,
     obtener_pedido,
     obtener_pedido_por_id,
     reemplazar_detalles_de_pedido,
+    fechas_con_pedido,
     totales_de_pedidos,
 )
 from src.core.Repository.sectores_repository import (
@@ -43,9 +46,10 @@ from src.core.services.cupo_service import (
     crear_cupo as service_crear_cupo,
     editar_cupo as service_editar_cupo,
     listar_cupos as service_listar_cupos,
+    eliminar_cupo as service_eliminar_cupo,
 )
 from src.core.services.login_service import autenticar_usuario
-from src.core.services.pedido_service import armar_filas_pedido
+from src.core.services.pedido_service import armar_filas_pedido, armar_fechas_pedido
 from src.core.services.personal_service import (
     actualizar_personal,
     crear_personal,
@@ -69,9 +73,12 @@ from src.core.services.entrega_service import (
 
 from src.core.services.usuario_service import editar_usuario as service_editar_usuario
 
-SECRET_KEY = "clave_secreta_hospital_grupo16"  # Cambiar a una clave más segura en producción
-
 api_bp = Blueprint('api', __name__, url_prefix='/api/v1')
+
+
+def _get_secret_key():
+    """Obtiene la SECRET_KEY desde la configuración de la app actual."""
+    return current_app.config["SECRET_KEY"]
 
 
 def token_requerido(f):
@@ -80,6 +87,9 @@ def token_requerido(f):
     Además de validar la firma y la expiración del token, recarga al usuario desde la base:
     si fue eliminado o bloqueado se rechaza, y el rol y el sector que usa el resto de la API
     son los actuales y no los que tenía al iniciar sesión.
+
+    Si el sitio está en mantenimiento (ajustes.sitio_deshabilitado=True), responde 503
+    DESPUÉS de validar el token (orden: 401 primero, 503 después).
     """
     @wraps(f)
     def decorada(*args, **kwargs):
@@ -96,7 +106,7 @@ def token_requerido(f):
             return jsonify({"status": "error", "message": "Falta el token de acceso"}), 401
 
         try:
-            datos = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+            datos = jwt.decode(token, _get_secret_key(), algorithms=["HS256"])
         except jwt.ExpiredSignatureError:
             return jsonify({"status": "error", "message": "El token ha expirado"}), 401
         except jwt.InvalidTokenError:
@@ -114,6 +124,15 @@ def token_requerido(f):
         datos["rol_id"] = usuario.rol_id
         datos["sector_id"] = usuario.sector_id
         request.usuario_actual = datos
+
+        # Chequeo de mantenimiento DESPUÉS de validar token (401 primero, 503 después)
+        from src.core.Repository.ajuste_repository import obtener_ajustes
+        ajustes = obtener_ajustes()
+        if ajustes and ajustes.sitio_deshabilitado:
+            return jsonify({
+                "status": "error",
+                "message": ajustes.mensaje_mantenimiento
+            }), 503
 
         return f(*args, **kwargs)
     return decorada
@@ -144,16 +163,32 @@ def status():
 
 @api_bp.route('/auth/login', methods=['POST'])
 def api_login():
-    """Autentica con email y contraseña y devuelve un token JWT con vigencia de 2 horas."""
-    
+    """Autentica con email y contraseña y devuelve un token JWT con vigencia de 2 horas.
+
+    Si el sitio está en mantenimiento (ajustes.sitio_deshabilitado=True), responde 503
+    ANTES de validar credenciales.
+    """
+    logger = logging.getLogger(__name__)
+
+    # Chequeo de mantenimiento ANTES de validar credenciales
+    from src.core.Repository.ajuste_repository import obtener_ajustes
+    ajustes = obtener_ajustes()
+    if ajustes and ajustes.sitio_deshabilitado:
+        return jsonify({
+            "status": "error",
+            "message": ajustes.mensaje_mantenimiento
+        }), 503
+
     datos = request.get_json() or {}
     email = datos.get("email")
     password = datos.get("password")
 
     user = autenticar_usuario(email, password)
     if user is None:
+        logger.warning("Login API fallo email=%s motivo=credenciales_invalidas", email)
         return jsonify({"status": "error", "message": "Usuario o contraseña incorrectos"}), 401
-
+    if not user.activo:
+        return jsonify({"status": "error", "message": "Usuario inactivo"}), 401
     # La API no usa session. Genera un Token JWT y lo devuelve
     token = jwt.encode({
         "user_id": user.id,
@@ -161,7 +196,9 @@ def api_login():
         "rol": user.rol.nombre,
         "rol_id": user.rol_id,
         "exp": datetime.now(timezone.utc) + timedelta(hours=2)
-    }, SECRET_KEY, algorithm="HS256")
+    }, _get_secret_key(), algorithm="HS256")
+
+    logger.info("Login API éxito actor_id=%d email=%s rol=%s", user.id, user.email, user.rol.nombre)
 
     return jsonify({
         "status": "success",
@@ -373,8 +410,7 @@ def listar_personal_api():
     # --- Paginación ---
     pagina = max(request.args.get('page', 1, type=int), 1)
 
-    ajustes = obtener_ajustes()
-    por_pagina = ajustes.items_por_pagina if ajustes else 25
+    por_pagina = obtener_items_por_pagina()
 
     # 2. Resolver sector y rol de Jefe de Servicio mediante el Service
     sector_id, es_jefe_servicio = resolver_sector_para_busqueda(
@@ -719,8 +755,7 @@ def listar_personal_por_sector_api(sector_id):
     # Parámetros de paginación
     pagina = max(request.args.get('page', 1, type=int), 1)
 
-    ajustes = obtener_ajustes()
-    por_pagina = min(ajustes.items_por_pagina, 25) if ajustes else 25
+    por_pagina = obtener_items_por_pagina()
 
     # 2. Delegar consulta y control de permisos al Service
     exito, tipo_error, resultado = listar_personal_por_sector(
@@ -950,7 +985,11 @@ def listar_tipos_personal_api():
 @token_requerido
 @api_permission_required('pedidos', 'crear')
 def api_crear_pedido():
-    """Crea un pedido nominado para el sector del Jefe de Servicio autenticado."""
+    """Crea pedidos nominados para el sector del Jefe de Servicio autenticado.
+
+    Con periodicidad semanal o mensual crea un pedido por cada día libre del
+    rango; los días en que el sector ya tenía pedido se informan como omitidos.
+    """
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or usuario.sector_id is None:
         return jsonify({"status": "error", "message": "Ud. debe tener un sector asignado para realizar pedidos"}), 400
@@ -961,42 +1000,52 @@ def api_crear_pedido():
 
     datos = request.get_json() or {}
 
-    try:
-        fecha = date.fromisoformat(datos.get("fecha") or "")
-    except ValueError:
-        return jsonify({"status": "error", "message": "La fecha es obligatoria con formato AAAA-MM-DD"}), 400
+    fechas, mensaje = armar_fechas_pedido(datos)
+    if mensaje:
+        return jsonify({"status": "error", "message": mensaje}), 400
 
     comidas = datos.get("comidas")
     if not comidas:
         return jsonify({"status": "error", "message": "Falta el detalle de comidas"}), 400
 
-    if obtener_pedido(usuario.sector_id, fecha):
-        return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para esa fecha"}), 409
+    ocupadas = fechas_con_pedido(usuario.sector_id, fechas)
+    libres = [f for f in fechas if f not in ocupadas]
+    omitidos = [f.isoformat() for f in fechas if f in ocupadas]
+    if not libres:
+        return jsonify({
+            "status": "error",
+            "message": "Su sector ya tiene un pedido para todas las fechas indicadas",
+            "omitidos": omitidos,
+        }), 409
 
-    filas, mensaje = armar_filas_pedido(comidas, usuario)
-    if mensaje:
-        return jsonify({"status": "error", "message": mensaje}), 400
+    lotes = []
+    for fecha in libres:
+        # Cada pedido necesita sus propias filas de detalle
+        filas, mensaje = armar_filas_pedido(comidas, usuario)
+        if mensaje:
+            return jsonify({"status": "error", "message": mensaje}), 400
+        pedido = Pedido(
+            sector_id=usuario.sector_id,
+            fecha=fecha,
+            estado=EstadoPedido.confirmado.value,
+            creado_por=usuario.id,
+        )
+        lotes.append((pedido, filas))
 
-    pedido = Pedido(
-        sector_id=usuario.sector_id,
-        fecha=fecha,
-        estado=EstadoPedido.confirmado.value,
-        creado_por=usuario.id,
-    )
     try:
-        crear_pedido_con_detalles(pedido, filas)
+        crear_pedidos_con_detalles(lotes)
     except IntegrityError:
-        return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para esa fecha"}), 409
+        return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para alguna de las fechas indicadas"}), 409
 
     return jsonify({
         "status": "success",
-        "message": "Pedido creado con éxito",
-        "id": pedido.id,
-        "fecha": fecha.isoformat(),
-        "estado": pedido.estado,
-        "total_detalles": len(filas)
+        "message": f"Se crearon {len(lotes)} pedido(s)",
+        "creados": [
+            {"id": p.id, "fecha": p.fecha.isoformat(), "estado": p.estado, "total_detalles": len(filas)}
+            for p, filas in lotes
+        ],
+        "omitidos": omitidos,
     }), 201
-
 
 @api_bp.route('/requests/<int:request_id>', methods=['GET'])
 @token_requerido
@@ -1075,7 +1124,8 @@ def api_modificar_pedido(request_id):
             nueva_fecha = date.fromisoformat(datos["fecha"])
         except (ValueError, TypeError):
             return jsonify({"status": "error", "message": "La fecha debe tener formato AAAA-MM-DD"}), 400
-
+        if nueva_fecha != pedido.fecha and nueva_fecha < date.today():
+            return jsonify({"status": "error", "message": "No se puede mover un pedido a una fecha pasada"}), 400
         existente = obtener_pedido(usuario.sector_id, nueva_fecha)
         if existente and existente.id != pedido.id:
             return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para esa fecha"}), 409
@@ -1149,8 +1199,7 @@ def api_listar_pedidos():
         filtros["tipo_menu_id"] = tipo_menu_id
 
     pagina = max(request.args.get("page", 1, type=int), 1)
-    ajustes = obtener_ajustes()
-    por_pagina = ajustes.items_por_pagina if ajustes else 25
+    por_pagina = obtener_items_por_pagina()
 
     pedidos, total = listar_pedidos_filtrados(usuario.sector_id, filtros, pagina, por_pagina)
 
@@ -1384,7 +1433,7 @@ def listar_quotas():
         "data": resultado,
         "pagination": {
             "page": pagina_actual,
-            "per_page": len(resultado),
+            "per_page": obtener_items_por_pagina(),
             "total": total,
             "total_pages": total_paginas
         }
@@ -1415,6 +1464,10 @@ def obtener_quota(cupo_id):
 @api_permission_required('cupos', 'crear')
 def crear_quota():
     """Crear un nuevo cupo."""
+    logger = logging.getLogger(__name__)
+    actor_id = request.usuario_actual.get("user_id")
+    actor_email = request.usuario_actual.get("email")
+
     datos = request.get_json() or {}
 
     # Validaciones básicas de campos requeridos
@@ -1455,6 +1508,11 @@ def crear_quota():
             return jsonify({"status": "error", "message": errores[0].mensaje}), 409
         return jsonify({"status": "error", "message": errores[0].mensaje}), 400
 
+    logger.info(
+        "Crear cupo API actor_id=%s actor_email=%s cupo_id=%d sector_id=%d tipo_comida=%s cantidad=%d",
+        actor_id, actor_email, cupo_creado.id, sector_id, tipo_comida, cantidad
+    )
+
     return jsonify({"data": _serializar_cupo(cupo_creado)}), 201
 
 
@@ -1463,6 +1521,10 @@ def crear_quota():
 @api_permission_required('cupos', 'editar')
 def actualizar_quota(cupo_id):
     """Actualizar un cupo existente."""
+    logger = logging.getLogger(__name__)
+    actor_id = request.usuario_actual.get("user_id")
+    actor_email = request.usuario_actual.get("email")
+
     from src.core.Repository.cupo_repository import obtener_cupo_por_id
 
     cupo = obtener_cupo_por_id(cupo_id)
@@ -1476,6 +1538,9 @@ def actualizar_quota(cupo_id):
     datos = request.get_json() or {}
     if not datos:
         return jsonify({"status": "error", "message": "Sin datos para actualizar"}), 400
+
+    # Capturar campos que se van a cambiar para el log
+    campos_cambiados = list(datos.keys())
 
     # Validar tipo_comida si viene
     if "tipo_comida" in datos:
@@ -1513,7 +1578,43 @@ def actualizar_quota(cupo_id):
             return jsonify({"status": "error", "message": errores[0].mensaje}), 404
         return jsonify({"status": "error", "message": errores[0].mensaje}), 400
 
+    logger.info(
+        "Actualizar cupo API actor_id=%s actor_email=%s cupo_id=%d campos_cambiados=%s",
+        actor_id, actor_email, cupo_id, campos_cambiados
+    )
+
     return jsonify({"data": _serializar_cupo(cupo_actualizado)}), 200
+
+
+@api_bp.route('/quotas/<int:cupo_id>', methods=['DELETE'])
+@api_bp.route('/quotas/<int:cupo_id>', methods=['DELETE'])
+@token_requerido
+@api_permission_required('cupos', 'eliminar')
+def eliminar_quota(cupo_id):
+    """Eliminar un cupo por ID."""
+    logger = logging.getLogger(__name__)
+    actor_id = request.usuario_actual.get("user_id")
+    actor_email = request.usuario_actual.get("email")
+
+    from src.core.Repository.cupo_repository import obtener_cupo_por_id
+
+    cupo = obtener_cupo_por_id(cupo_id)
+    if cupo is None:
+        return jsonify({"status": "error", "message": "Cupo no encontrado"}), 404
+
+    ok, errores = service_eliminar_cupo(cupo_id)
+
+    if not ok:
+        if any(e.codigo == "no_encontrado" for e in errores):
+            return jsonify({"status": "error", "message": errores[0].mensaje}), 404
+        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
+
+    logger.info(
+        "Eliminar cupo API actor_id=%s actor_email=%s cupo_id=%d",
+        actor_id, actor_email, cupo_id
+    )
+
+    return jsonify({"status": "success", "message": "Cupo eliminado correctamente"}), 200
 
 # endregion - QUOTAS (CUPOS) ENDPOINTS
 
@@ -1840,7 +1941,7 @@ def swagger_spec():
                     },
                     "responses": {
                         "200": {"description": "Autenticación exitosa"},
-                        "401": {"description": "Usuario o contraseña incorrectos"}
+                        "401": {"description": "Usuario o contraseña incorrectos | Usuario inactivo"}
                     }
                 }
             },
@@ -1874,8 +1975,8 @@ def swagger_spec():
                 },
                 "post": {
                     "tags": ["Pedidos (Jefe de Servicio)"],
-                    "summary": "Crear un pedido de comidas (Jefe de Servicio)",
-                    "description": "El sector se toma del usuario autenticado. Las personas que exceden el cupo quedan como Excepción.",
+                    "summary": "Crear pedidos de comidas con periodicidad (Jefe de Servicio)",
+                    "description": "El sector se toma del usuario autenticado. Se crea un pedido por cada día que cubre la carga: diaria = 1 día; semanal = 7 días desde la fecha de inicio; mensual = hasta el día anterior al mismo día del mes siguiente. Los días en que el sector ya tenía un pedido se omiten y se informan en 'omitidos'. Las personas que exceden el cupo quedan como Excepción. No admite fechas pasadas.",
                     "requestBody": {
                         "required": True,
                         "content": {
@@ -1883,7 +1984,24 @@ def swagger_spec():
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "fecha": {"type": "string", "format": "date", "example": "2026-10-10"},
+                                        "periodicidad": {
+                                            "type": "string",
+                                            "enum": ["diaria", "semanal", "mensual"],
+                                            "default": "diaria",
+                                            "description": "Si se omite se asume diaria"
+                                        },
+                                        "fecha": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "description": "Día de inicio de la carga (AAAA-MM-DD)",
+                                            "example": "2026-10-20"
+                                        },
+                                        "fecha_hasta": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "description": "Opcional. Si se envía debe coincidir con el fin calculado según la periodicidad",
+                                            "example": "2026-10-20"
+                                        },
                                         "comidas": {
                                             "type": "object",
                                             "description": "Ids de personas por tipo de comida",
@@ -1900,11 +2018,11 @@ def swagger_spec():
                         }
                     },
                     "responses": {
-                        "201": {"description": "Pedido creado"},
-                        "400": {"description": "Datos inválidos o persona inactiva / de otro sector"},
+                        "201": {"description": "Pedidos creados. Devuelve 'creados' (id, fecha, estado y total_detalles de cada uno) y 'omitidos' (fechas que ya tenían pedido)"},
+                        "400": {"description": "Datos inválidos: periodicidad, fecha (formato o pasada), fecha_hasta que no coincide, falta el detalle, persona inactiva o de otro sector"},
                         "401": {"description": "Falta el token o es inválido"},
-                        "403": {"description": "El usuario no es Jefe de Servicio"},
-                        "409": {"description": "Ya existe un pedido del sector para esa fecha"}
+                        "403": {"description": "El usuario no tiene permiso pedidos.crear"},
+                        "409": {"description": "El sector ya tiene pedido en todas las fechas indicadas (devuelve 'omitidos')"}
                     }
                 }
             },
@@ -2207,6 +2325,20 @@ def swagger_spec():
                         "403": {"description": "Sin permiso cupos.editar o Jefe de Servicio"},
                         "404": {"description": "Cupo o sector no encontrado"},
                         "409": {"description": "Unicidad violada (sector+tipo_comida ya existe)"}
+                    }
+                },
+                "delete": {
+                    "tags": ["Cupos"],
+                    "summary": "Eliminar un cupo",
+                    "description": "Requiere permiso cupos.eliminar (Administrador, Servicio de Alimentación). Jefe de Servicio y Sector Comedor no pueden eliminar.",
+                    "parameters": [
+                        {"name": "id", "in": "path", "required": True, "schema": {"type": "integer"}}
+                    ],
+                    "responses": {
+                        "200": {"description": "Cupo eliminado"},
+                        "401": {"description": "Falta token o inválido"},
+                        "403": {"description": "Sin permiso cupos.eliminar"},
+                        "404": {"description": "Cupo no encontrado"}
                     }
                 }
             },

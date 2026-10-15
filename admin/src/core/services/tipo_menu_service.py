@@ -5,7 +5,6 @@ from src.core.models.tipo_menu import TipoMenu
 from src.core.Repository import menu_repository as repo
 
 NOMBRE_MAX = 50
-POR_PAGINA_MAX = 25
 PATRON_NOMBRE = re.compile(r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 \-]*$")
 
 ERROR_GUARDADO = {"general": "No se pudo guardar el tipo de menú. Intentá nuevamente."}

@@ -11,7 +11,7 @@ from src.core.Repository.detalle_pedido_repository import (
     listar_detalles_con_persona as repo_listar_detalles_con_persona,
 )
 from src.core.models.enums import EstadoPedido, TipoComida, Condicion
-from src.core.Repository.ajuste_repository import obtener_ajustes
+from src.core.services.ajuste_service import obtener_items_por_pagina
 
 
 def _validar_estado(estado: str | None) -> str | None:
@@ -48,10 +48,7 @@ def listar_autorizaciones(filtros: dict, pagina: int):
     if errores:
         return None, errores
 
-    ajustes = obtener_ajustes()
-    por_pagina = ajustes.items_por_pagina if ajustes else 25
-    if por_pagina > 25:
-        por_pagina = 25
+    por_pagina = obtener_items_por_pagina()
 
     pedidos, total = repo_listar_todos(filtros, pagina, por_pagina)
 
