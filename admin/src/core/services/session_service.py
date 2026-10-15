@@ -18,7 +18,6 @@ def login_required(f):
 def inicializar_sesion_con_usuario(usuario, session):
     """Inicializa la sesión con la información del usuario autenticado."""
     session['user_id'] = usuario.id
-    session['email'] = usuario.email
     session['nombre_completo'] = f"{usuario.nombre} {usuario.apellido}"
     session['rol_id'] = usuario.rol.id
     session['rol_nombre'] = usuario.rol.nombre

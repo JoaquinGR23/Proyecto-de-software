@@ -1,13 +1,11 @@
 import math
 from datetime import date, datetime, timedelta, timezone
 from functools import wraps
-import logging
 
 import jwt
-from flask import Blueprint, jsonify, request, current_app
+from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
-from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.models.enums import EstadoPedido, TipoComida
 from src.core.models.pedido import Pedido
 from src.core.models.usuarios import Usuarios
@@ -46,7 +44,6 @@ from src.core.services.cupo_service import (
     crear_cupo as service_crear_cupo,
     editar_cupo as service_editar_cupo,
     listar_cupos as service_listar_cupos,
-    eliminar_cupo as service_eliminar_cupo,
 )
 from src.core.services.login_service import autenticar_usuario
 from src.core.services.pedido_service import armar_filas_pedido, armar_fechas_pedido
@@ -65,12 +62,9 @@ from src.core.services.resumen_service import (
 )
 from src.core.services.sectores_service import validar_estado_api
 
+SECRET_KEY = "clave_secreta_hospital_grupo16"  # Cambiar a una clave más segura en producción
+
 api_bp = Blueprint('api', __name__, url_prefix='/api/v1')
-
-
-def _get_secret_key():
-    """Obtiene la SECRET_KEY desde la configuración de la app actual."""
-    return current_app.config["SECRET_KEY"]
 
 
 def token_requerido(f):
@@ -79,9 +73,6 @@ def token_requerido(f):
     Además de validar la firma y la expiración del token, recarga al usuario desde la base:
     si fue eliminado o bloqueado se rechaza, y el rol y el sector que usa el resto de la API
     son los actuales y no los que tenía al iniciar sesión.
-
-    Si el sitio está en mantenimiento (ajustes.sitio_deshabilitado=True), responde 503
-    DESPUÉS de validar el token (orden: 401 primero, 503 después).
     """
     @wraps(f)
     def decorada(*args, **kwargs):
@@ -98,7 +89,7 @@ def token_requerido(f):
             return jsonify({"status": "error", "message": "Falta el token de acceso"}), 401
 
         try:
-            datos = jwt.decode(token, _get_secret_key(), algorithms=["HS256"])
+            datos = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
         except jwt.ExpiredSignatureError:
             return jsonify({"status": "error", "message": "El token ha expirado"}), 401
         except jwt.InvalidTokenError:
@@ -116,15 +107,6 @@ def token_requerido(f):
         datos["rol_id"] = usuario.rol_id
         datos["sector_id"] = usuario.sector_id
         request.usuario_actual = datos
-
-        # Chequeo de mantenimiento DESPUÉS de validar token (401 primero, 503 después)
-        from src.core.Repository.ajuste_repository import obtener_ajustes
-        ajustes = obtener_ajustes()
-        if ajustes and ajustes.sitio_deshabilitado:
-            return jsonify({
-                "status": "error",
-                "message": ajustes.mensaje_mantenimiento
-            }), 503
 
         return f(*args, **kwargs)
     return decorada
@@ -156,29 +138,13 @@ def status():
 
 @api_bp.route('/auth/login', methods=['POST'])
 def api_login():
-    """Autentica con email y contraseña y devuelve un token JWT con vigencia de 2 horas.
-
-    Si el sitio está en mantenimiento (ajustes.sitio_deshabilitado=True), responde 503
-    ANTES de validar credenciales.
-    """
-    logger = logging.getLogger(__name__)
-
-    # Chequeo de mantenimiento ANTES de validar credenciales
-    from src.core.Repository.ajuste_repository import obtener_ajustes
-    ajustes = obtener_ajustes()
-    if ajustes and ajustes.sitio_deshabilitado:
-        return jsonify({
-            "status": "error",
-            "message": ajustes.mensaje_mantenimiento
-        }), 503
-
+    """Autentica con email y contraseña y devuelve un token JWT con vigencia de 2 horas."""
     datos = request.get_json() or {}
     email = datos.get("email")
     password = datos.get("password")
 
     user = autenticar_usuario(email, password)
     if user is None:
-        logger.warning("Login API fallo email=%s motivo=credenciales_invalidas", email)
         return jsonify({"status": "error", "message": "Usuario o contraseña incorrectos"}), 401
     if not user.activo:
         return jsonify({"status": "error", "message": "Usuario inactivo"}), 401
@@ -189,9 +155,7 @@ def api_login():
         "rol": user.rol.nombre,
         "rol_id": user.rol_id,
         "exp": datetime.now(timezone.utc) + timedelta(hours=2)
-    }, _get_secret_key(), algorithm="HS256")
-
-    logger.info("Login API éxito actor_id=%d email=%s rol=%s", user.id, user.email, user.rol.nombre)
+    }, SECRET_KEY, algorithm="HS256")
 
     return jsonify({
         "status": "success",
@@ -365,7 +329,8 @@ def listar_personal_api():
     # --- Paginación ---
     pagina = max(request.args.get('page', 1, type=int), 1)
 
-    por_pagina = obtener_items_por_pagina()
+    ajustes = obtener_ajustes()
+    por_pagina = ajustes.items_por_pagina if ajustes else 25
 
     # 2. Resolver sector y rol de Jefe de Servicio mediante el Service
     sector_id, es_jefe_servicio = resolver_sector_para_busqueda(
@@ -711,7 +676,8 @@ def listar_personal_por_sector_api(sector_id):
     # Parámetros de paginación
     pagina = max(request.args.get('page', 1, type=int), 1)
 
-    por_pagina = obtener_items_por_pagina()
+    ajustes = obtener_ajustes()
+    por_pagina = min(ajustes.items_por_pagina, 25) if ajustes else 25
 
     # 2. Delegar consulta y control de permisos al Service
     exito, tipo_error, resultado = listar_personal_por_sector(
@@ -1155,7 +1121,8 @@ def api_listar_pedidos():
         filtros["tipo_menu_id"] = tipo_menu_id
 
     pagina = max(request.args.get("page", 1, type=int), 1)
-    por_pagina = obtener_items_por_pagina()
+    ajustes = obtener_ajustes()
+    por_pagina = ajustes.items_por_pagina if ajustes else 25
 
     pedidos, total = listar_pedidos_filtrados(usuario.sector_id, filtros, pagina, por_pagina)
 
@@ -1389,7 +1356,7 @@ def listar_quotas():
         "data": resultado,
         "pagination": {
             "page": pagina_actual,
-            "per_page": obtener_items_por_pagina(),
+            "per_page": len(resultado),
             "total": total,
             "total_pages": total_paginas
         }
@@ -1420,10 +1387,6 @@ def obtener_quota(cupo_id):
 @api_permission_required('cupos', 'crear')
 def crear_quota():
     """Crear un nuevo cupo."""
-    logger = logging.getLogger(__name__)
-    actor_id = request.usuario_actual.get("user_id")
-    actor_email = request.usuario_actual.get("email")
-
     datos = request.get_json() or {}
 
     # Validaciones básicas de campos requeridos
@@ -1464,11 +1427,6 @@ def crear_quota():
             return jsonify({"status": "error", "message": errores[0].mensaje}), 409
         return jsonify({"status": "error", "message": errores[0].mensaje}), 400
 
-    logger.info(
-        "Crear cupo API actor_id=%s actor_email=%s cupo_id=%d sector_id=%d tipo_comida=%s cantidad=%d",
-        actor_id, actor_email, cupo_creado.id, sector_id, tipo_comida, cantidad
-    )
-
     return jsonify({"data": _serializar_cupo(cupo_creado)}), 201
 
 
@@ -1477,10 +1435,6 @@ def crear_quota():
 @api_permission_required('cupos', 'editar')
 def actualizar_quota(cupo_id):
     """Actualizar un cupo existente."""
-    logger = logging.getLogger(__name__)
-    actor_id = request.usuario_actual.get("user_id")
-    actor_email = request.usuario_actual.get("email")
-
     from src.core.Repository.cupo_repository import obtener_cupo_por_id
 
     cupo = obtener_cupo_por_id(cupo_id)
@@ -1494,9 +1448,6 @@ def actualizar_quota(cupo_id):
     datos = request.get_json() or {}
     if not datos:
         return jsonify({"status": "error", "message": "Sin datos para actualizar"}), 400
-
-    # Capturar campos que se van a cambiar para el log
-    campos_cambiados = list(datos.keys())
 
     # Validar tipo_comida si viene
     if "tipo_comida" in datos:
@@ -1534,43 +1485,7 @@ def actualizar_quota(cupo_id):
             return jsonify({"status": "error", "message": errores[0].mensaje}), 404
         return jsonify({"status": "error", "message": errores[0].mensaje}), 400
 
-    logger.info(
-        "Actualizar cupo API actor_id=%s actor_email=%s cupo_id=%d campos_cambiados=%s",
-        actor_id, actor_email, cupo_id, campos_cambiados
-    )
-
     return jsonify({"data": _serializar_cupo(cupo_actualizado)}), 200
-
-
-@api_bp.route('/quotas/<int:cupo_id>', methods=['DELETE'])
-@api_bp.route('/quotas/<int:cupo_id>', methods=['DELETE'])
-@token_requerido
-@api_permission_required('cupos', 'eliminar')
-def eliminar_quota(cupo_id):
-    """Eliminar un cupo por ID."""
-    logger = logging.getLogger(__name__)
-    actor_id = request.usuario_actual.get("user_id")
-    actor_email = request.usuario_actual.get("email")
-
-    from src.core.Repository.cupo_repository import obtener_cupo_por_id
-
-    cupo = obtener_cupo_por_id(cupo_id)
-    if cupo is None:
-        return jsonify({"status": "error", "message": "Cupo no encontrado"}), 404
-
-    ok, errores = service_eliminar_cupo(cupo_id)
-
-    if not ok:
-        if any(e.codigo == "no_encontrado" for e in errores):
-            return jsonify({"status": "error", "message": errores[0].mensaje}), 404
-        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
-
-    logger.info(
-        "Eliminar cupo API actor_id=%s actor_email=%s cupo_id=%d",
-        actor_id, actor_email, cupo_id
-    )
-
-    return jsonify({"status": "success", "message": "Cupo eliminado correctamente"}), 200
 
 # endregion - QUOTAS (CUPOS) ENDPOINTS
 # region - CONFIGURATION ENDPOINT
@@ -2112,20 +2027,6 @@ def swagger_spec():
                         "403": {"description": "Sin permiso cupos.editar o Jefe de Servicio"},
                         "404": {"description": "Cupo o sector no encontrado"},
                         "409": {"description": "Unicidad violada (sector+tipo_comida ya existe)"}
-                    }
-                },
-                "delete": {
-                    "tags": ["Cupos"],
-                    "summary": "Eliminar un cupo",
-                    "description": "Requiere permiso cupos.eliminar (Administrador, Servicio de Alimentación). Jefe de Servicio y Sector Comedor no pueden eliminar.",
-                    "parameters": [
-                        {"name": "id", "in": "path", "required": True, "schema": {"type": "integer"}}
-                    ],
-                    "responses": {
-                        "200": {"description": "Cupo eliminado"},
-                        "401": {"description": "Falta token o inválido"},
-                        "403": {"description": "Sin permiso cupos.eliminar"},
-                        "404": {"description": "Cupo no encontrado"}
                     }
                 }
             },

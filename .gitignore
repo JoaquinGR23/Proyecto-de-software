@@ -41,4 +41,4 @@ yarn-error.log*
 # SISTEMA OPERATIVO
 # =========================
 .DS_Store
-Thumbs.dbflask_session/
+Thumbs.db

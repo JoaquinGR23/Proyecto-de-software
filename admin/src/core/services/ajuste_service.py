@@ -2,17 +2,6 @@ from src.core.Repository.ajuste_repository import obtener_ajustes, actualizar_aj
 from src.core.models.ajuste import Ajustes
 
 
-def obtener_items_por_pagina() -> int:
-    """Devuelve el tamaño de página efectivo: min(ajustes.items_por_pagina, 25).
-
-    Si no existe fila de ajustes, devuelve 25 (default seguro).
-    """
-    ajustes = obtener_ajustes()
-    if ajustes:
-        return min(ajustes.items_por_pagina, 25)
-    return 25
-
-
 def editar_ajustes(datos: dict) -> Ajustes:
     """Edita los ajustes de la aplicación con los datos proporcionados. Valida los datos antes de actualizar."""
     errores = []
@@ -22,8 +11,8 @@ def editar_ajustes(datos: dict) -> Ajustes:
             ipp = int(datos["items_por_pagina"])
             if ipp <= 0:
                 errores.append("items_por_pagina debe ser mayor a 0")
-            elif ipp > 25:
-                errores.append("items_por_pagina no puede ser mayor a 25")
+            elif ipp > 100:
+                errores.append("items_por_pagina no puede ser mayor a 100")
         except (ValueError, TypeError):
             errores.append("items_por_pagina debe ser un número entero")
 

@@ -2,13 +2,12 @@ from datetime import date
 from src.core.Repository import entrega_repository
 from src.core.models.entrega import Entrega
 from src.core.models.detalle_entrega import DetalleEntrega
-from src.core.services.ajuste_service import obtener_items_por_pagina
 
 def listar_entregas_service(filtros):
     fecha = filtros.get('fecha')
     tipo_comida = filtros.get('tipo_comida')
     page = int(filtros.get('page', 1))
-    per_page = obtener_items_por_pagina()
+    per_page = int(filtros.get('per_page', 10))
     return entrega_repository.listar_entregas_con_filtros(fecha, tipo_comida, page, per_page)
 
 def registrar_entrega_multiple(data, usuario_actual_id):

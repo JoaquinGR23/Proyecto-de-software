@@ -10,13 +10,14 @@ from src.core.Repository.cupo_repository import (
     eliminar_cupo as repo_eliminar_cupo,
 )
 from src.core.Repository.sectores_repository import obtener_sector_por_id
-from src.core.services.ajuste_service import obtener_items_por_pagina
+from src.core.Repository.ajuste_repository import obtener_ajustes
 from src.core.models.enums import TipoComida
 from src.core.models.cupo import Cupo
 
 db = database.db
 
 TIPOS_COMIDA_VALIDOS = {t.value for t in TipoComida}
+MAX_POR_PAGINA = 25
 
 ErrorDetalle = namedtuple("ErrorDetalle", ["codigo", "mensaje"])
 
@@ -159,7 +160,10 @@ def listar_cupos(filtros: dict, pagina: int) -> tuple[list[Cupo], int, int, int]
     except (TypeError, ValueError):
         page = 1
 
-    por_pagina = obtener_items_por_pagina()
+    ajustes = obtener_ajustes()
+    por_pagina = ajustes.items_por_pagina if ajustes else 25
+    if por_pagina > MAX_POR_PAGINA:
+        por_pagina = MAX_POR_PAGINA
 
     cupos, total = listar_cupos_busqueda(filtros, pagina_actual=page, por_pagina=por_pagina)
     total_paginas = (total + por_pagina - 1) // por_pagina if total > 0 else 1
