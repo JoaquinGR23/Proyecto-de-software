@@ -1,7 +1,7 @@
 import math
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from src.core.Repository import menu_repository as repo
-from src.core.Repository.ajuste_repository import obtener_ajustes
+from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.services import tipo_menu_service as service
 from src.core.services.permisos_service import admin_permission_required
 from src.core.services.session_service import login_required
@@ -15,8 +15,7 @@ tipos_menu_bp = Blueprint("tipos_menu", __name__, url_prefix="/admin/tipos-menu"
 def listado():
     """Lista los tipos de menú con búsqueda por nombre y paginación (máx. 25)."""
     filtros = service.normalizar_filtros(request.args)
-    ajustes = obtener_ajustes()
-    por_pagina = min(ajustes.items_por_pagina if ajustes else 10, service.POR_PAGINA_MAX)
+    por_pagina = obtener_items_por_pagina()
 
     tipos, total = repo.buscar_tipos_menu(
         nombre=filtros["nombre"], pagina=filtros["pagina"], por_pagina=por_pagina
