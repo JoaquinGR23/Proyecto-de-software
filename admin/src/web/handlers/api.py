@@ -72,6 +72,12 @@ SECRET_KEY = "clave_secreta_hospital_grupo16"  # Cambiar a una clave más segura
 api_bp = Blueprint('api', __name__, url_prefix='/api/v1')
 
 def token_requerido(f):
+    """Decorador que exige un token JWT válido y un usuario vigente; responde 401 si no se cumple.
+
+    Además de validar la firma y la expiración del token, recarga al usuario desde la base:
+    si fue eliminado o bloqueado se rechaza, y el rol y el sector que usa el resto de la API
+    son los actuales y no los que tenía al iniciar sesión.
+    """
     @wraps(f)
     def decorada(*args, **kwargs):
         token = None
@@ -88,28 +94,37 @@ def token_requerido(f):
 
         try:
             datos = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-            request.usuario_actual = datos
         except jwt.ExpiredSignatureError:
             return jsonify({"status": "error", "message": "El token ha expirado"}), 401
         except jwt.InvalidTokenError:
             return jsonify({"status": "error", "message": "Token inválido"}), 401
 
+        if datos.get("user_id") is None:
+            return jsonify({"status": "error", "message": "Token inválido"}), 401
+
+        usuario = obtener_usuario_por_id(datos["user_id"])
+        if usuario is None or not usuario.activo:
+            return jsonify({"status": "error", "message": "Usuario inexistente o bloqueado"}), 401
+
+        # Datos vigentes en la base: un cambio de rol o de sector se aplica sin volver a iniciar sesión
+        datos["rol"] = usuario.rol.nombre
+        datos["rol_id"] = usuario.rol_id
+        datos["sector_id"] = usuario.sector_id
+        request.usuario_actual = datos
+
         return f(*args, **kwargs)
     return decorada
+
+
 def api_permission_required(modulo: str, accion: str):
     """Decorador para endpoints de API: chequea permiso en BD y devuelve 403 JSON."""
     def decorator(f):
         @wraps(f)
         def decorada(*args, **kwargs):
             from src.core.Repository.roles_repository import rol_tiene_permiso
-            rol = request.usuario_actual.get("rol")
-            if not rol:
-                return jsonify({"status": "error", "message": "Rol no encontrado en token"}), 403
-            # Buscar rol_id por nombre (simple: mapeo hardcodeado de seeds)
-            rol_map = {"Administrador": 1, "Jefe de Servicio": 2, "Servicio de Alimentación": 3, "Sector Comedor": 4}
-            rol_id = rol_map.get(rol)
+            rol_id = request.usuario_actual.get("rol_id")
             if rol_id is None:
-                return jsonify({"status": "error", "message": f"Rol desconocido: {rol}"}), 403
+                return jsonify({"status": "error", "message": "Rol no encontrado en token"}), 403
             if not rol_tiene_permiso(rol_id, modulo, accion):
                 return jsonify({"status": "error", "message": f"Sin permiso {accion} en {modulo}"}), 403
             return f(*args, **kwargs)
