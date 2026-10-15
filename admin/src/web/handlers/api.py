@@ -263,11 +263,10 @@ def api_crear_usuario():
 # endregion - USUARIOS - Endpoints
 
 
-# region - Personal - Endpoints
-FILTROS_PERMITIDOS = {'dni', 'nombre', 'sector', 'tipo_personal', 'page', 'activo'}
-# 1. Listar personal
 
-
+#region - Personal - Endpoints
+FILTROS_PERMITIDOS = {'dni', 'nombre', 'sector', 'tipo_personal', 'page', 'activo', 'order_by', 'order_dir'}
+# 1. Listar personal 
 @api_bp.route('/personal', methods=['GET'])
 @token_requerido
 @api_permission_required('personal', 'ver')
@@ -312,6 +311,8 @@ def listar_personal_api():
 
     dni = request.args.get('dni', type=str)
     nombre = request.args.get('nombre', type=str)
+    order_by = request.args.get('order_by', 'nombre')  # ej. 'nombre', 'apellido', 'created_at'
+    order_dir = request.args.get('order_dir', 'asc')   # 'asc' o 'desc'
 
     if dni is not None and not dni.isdigit():
         return jsonify({"error": "El filtro 'dni' debe contener solo números."}), 400
@@ -344,7 +345,9 @@ def listar_personal_api():
         sector_id=sector_id,
         tipo_personal_id=tipo_personal_id,
         activo=activo,
-        es_jefe_servicio=es_jefe_servicio
+        es_jefe_servicio=es_jefe_servicio,
+        order_by=order_by,
+        order_dir=order_dir
     )
 
     # 4. Formatear la respuesta JSON
@@ -450,7 +453,7 @@ def crear_persona_api():
             }), 403
 
         # 2. Conflicto por DNI existente
-        if "dni" in errores or "dni_existente" in errores:
+        if "dni_existente" in errores:
             return jsonify({
                 "error": "Conflicto de datos",
                 "detalles": errores
@@ -519,10 +522,10 @@ def editar_persona_api(person_id):
             }), 403
 
         # 3. Conflicto por DNI existente
-        if "dni_existente" in errores or "dni" in errores:
+        if "dni_existente" in errores:
             return jsonify({
                 "error": "Conflicto de datos",
-                "detalles": {"DNI": errores.get("dni_existente") or errores.get("dni")}
+                "detalles": errores
             }), 409
 
         # 4. Datos de entrada inválidos
@@ -659,14 +662,14 @@ def listar_personal_por_sector_api(sector_id):
     fecha_str = request.args.get('fecha')
     if fecha_str:
         try:
-            fecha_consulta = datetime.strptime(fecha_str, "%Y-%m-%d").date()
+            fecha_consulta = datetime.datetime.strptime(fecha_str, "%Y-%m-%d").date()
         except ValueError:
             return jsonify({
                 "error": "Error de validación",
                 "mensaje": "El formato de la fecha debe ser YYYY-MM-DD."
             }), 400
     else:
-        fecha_consulta = datetime.now().date()
+        fecha_consulta = datetime.datetime.now().date()
 
     # Parámetros de paginación
     pagina = max(request.args.get('page', 1, type=int), 1)
@@ -679,7 +682,8 @@ def listar_personal_por_sector_api(sector_id):
         sector_id=sector_id,
         usuario_actual=request.usuario_actual,
         pagina_actual=pagina,
-        por_pagina=por_pagina
+        por_pagina=por_pagina,
+        fecha_consulta=fecha_consulta
     )
 
     if not exito:

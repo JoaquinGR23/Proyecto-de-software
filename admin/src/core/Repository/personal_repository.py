@@ -1,3 +1,4 @@
+from sqlalchemy import func
 from src.core.database import db
 from src.core.models.personal import Personal
 from sqlalchemy import or_, asc, desc
@@ -63,6 +64,7 @@ def listar_personal_busqueda(
     order_by="apellido_nombre",
     order_dir="asc",
     es_jefe_servicio: bool = False,
+    fecha_consulta=None
 ):
     """Lista registros de personal con opciones de filtrado, ordenamiento y paginación."""
     query = db.session.query(Personal).options(
@@ -83,13 +85,24 @@ def listar_personal_busqueda(
             )
         )
 
-    if es_jefe_servicio and sector_id:
-        query = query.outerjoin(Personal.tipo_personal).filter(
-            or_(
-                Personal.sector_id == sector_id,
-                TipoPersonal.nombre == 'Residente'
+    if es_jefe_servicio:
+        query = query.outerjoin(Personal.tipo_personal)
+        
+        condicion_residente = func.lower(TipoPersonal.nombre).in_(['residente', 'residentes'])
+        
+        if sector_id:
+            # Si tiene sector: trae el personal de su sector O residentes
+            query = query.filter(
+                or_(
+                    Personal.sector_id == sector_id,
+                    condicion_residente
+                )
             )
-        )
+        else:
+            # Si NO tiene sector: trae ÚNICAMENTE residentes
+            query = query.filter(condicion_residente)
+
+    # Caso Administrador u otro rol con filtro por sector
     elif sector_id:
         query = query.filter(Personal.sector_id == sector_id)
 
@@ -98,6 +111,9 @@ def listar_personal_busqueda(
 
     if activo is not None:
         query = query.filter(Personal.activo == activo)
+
+    if fecha_consulta is not None:
+        query = query.filter(func.date(Personal.created_at) <= fecha_consulta)
 
     total = query.count()
 

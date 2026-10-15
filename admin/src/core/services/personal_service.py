@@ -1,6 +1,8 @@
 import csv
+from datetime import date
 import io
 import re
+
 
 from src.core.database import db
 from src.core.models.personal import Personal
@@ -9,6 +11,7 @@ from src.core.models.tipo_menu import TipoMenu
 from src.core.models.sectores import Sectores
 from src.core.Repository import personal_repository
 from src.core.Repository.usuarios_repository import obtener_usuario_por_id
+
 
 
 # ---------------------------------------------------------------------------
@@ -130,7 +133,7 @@ def _validate_person_payload(
             )
 
         if duplicado:
-            errors["dni"] = "Ya existe una persona registrada con ese DNI."
+            errors["dni_existente"] = "Ya existe una persona registrada con ese DNI."
         else:
             cleaned_data["dni"] = dni
 
@@ -214,23 +217,21 @@ def validar_permiso_jefe_servicio_sobre_persona(
         return True, None, None
 
     sector_jefe_id = _sector_del_usuario(usuario_actual)
-    if not sector_jefe_id:
-        return False, "El usuario Jefe de Servicio no tiene un sector asignado.", None
 
-    # 1. Un Jefe de Servicio no puede crear/gestionar Residentes (tipo destino)
+    if persona and _es_residente(persona.tipo_personal):
+        return True, None, sector_jefe_id
+
     if tipo_personal_id:
         tipo_personal = personal_repository.obtener_tipo_personal_por_id(tipo_personal_id)
         if _es_residente(tipo_personal):
-            return False, "Un Jefe de Servicio no puede crear ni gestionar personal de tipo Residente.", sector_jefe_id
+            return True, None, sector_jefe_id
+    
+    if not sector_jefe_id:
+        return False, "El usuario Jefe de Servicio no tiene un sector asignado.", None
 
-    # 2. Persona existente (editar / eliminar / activar)
-    if persona:
-        if _es_residente(persona.tipo_personal):
-            return False, "Un Jefe de Servicio no puede gestionar personas de tipo Residente.", sector_jefe_id
-        if persona.sector_id != sector_jefe_id:
-            return False, "No tiene permisos para interactuar con personal de otro sector.", sector_jefe_id
+    if persona and persona.sector_id != sector_jefe_id:
+        return False, "No tiene permisos para interactuar con personal de otro sector.", sector_jefe_id
 
-    # 3. Sector destino (crear / cambiar de sector)
     if sector_id_destino is not None and _safe_int(sector_id_destino) != sector_jefe_id:
         return False, f"Solo puede registrar o asignar personal a su propio sector (Sector ID: {sector_jefe_id}).", sector_jefe_id
 
@@ -355,6 +356,7 @@ def listar_personal(
     order_by="apellido_nombre",
     order_dir="asc",
     es_jefe_servicio: bool = False,
+    fecha_consulta = None
 ):
     """Consulta paginada y filtrada del personal."""
     return personal_repository.listar_personal_busqueda(
@@ -368,6 +370,7 @@ def listar_personal(
         order_by=order_by,
         order_dir=order_dir,
         es_jefe_servicio=es_jefe_servicio,
+        fecha_consulta=fecha_consulta
     )
 
 
@@ -384,8 +387,13 @@ def obtener_personal_por_id(person_id: int, usuario_actual: dict = None):
     if not _es_jefe_servicio(usuario_actual):
         return persona, None
 
-    es_de_su_sector = persona.sector_id == _sector_del_usuario(usuario_actual)
-    if not (es_de_su_sector or _es_residente(persona.tipo_personal)):
+    # Si es residente, un Jefe de Servicio siempre lo puede ver (tenga o no sector)
+    if _es_residente(persona.tipo_personal):
+        return persona, None
+
+    # Si es personal de sector, el Jefe debe tener sector y coincidir
+    sector_jefe_id = _sector_del_usuario(usuario_actual)
+    if not sector_jefe_id or persona.sector_id != sector_jefe_id:
         return None, "forbidden"
 
     return persona, None
@@ -393,6 +401,7 @@ def obtener_personal_por_id(person_id: int, usuario_actual: dict = None):
 
 def listar_personal_por_sector(
     sector_id: int,
+    fecha_consulta: date,
     usuario_actual: dict = None,
     pagina_actual: int = 1,
     por_pagina: int = 10,
@@ -406,8 +415,10 @@ def listar_personal_por_sector(
     if not sector:
         return False, "not_found", f"El sector con ID {sector_id} no existe."
 
-    if _es_jefe_servicio(usuario_actual) and sector_id != _sector_del_usuario(usuario_actual):
-        return False, "forbidden", "Un Jefe de Servicio solo puede listar el personal perteneciente a su propio sector."
+    if _es_jefe_servicio(usuario_actual):
+        sector_jefe_id = _sector_del_usuario(usuario_actual)
+        if not sector_jefe_id or sector_id != sector_jefe_id:
+            return False, "forbidden", "Un Jefe de Servicio solo puede listar el personal perteneciente a su propio sector."
 
     personal_paginado, total = listar_personal(
         pagina_actual=pagina_actual,
@@ -415,6 +426,7 @@ def listar_personal_por_sector(
         sector_id=sector_id,
         activo=True,
         es_jefe_servicio=False,
+        fecha_consulta=fecha_consulta
     )
 
     return True, None, {
