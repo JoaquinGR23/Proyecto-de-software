@@ -146,7 +146,8 @@ def api_login():
     user = autenticar_usuario(email, password)
     if user is None:
         return jsonify({"status": "error", "message": "Usuario o contraseña incorrectos"}), 401
-
+    if not user.activo:
+        return jsonify({"status": "error", "message": "Usuario inactivo"}), 401
     # La API no usa session. Genera un Token JWT y lo devuelve
     token = jwt.encode({
         "user_id": user.id,
@@ -1668,7 +1669,7 @@ def swagger_spec():
                     },
                     "responses": {
                         "200": {"description": "Autenticación exitosa"},
-                        "401": {"description": "Usuario o contraseña incorrectos"}
+                        "401": {"description": "Usuario o contraseña incorrectos | Usuario inactivo"}
                     }
                 }
             },
