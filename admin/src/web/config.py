@@ -2,7 +2,7 @@ from os import environ
 import logging
 from logging.handlers import RotatingFileHandler
 import os
-
+from datetime import timedelta
 
 class Config:
     """Configuración base para la aplicación Flask."""
@@ -17,11 +17,23 @@ class Config:
     # Logging
     LOG_LEVEL = environ.get("LOG_LEVEL", "INFO")
     LOG_FILE = environ.get("LOG_FILE", "logs/app.log")
+    # Manejo de tiempo de vida de sesión y cookies 
+    # toma el valor de PERMANENT_SESSION_LIFETIME para determinar la duración de la sesión   
+    SESSION_PERMANENT = True
+    # Tiempo de vida de la sesión: 2 horas
+    PERMANENT_SESSION_LIFETIME = timedelta(hours=2)
+    # Seguridad de las cookies de sesión
+    # la cookie de sesión solo se enviará a través de HTTPS - ningun script podrá acceder a la cookie de sesión (HttpOnly)
+    SESSION_COOKIE_HTTPONLY = True
+    # el navegador no enviará la cookie de sesión en solicitudes de terceros (SameSite)
+    SESSION_COOKIE_SAMESITE = "Lax"
 
 
 class ProductionConfig(Config):
     """Configuración de producción para la aplicación Flask."""
     SQLALCHEMY_ENGINES = {"default": environ.get("URL") or environ.get("DATABASE_URL")}
+    # Seguridad de las cookies de sesión
+    SESSION_COOKIE_SECURE = True    
 
 
 class DevelopmentConfig(Config):
