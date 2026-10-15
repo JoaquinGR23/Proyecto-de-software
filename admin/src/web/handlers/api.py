@@ -1587,7 +1587,6 @@ def actualizar_quota(cupo_id):
 
 
 @api_bp.route('/quotas/<int:cupo_id>', methods=['DELETE'])
-@api_bp.route('/quotas/<int:cupo_id>', methods=['DELETE'])
 @token_requerido
 @api_permission_required('cupos', 'eliminar')
 def eliminar_quota(cupo_id):
