@@ -10,7 +10,6 @@ from src.core.Repository.usuarios_repository import (
 )
 from src.core.Repository.usuarios_repository import (   
     listar_usuarios_busqueda,
-    cambiar_rol_de_usuario, 
     crear_usuario,
     obtener_usuario_por_id
 )

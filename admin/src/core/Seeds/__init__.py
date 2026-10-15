@@ -25,7 +25,7 @@ def run():
     personal_seeds.run()
     cupo_seeds.run()
     pedido_seeds.run()
-    # detalle_pedido_seeds.run() tira un error aqui
+    detalle_pedido_seeds.run()
     entrega_seeds.run()
     detalle_entrega_seeds.run()
     ajuste_seeds.run()

@@ -35,7 +35,7 @@ def run():
         # Único bloque de inserción
         detalles = [
             {"pedido_id": pedido.id, "persona_id": ana.id, "tipo_comida": TipoComida.almuerzo.value,
-             "tipo_menu_id": ana.tipo_menu_id, "condicion": Condicion.regular.value, "autorizado": esta_autorizado},
+             "tipo_menu_id": ana.tipo_menu_id, "condicion": Condicion.regular.value, "autorizado": True},
             {"pedido_id": pedido.id, "persona_id": luis.id, "tipo_comida": TipoComida.almuerzo.value,
              "tipo_menu_id": luis.tipo_menu_id, "condicion": Condicion.regular.value, "autorizado": esta_autorizado},
             {"pedido_id": pedido.id, "persona_id": marta.id, "tipo_comida": TipoComida.almuerzo.value,

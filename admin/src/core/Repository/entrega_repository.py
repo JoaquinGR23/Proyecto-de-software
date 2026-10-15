@@ -19,7 +19,7 @@ def crear_detalle_entrega(detalle_entrega: DetalleEntrega) -> DetalleEntrega:
     return detalle_entrega
 
 def listar_entregas():
-    return db.session.scalars(select(Entrega)).all()
+    return db.session.scalars(select(Entrega)).unique().all()
 
 def listar_entregas_con_filtros(fecha=None, tipo_comida=None, page=1, per_page=10):
     stmt = select(Entrega).distinct()
@@ -43,7 +43,7 @@ def listar_entregas_con_filtros(fecha=None, tipo_comida=None, page=1, per_page=1
     offset_value = (page - 1) * per_page
     stmt = stmt.offset(offset_value).limit(per_page)
     
-    return db.session.scalars(stmt).all()
+    return db.session.scalars(stmt).unique().all()
 
 def verificar_ya_entregado(detalle_pedido_id) -> bool:
     # Si ya existe en la tabla detalle_entregas, significa que ya se retiró

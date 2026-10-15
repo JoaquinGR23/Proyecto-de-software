@@ -104,6 +104,7 @@ def editar_usuario(usuario_id: int, datos: dict) -> tuple[Usuarios | None, list[
     campos["sector_id"] = sector_id
 
     contrasena = datos.get("contrasena", "").strip()
+    
     if contrasena:
         campos["contrasena"] = contrasena
 

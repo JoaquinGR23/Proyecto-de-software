@@ -25,8 +25,10 @@ def run():
         crear_pedido(Pedido(
             sector_id=1,
             fecha=date.today(),
-            estado=EstadoPedido.confirmado.value,
+            estado=EstadoPedido.autorizado.value,
             creado_por=1,  # usuario id 1, seed de usuarios_seeds
+            revisado_por=1,  # usuario id 1, seed de usuarios_seeds
+            revisado_en=datetime.now(timezone.utc)
         ))
 
     _cargar_pedidos_prueba()
