@@ -421,7 +421,7 @@ def crear_persona_api():
             }), 403
 
         # 2. Conflicto por DNI existente
-        if "dni" in errores or "dni_existente" in errores:
+        if "dni_existente" in errores:
             return jsonify({
                 "error": "Conflicto de datos",
                 "detalles": errores
@@ -489,10 +489,10 @@ def editar_persona_api(person_id):
             }), 403
 
         # 3. Conflicto por DNI existente
-        if "dni_existente" in errores or "dni" in errores:
+        if "dni_existente" in errores:
             return jsonify({
                 "error": "Conflicto de datos",
-                "detalles": {"DNI": errores.get("dni_existente") or errores.get("dni")}
+                "detalles": errores
             }), 409
 
         # 4. Datos de entrada inválidos
@@ -562,7 +562,6 @@ def eliminar_persona_api(person_id):
 @api_bp.route('/sectores/<int:sector_id>/personal', methods=['GET'])
 @token_requerido
 @api_permission_required('personal', 'ver')
-@api_permission_required('sector', 'ver')
 def listar_personal_por_sector_api(sector_id):
 
     """
@@ -585,14 +584,14 @@ def listar_personal_por_sector_api(sector_id):
     fecha_str = request.args.get('fecha')
     if fecha_str:
         try:
-            fecha_consulta = datetime.strptime(fecha_str, "%Y-%m-%d").date()
+            fecha_consulta = datetime.datetime.strptime(fecha_str, "%Y-%m-%d").date()
         except ValueError:
             return jsonify({
                 "error": "Error de validación",
                 "mensaje": "El formato de la fecha debe ser YYYY-MM-DD."
             }), 400
     else:
-        fecha_consulta = datetime.now().date()
+        fecha_consulta = datetime.datetime.now().date()
 
     pagina = max(request.args.get('page', 1, type=int), 1)
 
@@ -604,7 +603,8 @@ def listar_personal_por_sector_api(sector_id):
         sector_id=sector_id,
         usuario_actual=request.usuario_actual,
         pagina_actual=pagina,
-        por_pagina=por_pagina
+        por_pagina=por_pagina,
+        fecha_consulta=fecha_consulta
     )
 
     if not exito:

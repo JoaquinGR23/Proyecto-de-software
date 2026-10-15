@@ -1,3 +1,4 @@
+from sqlalchemy import func
 from src.core.database import db
 from src.core.models.personal import Personal
 from sqlalchemy import or_, asc, desc
@@ -55,6 +56,7 @@ def listar_personal_busqueda(
     order_by="apellido_nombre",
     order_dir="asc",
     es_jefe_servicio: bool = False,
+    fecha_consulta=None
 ):
     query = db.session.query(Personal).options(
         joinedload(Personal.tipo_personal),
@@ -89,6 +91,9 @@ def listar_personal_busqueda(
 
     if activo is not None:
         query = query.filter(Personal.activo == activo)
+
+    if fecha_consulta is not None:
+        query = query.filter(func.date(Personal.created_at) <= fecha_consulta)
 
     total = query.count()
 

@@ -1,4 +1,5 @@
 import csv
+from datetime import date
 import io
 import re
 
@@ -130,7 +131,7 @@ def _validate_person_payload(
             )
 
         if duplicado:
-            errors["dni"] = "Ya existe una persona registrada con ese DNI."
+            errors["dni_existente"] = "Ya existe una persona registrada con ese DNI."
         else:
             cleaned_data["dni"] = dni
 
@@ -351,6 +352,7 @@ def listar_personal(
     order_by="apellido_nombre",
     order_dir="asc",
     es_jefe_servicio: bool = False,
+    fecha_consulta = None
 ):
     """Consulta paginada y filtrada del personal."""
     return personal_repository.listar_personal_busqueda(
@@ -364,6 +366,7 @@ def listar_personal(
         order_by=order_by,
         order_dir=order_dir,
         es_jefe_servicio=es_jefe_servicio,
+        fecha_consulta=fecha_consulta
     )
 
 
@@ -389,6 +392,7 @@ def obtener_personal_por_id(person_id: int, usuario_actual: dict = None):
 
 def listar_personal_por_sector(
     sector_id: int,
+    fecha_consulta: date,
     usuario_actual: dict = None,
     pagina_actual: int = 1,
     por_pagina: int = 10,
@@ -411,6 +415,7 @@ def listar_personal_por_sector(
         sector_id=sector_id,
         activo=True,
         es_jefe_servicio=False,
+        fecha_consulta=fecha_consulta
     )
 
     return True, None, {

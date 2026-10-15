@@ -35,7 +35,10 @@
           {% if errores and errores.dni %}aria-invalid="true" aria-describedby="dni-error"{% endif %}
         >
         {% if errores and errores.dni %}
-          <span id="dni-error" class="error-message" role="alert">⚠️ {{ errores.dni }}</span>
+        <span class="error-message">⚠️ {{ errores.dni }}</span>
+        {% endif %}
+        {% if errores and errores.dni_existente %}
+          <span class="error-message">⚠️ {{ errores.dni_existente }}</span>
         {% endif %}
       </div>
  
