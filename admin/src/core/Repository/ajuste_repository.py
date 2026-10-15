@@ -5,8 +5,8 @@ CAMPOS_PERMITIDOS = {"items_por_pagina", "sitio_deshabilitado", "mensaje_manteni
 
 
 def obtener_ajustes() -> Ajustes | None:
-    """Obtener los ajustes de la base de datos."""
-    return db.session.query(Ajustes).first()
+    """Obtener los ajustes de la base de datos (fila única id=1)."""
+    return db.session.query(Ajustes).filter_by(id=1).first()
 
 
 def actualizar_ajustes(**campos) -> Ajustes | None:
