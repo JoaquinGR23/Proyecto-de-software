@@ -27,7 +27,7 @@ PERMISOS_POR_ROL = {
     # "sectores: ver" es necesario para GET /api/sectors.
     "Servicio de Alimentación": {
         "pedidos": ["ver", "autorizar"],
-        "cupos": ["ver", "crear", "editar"],
+        "cupos": ["ver", "crear", "editar", "eliminar"],
         "personal": ["ver", "crear", "editar", "eliminar"],
         "entregas": ["ver", "detalle", "resumen"],
     },
