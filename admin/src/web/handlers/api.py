@@ -31,10 +31,10 @@ from src.core.Repository.sectores_repository import (
 )
 from src.core.Repository.tipos_personal_repository import listar_tipos_personal
 from src.core.Repository.usuarios_repository import (
-    actualizar_usuario,
     crear_usuario,
     listar_usuarios_busqueda,
     obtener_usuario_por_id,
+    editar_usuario,
 )
 from src.core.services.autorizacion_service import (
     autorizar_pedido,
@@ -64,6 +64,14 @@ from src.core.services.resumen_service import (
     resumen_de_pedidos,
 )
 from src.core.services.sectores_service import validar_estado_api
+from src.core.services.entrega_service import (
+    registrar_entrega_multiple,
+    obtener_detalle_entrega,
+    listar_entregas_service,
+    obtener_resumen_service,
+)
+
+from src.core.services.usuario_service import editar_usuario as service_editar_usuario
 
 api_bp = Blueprint('api', __name__, url_prefix='/api/v1')
 
@@ -153,7 +161,6 @@ def status():
 
 # region - AUTH - Endpoints
 
-
 @api_bp.route('/auth/login', methods=['POST'])
 def api_login():
     """Autentica con email y contraseña y devuelve un token JWT con vigencia de 2 horas.
@@ -218,38 +225,26 @@ def api_me():
     if usuario is None or not usuario.activo:
         return jsonify({"status": "error", "message": "Usuario inexistente o bloqueado"}), 401
 
+    sector_data = None
+    if usuario.sector:
+        sector_data = {
+            "id": usuario.sector.id, 
+            "nombre": usuario.sector.nombre
+        }
+
     return jsonify({
         "id": usuario.id,
         "nombre": usuario.nombre,
         "apellido": usuario.apellido,
         "email": usuario.email,
         "rol": usuario.rol.nombre,
-        "sector": {"id": usuario.sector.id, "nombre": usuario.sector.nombre} if usuario.sector else None,
+        "sector": sector_data,
     }), 200
 
 # endregion - AUTH - Endpoints
+
+
 # region - USUARIOS - Endpoints
-
-
-@api_bp.route('/usuarios/cambiar-rol', methods=['POST'])
-@token_requerido
-def api_cambiar_rol():
-    """Cambia el rol de un usuario (solo Administrador)."""
-    if request.usuario_actual["rol"] != "Administrador":
-        return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
-
-    datos = request.get_json() or {}
-    user_id = datos.get("user_id", 1)       # Por defecto el usuario 1
-    nuevo_rol_id = datos.get("rol_id", 2)   # Por defecto le ponemos el rol 2
-
-    usuario = actualizar_usuario(user_id, rol_id=nuevo_rol_id)
-    if usuario:
-        return jsonify({
-            "status": "success",
-            "message": f"Rol del usuario: {usuario.nombre} actualizado a {nuevo_rol_id} con éxito."
-        }), 200
-    return jsonify({"status": "error", "message": "Usuario no encontrado"}), 404
-
 
 @api_bp.route('/usuarios', methods=['GET'])
 @token_requerido
@@ -290,17 +285,67 @@ def api_crear_usuario():
     contrasena = datos.get("contrasena", "123456")
     dni = datos.get("dni", "00000000")
     rol_id = datos.get("rol_id", 1)
-    sector_id = datos.get("sector_id", 1)
 
-    nuevo = crear_usuario(Usuarios(nombre=nombre, apellido=apellido, email=email, contrasena_hash=contrasena, dni=dni, rol_id=rol_id, sector_id=sector_id, activo=True))
+    # Validación de sector_id: si es cadena vacía o None, lo convertimos a None; si es un número, lo convertimos a int  
+    sector_id = datos.get("sector_id", None)
+    if sector_id == "" or sector_id is None:
+        sector_id = None
+    else:
+        sector_id = int(sector_id)
+
+    nuevo = crear_usuario(Usuarios(
+        nombre=nombre, 
+        apellido=apellido, 
+        email=email, 
+        contrasena_hash=contrasena, 
+        dni=dni, 
+        rol_id=rol_id, 
+        sector_id=sector_id, # Guardará None (NULL) sin problemas
+        activo=True
+    ))
     return jsonify({
         "status": "success",
         "message": f"Usuario {nuevo.nombre} creado con éxito desde la API.",
         "id": nuevo.id
     }), 201
-# endregion - USUARIOS - Endpoints
 
+@api_bp.route('/usuarios/<int:user_id>', methods=['PUT'])
+@token_requerido
+def api_editar_usuario(user_id):
+    """Edita un usuario existente desde la API (solo Administrador)."""
+    # 1. Validación de permisos del token
+    if request.usuario_actual["rol"] != "Administrador":
+        return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
 
+    # 2. Obtención de datos del cuerpo de la petición (JSON)
+    datos = request.get_json() or {}
+
+    # 3. Llamada al servicio que ya maneja las validaciones y la lógica del sector/NULL
+    usuario_actualizado, errores = service_editar_usuario(user_id, datos)
+
+    # 4. Si el servicio devuelve errores de validación, respondemos con un Bad Request (400)
+    if errores:
+        return jsonify({
+            "status": "error",
+            "message": "Error de validación en los datos proporcionados.",
+            "errors": errores
+        }), 400
+
+    # 5. Respuesta exitosa con el estado del usuario modificado
+    return jsonify({
+        "status": "success",
+        "message": f"Usuario {usuario_actualizado.nombre} actualizado con éxito desde la API.",
+        "usuario": {
+            "id": usuario_actualizado.id,
+            "email": usuario_actualizado.email,
+            "nombre": usuario_actualizado.nombre,
+            "apellido": usuario_actualizado.apellido,
+            "rol_id": usuario_actualizado.rol_id,
+            "sector_id": usuario_actualizado.sector_id  #devuelve null si quedó vacío
+        }
+    }), 200
+
+#endregion - USUARIOS - Endpoints
 
 #region - Personal - Endpoints
 FILTROS_PERMITIDOS = {'dni', 'nombre', 'sector', 'tipo_personal', 'page', 'activo', 'order_by', 'order_dir'}
@@ -413,7 +458,6 @@ def listar_personal_api():
     }), 200
 
 # 2. Detalle de una persona por ID
-
 
 @api_bp.route('/personal/<int:person_id>', methods=['GET'])
 @token_requerido
@@ -1573,8 +1617,128 @@ def eliminar_quota(cupo_id):
     return jsonify({"status": "success", "message": "Cupo eliminado correctamente"}), 200
 
 # endregion - QUOTAS (CUPOS) ENDPOINTS
-# region - CONFIGURATION ENDPOINT
 
+#region - ENTREGAS ENDPOINTS
+# ==========================================
+# 1. GET /api/deliveries — Listar entregas
+# ==========================================
+@api_bp.route('/deliveries', methods=['GET'])
+@token_requerido
+@api_permission_required('entregas', 'ver')
+def api_listar_entregas():
+    """Lista las entregas registradas aplicando paginación y filtros opcionales."""
+    
+    filtros = request.args.to_dict()
+    
+    entregas = listar_entregas_service(filtros)
+    
+    resultado = []
+    for e in entregas:
+        resultado.append({
+            "id": e.id,
+            "entregado_en": e.entregado_en.isoformat() if e.entregado_en else None,
+            "entregado_por": e.entregado_por,
+            "responsable_id": e.responsable_id,
+            "detalles_pedido_ids": [d.detalle_pedido_id for d in e.detalles_entrega] if hasattr(e, 'detalles_entrega') else []
+        })
+        
+    return jsonify({
+        "status": "success",
+        "entregas": resultado
+    }), 200
+
+
+# ==========================================
+# 2. POST /api/deliveries — Registrar entrega
+# ==========================================
+@api_bp.route('/deliveries', methods=['POST'])
+@token_requerido
+@api_permission_required('entregas', 'crear')
+def api_registrar_entrega():
+    """Registra una entrega múltiple para una o varias personas en simultáneo."""
+    datos = request.get_json() or {}
+    
+    usuario_actual_id = request.usuario_actual.get("user_id")
+
+    try:
+        entrega_guardada = registrar_entrega_multiple(datos, usuario_actual_id)
+        
+        return jsonify({
+            "status": "success",
+            "message": "Entrega registrada de forma exitosa.",
+            "entrega": {
+                "id": entrega_guardada.id,
+                "responsable_id": entrega_guardada.responsable_id,
+                "entregado_por": entrega_guardada.entregado_por,
+                "person_ids": datos.get('person_ids', []),
+                "tipo_comida": datos.get('tipo_comida')
+            }
+        }), 201
+
+    except ValueError as e:
+        return jsonify({
+            "status": "error",
+            "message": str(e)
+        }), 400
+        
+    except KeyError as e:
+
+        return jsonify({
+            "status": "error",
+            "message": str(e)
+        }), 409
+
+
+# ==========================================
+# 3. GET /api/deliveries/{delivery_id} — Detalle
+# ==========================================
+@api_bp.route('/deliveries/<int:delivery_id>', methods=['GET'])
+@token_requerido
+@api_permission_required('entregas', 'ver')
+def api_obtener_detalle_entrega(delivery_id):
+    """Obtiene los datos completos de una entrega específica por su ID."""
+    entrega = obtener_detalle_entrega(delivery_id)
+    
+    if entrega is None:
+        return jsonify({
+            "status": "error",
+            "message": f"La entrega con ID {delivery_id} no existe."
+        }), 404
+        
+    return jsonify({
+        "status": "success",
+        "entrega": {
+            "id": entrega.id,
+            "entregado_en": entrega.entregado_en.isoformat() if entrega.entregado_en else None,
+            "entregado_por": entrega.entregado_por,
+            "responsable_id": entrega.responsable_id
+        }
+    }), 200
+
+
+# ==========================================
+# 4. GET /api/deliveries/summary — Resumen
+# ==========================================
+@api_bp.route('/deliveries/summary', methods=['GET'])
+@token_requerido
+@api_permission_required('resumenes', 'ver')
+def api_obtener_resumen_entregas():
+    """Devuelve el reporte agregado de totales autorizados vs entregados."""
+    filtros = request.args.to_dict()
+
+    if not filtros.get('fecha'):
+        filtros['fecha'] = str(date.today())
+    
+    resumen = obtener_resumen_service(filtros)
+    
+    return jsonify({
+        "status": "success",
+        "data": resumen
+    }), 200
+
+#endregion - ENTREGAS ENDPOINTS
+
+# region - CONFIGURATION ENDPOINT
 
 @api_bp.route('/configuration', methods=['GET'])
 @token_requerido
@@ -1657,11 +1821,11 @@ def swagger_spec():
             },
             {
                 "name": "Entregas",
-                "description": "Registro y consulta de entregas de comidas (pendiente de implementar)"
+                "description": "Registro y consulta de entregas de comidas"
             },
             {
                 "name": "Resúmenes",
-                "description": "Reportes y resúmenes agregados (pendiente de implementar)"
+                "description": "Reportes y resúmenes agregados"
             },
             {
                 "name": "Usuarios y sistema",
@@ -1708,10 +1872,20 @@ def swagger_spec():
                     "responses": {"201": {"description": "Usuario creado exitosamente"}}
                 }
             },
-            "/api/v1/usuarios/cambiar-rol": {
-                "post": {
+            "/api/v1/usuarios/{user_id}": {
+                "put": {
                     "tags": ["Usuarios y sistema"],
-                    "summary": "Cambiar el rol de un usuario",
+                    "summary": "Editar un usuario existente",
+                    "description": "Permite modificar los datos de un usuario. Para el rol Jefe de Servicio, el sector_id puede enviarse como null o vacío.",
+                    "parameters": [
+                        {
+                            "name": "user_id",
+                            "in": "path",
+                            "required": True,
+                            "description": "ID numérico del usuario a editar",
+                            "schema": {"type": "integer"}
+                        }
+                    ],
                     "requestBody": {
                         "required": True,
                         "content": {
@@ -1719,16 +1893,29 @@ def swagger_spec():
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "user_id": {"type": "integer", "example": 1},
-                                        "rol_id": {"type": "integer", "example": 2}
+                                        "nombre": {"type": "string", "example": "Juan Modificado"},
+                                        "apellido": {"type": "string", "example": "Pérez"},
+                                        "email": {"type": "string", "example": "juan@example.com"},
+                                        "dni": {"type": "string", "example": "12345678"},
+                                        "rol_id": {"type": "integer", "example": 3},
+                                        "sector_id": {
+                                            "type": "integer", 
+                                            "nullable": True,
+                                            "example": None,
+                                            "description": "ID del sector, o null si es Jefe de Servicio sin asignación"
+                                        },
+                                        "contrasena": {"type": "string", "example": "nueva123456", "description": "Opcional"}
                                     },
-                                    "required": ["user_id", "rol_id"]
+                                    "required": ["nombre", "apellido", "email", "dni", "rol_id"]
                                 }
                             }
                         }
                     },
                     "responses": {
-                        "200": {"description": "Rol actualizado con éxito"},
+                        "200": {"description": "Usuario actualizado exitosamente"},
+                        "400": {"description": "Error de validación en los datos proporcionados"},
+                        "401": {"description": "Token inválido o expirado"},
+                        "403": {"description": "No tienes permisos de administrador"},
                         "404": {"description": "Usuario no encontrado"}
                     }
                 }
@@ -1838,7 +2025,43 @@ def swagger_spec():
                         "409": {"description": "El sector ya tiene pedido en todas las fechas indicadas (devuelve 'omitidos')"}
                     }
                 }
-                },
+            },
+            "/api/v1/auth/me": {
+                "get": {
+                    "tags": ["Autenticación"],
+                    "summary": "Consultar los datos del usuario autenticado actualmente",
+                    "description": "Retorna el perfil completo del usuario dueño del token JWT vigente.",
+                    "responses": {
+                        "200": {
+                            "description": "Datos del perfil obtenidos correctamente",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "id": {"type": "integer", "example": 5},
+                                            "nombre": {"type": "string", "example": "Carlos"},
+                                            "apellido": {"type": "string", "example": "Gómez"},
+                                            "email": {"type": "string", "example": "jefe.medicina@hospital.com"},
+                                            "rol": {"type": "string", "example": "Jefe de Servicio"},
+                                            "sector": {
+                                                "type": "object",
+                                                "nullable": True,
+                                                "properties": {
+                                                    "id": {"type": "integer", "example": 2},
+                                                    "nombre": {"type": "string", "example": "Sector 1"}
+                                                },
+                                                "example": None
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "Token ausente, inválido, expirado o usuario inhabilitado"}
+                    }
+                }
+            },
             "/api/v1/requests/{request_id}": {
                 "get": {
                     "tags": ["Pedidos (Jefe de Servicio)"],
@@ -2008,16 +2231,6 @@ def swagger_spec():
                         "403": {"description": "Sin permiso pedidos.autorizar"},
                         "404": {"description": "El pedido no existe"},
                         "409": {"description": "El pedido no está en estado confirmado (ya autorizado/rechazado)"}
-                    }
-                }
-            },
-            "/api/v1/auth/me": {
-                "get": {
-                    "tags": ["Autenticación"],
-                    "summary": "Obtener los datos del usuario autenticado",
-                    "responses": {
-                        "200": {"description": "Datos del usuario (id, nombre, apellido, email, rol, sector)"},
-                        "401": {"description": "Falta el token, es inválido o expiró"}
                     }
                 }
             },
@@ -3074,6 +3287,91 @@ def swagger_spec():
                         "400": {"description": "Filtros inválidos"},
                         "401": {"description": "Token ausente o inválido"},
                         "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"}
+                    }
+                }
+            },
+            "/api/v1/deliveries": {
+                "get": {
+                    "tags": ["Entregas"],
+                    "summary": "Listar entregas registradas",
+                    "description": "Permite listar las entregas aplicando paginación y filtros opcionales por fecha y tipo de comida.",
+                    "parameters": [
+                        {"name": "Fecha", "in": "query", "required": False, "schema": {"type": "string", "format": "date"}, "example": "2026-10-15"},
+                        {"name": "Tipo_comida", "in": "query", "required": False, "schema": {"type": "string"}, "example": "Almuerzo"},
+                        {"name": "page", "in": "query", "required": False, "schema": {"type": "integer", "default": 1}},
+                        {"name": "per_page", "in": "query", "required": False, "schema": {"type": "integer", "default": 10}}
+                    ],
+                    "responses": {
+                        "200": {"description": "Listado obtenido de forma exitosa"},
+                        "401": {"description": "Token inválido o expirado"},
+                        "403": {"description": "Sin permisos suficientes"}
+                    }
+                },
+                "post": {
+                    "tags": ["Entregas"],
+                    "summary": "Registrar una nueva entrega múltiple",
+                    "description": "Registra el retiro de raciones para una o varias personas a la vez. Fecha, hora y operador se completan automáticamente en el servidor.",
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "person_ids": {
+                                            "type": "array",
+                                            "items": {"type": "integer"},
+                                            "example": [1, 2, 3]
+                                        },
+                                        "tipo_comida": {"type": "string", "example": "Almuerzo"},
+                                        "responsable_id": {"type": "integer", "example": 1}
+                                    },
+                                    "required": ["person_ids", "tipo_comida", "responsable_id"]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "201": {"description": "Entrega registrada exitosamente"},
+                        "400": {"description": "Alguna persona no posee una autorización vigente para la comida u hoy"},
+                        "401": {"description": "Token inválido o ausente"},
+                        "409": {"description": "Conflicto: la comida de alguna de las personas indicadas ya fue entregada"}
+                    }
+                }
+            },
+            "/api/v1/deliveries/{delivery_id}": {
+                "get": {
+                    "tags": ["Entregas"],
+                    "summary": "Obtener el detalle de una entrega",
+                    "parameters": [
+                        {
+                            "name": "delivery_id",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "integer"},
+                            "example": 1
+                        }
+                    ],
+                    "responses": {
+                        "200": {"description": "Detalle de la entrega devuelto con éxito"},
+                        "401": {"description": "Token inválido"},
+                        "404": {"description": "La entrega especificada no existe"}
+                    }
+                }
+            },
+            "/api/v1/deliveries/summary": {
+                "get": {
+                    "tags": ["Entregas"],
+                    "summary": "Obtener el resumen de totales autorizados vs entregados",
+                    "description": "Permite consultar el total acumulado de raciones autorizadas por alimentación frente a las raciones retiradas en comedor.",
+                    "parameters": [
+                        {"name": "fecha", "in": "query", "required": False, "schema": {"type": "string", "format": "date"}, "example": "2026-10-15"},
+                        {"name": "tipo_comida", "in": "query", "required": False, "schema": {"type": "string"}, "example": "Almuerzo"}
+                    ],
+                    "responses": {
+                        "200": {"description": "Resumen consolidado generado exitosamente"},
+                        "401": {"description": "Token inválido o ausente"},
+                        "403": {"description": "Permisos insuficientes para acceder a reportes"}
                     }
                 }
             },

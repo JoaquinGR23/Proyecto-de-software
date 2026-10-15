@@ -1,8 +1,11 @@
 from src.core.database import Base
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey, DateTime
 from datetime import datetime, timezone
 
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from src.core.models.detalle_entrega import DetalleEntrega
 class Entrega(Base):
     """Modelo para representar las entregas de pedidos."""
     __tablename__ = "entregas"
@@ -14,6 +17,8 @@ class Entrega(Base):
     responsable_id: Mapped[int] = mapped_column(ForeignKey("personal.id"), nullable=False)
     # Registro de auditoría temporal automático
     entregado_en: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    # Relación con los detalles de entrega
+    detalles_entrega: Mapped[list["DetalleEntrega"]] = relationship(lazy="joined")
 
     def __repr__(self):
         return f"<Entrega(id={self.id}, entregado_por={self.entregado_por}, responsable_id={self.responsable_id})>"
