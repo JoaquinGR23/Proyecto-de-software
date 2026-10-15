@@ -4,12 +4,14 @@ from src.core.bcrypt import bcrypt
 from sqlalchemy import or_, desc, asc 
 
 def crear_usuario(usuario: Usuarios) -> Usuarios:
+    '''Crea un nuevo usuario en la base de datos.'''
     usuario.contrasena_hash = bcrypt.generate_password_hash(usuario.contrasena_hash.encode('utf-8')).decode('utf-8')
     db.session.add(usuario)
     db.session.commit()
     return usuario
 
 def listar_usuarios_busqueda(filtros: dict, pagina_actual: int = 1, por_pagina: int = 5):
+    '''Lista usuarios según los filtros proporcionados, con paginación y ordenamiento.'''
     # Iniciamos la consulta base
     query = db.session.query(Usuarios)
     
@@ -72,6 +74,7 @@ def listar_usuarios_busqueda(filtros: dict, pagina_actual: int = 1, por_pagina: 
 
 
 def actualizar_usuario(id: int, **campos) -> Usuarios | None:
+    ''' Actualiza un usuario existente en la base de datos.'''
     usuario = db.session.query(Usuarios).get(id)
     if usuario is None:
         return None
@@ -84,10 +87,12 @@ def actualizar_usuario(id: int, **campos) -> Usuarios | None:
 
 
 def existe_usuario(email: str) -> Usuarios | None:
+    '''Verifica si un usuario con el correo electrónico proporcionado ya existe en la base de datos.'''
     return db.session.query(Usuarios).filter_by(email=email).first()
 
 
 def cambiar_rol_de_usuario(user_id: int, nuevo_rol_id: int) -> Usuarios | None:
+    ''' Cambia el rol de un usuario existente en la base de datos. '''
     usuario = db.session.query(Usuarios).get(user_id)
     if usuario is None:
         return None
@@ -98,14 +103,17 @@ def cambiar_rol_de_usuario(user_id: int, nuevo_rol_id: int) -> Usuarios | None:
 
 
 def obtener_usuario_por_id(id: int) -> Usuarios | None:
+    '''Devuelve un usuario por su ID, o None si no existe.'''
     return db.session.query(Usuarios).get(id)
 
 
 def email_en_uso_por_otro(email: str, usuario_id: int) -> bool:
+    '''Verifica si un correo electrónico ya está en uso por otro usuario distinto al proporcionado.'''
     return db.session.query(Usuarios).filter(Usuarios.email == email, Usuarios.id != usuario_id).first() is not None
 
 
 def editar_usuario(id: int, **campos) -> Usuarios | None:
+    '''Edita un usuario existente en la base de datos, permitiendo actualizar campos específicos.'''
     usuario = db.session.query(Usuarios).get(id)
     if usuario is None:
         return None

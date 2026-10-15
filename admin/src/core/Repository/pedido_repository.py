@@ -157,20 +157,24 @@ def _aplicar_filtros_pedido(query, filtros: dict):
 
 
 def crear_pedido(pedido: Pedido) -> Pedido:
+    '''Guarda un pedido (sin detalles) y lo devuelve.'''
     db.session.add(pedido)
     db.session.commit()
     return pedido
 
 
 def listar_pedidos():
+    '''Devuelve todos los pedidos registrados.'''
     return db.session.query(Pedido).all()
 
 
 def obtener_pedido(sector_id: int, fecha) -> Pedido | None:
+    '''Busca el pedido de un sector para una fecha; devuelve None si no existe.'''
     return db.session.query(Pedido).filter_by(sector_id=sector_id, fecha=fecha).first()
 
 
 def actualizar_pedido(id: int, **campos) -> Pedido | None:
+    '''Actualiza los campos indicados de un pedido; devuelve None si no existe.'''
     pedido = db.session.query(Pedido).get(id)
     if pedido is None:
         return None
@@ -181,6 +185,7 @@ def actualizar_pedido(id: int, **campos) -> Pedido | None:
 
 
 def crear_pedido_con_detalles(pedido: Pedido, detalles: list) -> Pedido:
+    '''Guarda un pedido junto con sus solicitudes nominadas en una sola transacción.'''
     try:
         db.session.add(pedido)
         db.session.flush()   # genera pedido.id sin cerrar la transacción
@@ -195,10 +200,12 @@ def crear_pedido_con_detalles(pedido: Pedido, detalles: list) -> Pedido:
 
 
 def obtener_pedido_por_id(id: int) -> Pedido | None:
+    '''Devuelve un pedido por su ID, o None si no existe.'''
     return db.session.query(Pedido).get(id)
 
 
 def reemplazar_detalles_de_pedido(pedido: Pedido, filas: list) -> Pedido:
+    '''Reemplaza todas las solicitudes nominadas de un pedido por las nuevas.'''
     try:
         db.session.query(DetallePedido).filter_by(pedido_id=pedido.id).delete()
         for f in filas:
@@ -213,6 +220,7 @@ def reemplazar_detalles_de_pedido(pedido: Pedido, filas: list) -> Pedido:
 
 
 def eliminar_pedido_con_detalles(pedido: Pedido) -> None:
+    '''Elimina un pedido y todas sus solicitudes nominadas.'''
     try:
         db.session.query(DetallePedido).filter_by(pedido_id=pedido.id).delete()
         db.session.delete(pedido)
