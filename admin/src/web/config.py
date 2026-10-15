@@ -1,7 +1,7 @@
 from os import environ
 
 class Config:
-
+    """Configuración base para la aplicación Flask."""
     TESTING = False
     SECRET_KEY = "secret_key"
     SESSION_TYPE = "filesystem"
@@ -12,10 +12,11 @@ class Config:
     }
 
 class ProductionConfig(Config):
+    """Configuración de producción para la aplicación Flask."""
     SQLALCHEMY_ENGINES = {"default": environ.get("URL") or environ.get("DATABASE_URL")}
 
 class DevelopmentConfig(Config):
-
+    """Configuración de desarrollo para la aplicación Flask."""
     DB_USER = environ.get("DB_USER") or "postgres"
     DB_PASSWORD = environ.get("DB_PASSWORD") or "postgres"
     DB_HOST = environ.get("DB_HOST") or "localhost"
@@ -28,6 +29,7 @@ class DevelopmentConfig(Config):
 
 
 class TestingConfig(Config):
+    """Configuración de pruebas para la aplicación Flask."""
     TESTING = True
 
 config = {

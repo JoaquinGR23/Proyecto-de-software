@@ -5,6 +5,7 @@ from src.core.Repository.detalle_entrega_repository import crear_detalle_entrega
 from src.core.database import db
 
 def run():
+    """Crea un detalle de entrega para cada detalle de pedido autorizado que aún no haya sido entregado."""
     entregas = listar_entregas()
     if not entregas:
         return

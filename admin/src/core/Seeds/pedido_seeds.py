@@ -20,6 +20,7 @@ PEDIDOS_PRUEBA = [
 
 
 def run():
+    """Crea pedidos de prueba para el sector 1 y un pedido para el sector 2 si no existen ya."""
     if not obtener_pedido(sector_id=1, fecha=date.today()):
         crear_pedido(Pedido(
             sector_id=1,

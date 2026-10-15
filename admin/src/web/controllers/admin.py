@@ -5,6 +5,9 @@ from src.core.models.usuarios import Usuarios
 from src.core.services.session_service import login_required
 from src.core.services.permisos_service import admin_permission_required
 #se importa la función obtener_todos_los_usuarios 
+from src.core.Repository.usuarios_repository import (  
+    listar_usuarios_busqueda, 
+)
 from src.core.Repository.usuarios_repository import (   
     listar_usuarios_busqueda,
     cambiar_rol_de_usuario, 
@@ -30,12 +33,14 @@ admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 @admin_bp.route('/dashboard')
 @login_required
 def dashboard():
+    """Muestra el panel de administración."""
     return render_template('admin/dashboard.html')
 
 @admin_bp.route('/dashboard/usuarios')
 @login_required
 @admin_permission_required('usuarios','ver') 
 def lista_usuarios():
+    """Muestra la lista de usuarios con paginación y filtros."""
     # Capturamos todos los argumentos opcionales que viajen en la URL (?email=...&sort=...)
     filtros = request.args.to_dict()
     
@@ -82,6 +87,7 @@ def perfil():
 @admin_bp.route('/usuarios/crear', methods=['GET'])
 @login_required
 def admin_crear_usuario_form():
+    """Muestra el formulario para crear un nuevo usuario."""
     roles = listar_roles()
     sectores = listar_sectores()
     return render_template('admin/form_usuario.html', usuario=None, roles=roles, sectores=sectores)
@@ -89,6 +95,7 @@ def admin_crear_usuario_form():
 @admin_bp.route('/usuarios/crear', methods=['POST'])
 @login_required
 def admin_guardar_nuevo_usuario():
+    """Procesa el formulario de creación de un nuevo usuario."""
     datos = request.form.to_dict()
     roles = listar_roles()
     sectores = listar_sectores()
@@ -167,6 +174,7 @@ def admin_guardar_nuevo_usuario():
 @admin_bp.route('/usuarios/toggle/<int:user_id>', methods=['POST'])
 # @login_required
 def toggle_usuario(user_id):
+    """Activa o desactiva un usuario según su estado actual."""
     usuario = db.session.query(Usuarios).get(user_id)
     if usuario:
         # REGLA DE NEGOCIO: Si el usuario es Administrador (rol_id == 1), no se puede bloquear
@@ -186,6 +194,7 @@ def toggle_usuario(user_id):
 #@login_required
 
 def admin_cambiar_rol(user_id):
+    """Cambia el rol de un usuario específico."""
     # Por ejemplo, le asignamos el rol_id = 2 de forma directa para probar
     cambiar_rol_de_usuario(user_id, nuevo_rol_id=2)
     return redirect(url_for('admin.lista_usuarios'))
@@ -194,6 +203,7 @@ def admin_cambiar_rol(user_id):
 @admin_bp.route('/usuarios/editar/<int:user_id>', methods=['GET'])
 #@login_required
 def admin_editar_usuario(user_id):
+    """Muestra el formulario de edición para un usuario específico."""
     usuario = obtener_usuario_por_id(user_id)
     if usuario is None:
         abort(404)
@@ -205,6 +215,7 @@ def admin_editar_usuario(user_id):
 @admin_bp.route('/usuarios/editar/<int:user_id>', methods=['POST'])
 # @login_required
 def admin_actualizar_usuario(user_id):
+    """Procesa el formulario de edición de un usuario específico."""
     usuario = obtener_usuario_por_id(user_id)
     if usuario is None:
         abort(404)
@@ -243,6 +254,7 @@ def admin_actualizar_usuario(user_id):
 @admin_bp.route('/usuarios/eliminar/<int:user_id>', methods=['POST'])
 # @login_required
 def eliminar_usuario(user_id):
+    """Elimina un usuario específico del sistema."""
     usuario = db.session.query(Usuarios).get(user_id)
     if usuario:
         try:
@@ -262,6 +274,7 @@ def eliminar_usuario(user_id):
 @login_required
 @admin_permission_required('ajustes', 'ver')
 def ajustes_form():
+    """Muestra el formulario de ajustes del sistema."""
     ajustes = obtener_ajustes()
     return render_template('admin/ajustes.html', ajustes=ajustes)
 
@@ -270,6 +283,7 @@ def ajustes_form():
 @login_required
 @admin_permission_required('ajustes', 'editar')
 def ajustes_guardar():
+    """Procesa el formulario de ajustes del sistema."""
     datos = request.form.to_dict()
 
     datos["sitio_deshabilitado"] = "sitio_deshabilitado" in request.form
@@ -292,6 +306,7 @@ def ajustes_guardar():
 @login_required
 @admin_permission_required('cupos', 'ver')
 def lista_cupos():
+    """Muestra la lista de cupos con paginación y filtros."""
     filtros = request.args.to_dict()
     
     try:
@@ -319,6 +334,7 @@ def lista_cupos():
 @login_required
 @admin_permission_required('cupos', 'crear')
 def admin_crear_cupo_form():
+    """Muestra el formulario para crear un nuevo cupo."""
     sectores_activos = [s for s in listar_sectores() if s.activo]
     return render_template('admin/form_cupo.html', cupo=None, sectores=sectores_activos, errores={})
 
@@ -327,6 +343,7 @@ def admin_crear_cupo_form():
 @login_required
 @admin_permission_required('cupos', 'crear')
 def admin_guardar_nuevo_cupo():
+    """Procesa el formulario de creación de un nuevo cupo."""
     datos = request.form.to_dict()
     sectores_activos = [s for s in listar_sectores() if s.activo]
     
@@ -345,6 +362,7 @@ def admin_guardar_nuevo_cupo():
 @login_required
 @admin_permission_required('cupos', 'editar')
 def admin_editar_cupo(cupo_id):
+    """Muestra el formulario de edición para un cupo específico."""
     from src.core.Repository.cupo_repository import obtener_cupo_por_id
     cupo = obtener_cupo_por_id(cupo_id)
     if cupo is None:
@@ -357,6 +375,7 @@ def admin_editar_cupo(cupo_id):
 @login_required
 @admin_permission_required('cupos', 'editar')
 def admin_actualizar_cupo(cupo_id):
+    """Procesa el formulario de edición de un cupo específico."""
     from src.core.Repository.cupo_repository import obtener_cupo_por_id
     cupo = obtener_cupo_por_id(cupo_id)
     if cupo is None:
@@ -380,6 +399,7 @@ def admin_actualizar_cupo(cupo_id):
 @login_required
 @admin_permission_required('cupos', 'eliminar')
 def admin_eliminar_cupo(cupo_id):
+    """Elimina un cupo específico del sistema."""
     ok, errores = service_eliminar_cupo(cupo_id)
     
     if not ok:

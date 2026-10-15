@@ -4,6 +4,7 @@ from sqlalchemy import ForeignKey, DateTime
 from datetime import datetime, timezone
 
 class Entrega(Base):
+    """Modelo para representar las entregas de pedidos."""
     __tablename__ = "entregas"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

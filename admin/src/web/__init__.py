@@ -6,7 +6,10 @@ from src.core.bcrypt import bcrypt
 
 from src.web.config import config
 from src.web.handlers import error
-from src.web.middleware.mantenimiento import registrar_mantenimiento_middleware
+
+from src.web.handlers.api import api_bp
+
+
 
 #funciones globales para vistas
 from src.core.services.session_service import is_authenticated
@@ -31,9 +34,12 @@ from src.core.models.usuarios import Usuarios
 
 #Blueprints
 from src.web.controllers.auth import bp as auth_bp
+from src.web.controllers.personal import bp as personal_bp
+from src.core.bcrypt import bcrypt
 from src.web.controllers.admin import admin_bp
 from src.web.handlers.api import api_bp
 from src.web.controllers.sectores import sectores_bp
+from src.web.controllers.tipos_menu import tipos_menu_bp
 
 session = Session()
 def create_app(env="development", static_folder="../../static"):
@@ -55,6 +61,8 @@ def create_app(env="development", static_folder="../../static"):
     app.register_blueprint(admin_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(sectores_bp)
+    app.register_blueprint(personal_bp)
+    app.register_blueprint(tipos_menu_bp)
 
     # --- CONFIGURACIÓN GLOBAL DE SWAGGER ---
     SWAGGER_URL = '/docs'  # URL donde vas a entrar a ver los botones
@@ -70,32 +78,32 @@ def create_app(env="development", static_folder="../../static"):
 
     @app.route("/")
     def home():
+        """Página de inicio, redirige a login si no está autenticado"""
         return redirect(url_for('auth.login'))
 
     #Register commands
     @app.cli.command("reset-db")
     def reset_db():
+        """Reset la DB."""
         database.reset_db()
    
     @app.cli.command("seed-db")
     def seed_db():
-        from src.core import Seeds as seeds
+        """Seed la DB con datos iniciales."""
+        from src.core import Seeds
         print("Seeding database...")
-        seeds.run()
+        Seeds.run()
         print(" Database seeded!")
         
 
     @app.route("/about")
     def about():
+        """Página de información sobre la aplicación"""
         return render_template ('about.html')
 
     # Register global functions for templates
     app.jinja_env.globals["is_authenticated"] = is_authenticated
     app.jinja_env.globals["tiene_permiso"] = tiene_permiso
-
-    # Middleware de mantenimiento
-    registrar_mantenimiento_middleware(app)
-
     # Register error handlers
 
     app.register_error_handler(404, error.not_found)

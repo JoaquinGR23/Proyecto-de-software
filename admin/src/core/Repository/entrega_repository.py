@@ -8,6 +8,7 @@ from datetime import date
 from src.core.models.tipo_menu import TipoMenu
 
 def crear_entrega(entrega: Entrega) -> Entrega:
+    """Crea una nueva entrega en la base de datos."""
     db.session.add(entrega)
     db.session.commit()
     return entrega

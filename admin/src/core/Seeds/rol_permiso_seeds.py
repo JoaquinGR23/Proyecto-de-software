@@ -2,7 +2,8 @@ from src.core.Repository.roles_repository import listar_roles
 from src.core.Repository.permisos_repository import listar_permisos
 from src.core.Repository.rol_permiso_repository import asignar_permiso
 
-# Permisos por rol según el enunciado: {rol: {modulo: [acciones]}}
+# Permisos por rol según el enunciado: {rol: {modulo: [acciones]}}.
+# El Administrador no figura acá: recibe todos los permisos existentes (ver run()).
 PERMISOS_POR_ROL = {
     # Acceso a todo
     "Administrador": {
@@ -23,6 +24,7 @@ PERMISOS_POR_ROL = {
     },
     # Revisa y autoriza/rechaza pedidos de todos los sectores, administra cupos,
     # gestiona personal y consulta sectores y entregas.
+    # "sectores: ver" es necesario para GET /api/sectors.
     "Servicio de Alimentación": {
         "pedidos": ["ver", "autorizar"],
         "cupos": ["ver", "crear", "editar"],
@@ -30,6 +32,7 @@ PERMISOS_POR_ROL = {
         "entregas": ["ver", "detalle", "resumen"],
     },
     # Consulta autorizaciones y registra entregas.
+    # "sectores: ver" es necesario para GET /api/sectors.
     "Sector Comedor": {
         "personal": ["ver"],
         "cupos": ["ver"],
@@ -39,9 +42,17 @@ PERMISOS_POR_ROL = {
 
 
 def run():
+    """Asigna permisos a cada rol: todos al Administrador y los de PERMISOS_POR_ROL al resto."""
     roles = {r.nombre: r for r in listar_roles()}
     permisos = {(p.modulo, p.accion): p for p in listar_permisos()}
 
+    # Administrador: acceso a todo
+    admin = roles.get("Administrador")
+    if admin is not None:
+        for permiso in permisos.values():
+            asignar_permiso(admin.id, permiso.id)
+
+    # Resto de los roles
     for nombre_rol, modulos in PERMISOS_POR_ROL.items():
         rol = roles.get(nombre_rol)
         if rol is None:

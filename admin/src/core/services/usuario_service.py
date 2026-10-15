@@ -13,10 +13,12 @@ CAMPOS_EDITABLES = {"nombre", "apellido", "email", "dni", "rol_id", "sector_id"}
 
 
 def _existe_sector(sector_id: int) -> bool:
+    """Verifica si un sector con el ID proporcionado existe en la base de datos. Devuelve True si existe, False en caso contrario."""
     return any(s.id == sector_id for s in listar_sectores())
 
 
 def _validar_datos_edicion(usuario: Usuarios, datos: dict) -> list[str]:
+    """Valida los datos proporcionados para la edición de un usuario. Devuelve una lista de errores encontrados."""
     errores = []
 
     nombre = datos.get("nombre", "").strip()
@@ -76,6 +78,8 @@ def _validar_datos_edicion(usuario: Usuarios, datos: dict) -> list[str]:
 
 
 def editar_usuario(usuario_id: int, datos: dict) -> tuple[Usuarios | None, list[str]]:
+    """Edita un usuario existente con los datos proporcionados. Valida los datos antes de actualizar. 
+    Devuelve (usuario_actualizado, errores)."""
     usuario = obtener_usuario_por_id(usuario_id)
     if usuario is None:
         return None, ["Usuario no encontrado."]

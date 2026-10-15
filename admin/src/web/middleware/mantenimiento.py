@@ -8,10 +8,12 @@ EXCEPTED_ENDPOINTS = {
     "auth.logout",
     "admin.ajustes_form",
     "admin.ajustes_guardar",
+    "api.swagger_spec",
 }
 
 
 def registrar_mantenimiento_middleware(app):
+    """Registra el middleware de mantenimiento en la aplicación Flask."""
     @app.before_request
     def verificar_mantenimiento():
         if request.path.startswith("/static/"):

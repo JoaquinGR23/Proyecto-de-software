@@ -4,6 +4,7 @@ from sqlalchemy import ForeignKey, DateTime, UniqueConstraint
 from datetime import date, datetime, timezone
 
 class Pedido(Base):
+    """Modelo para representar los pedidos de comida por sector."""
     __tablename__ = "pedidos"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

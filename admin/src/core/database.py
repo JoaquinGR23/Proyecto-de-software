@@ -5,11 +5,13 @@ from sqlalchemy import text
 db = SQLAlchemy()
 
 def init_app(app):
+    """Inicializa la extensión SQLAlchemy con la aplicación Flask."""
     db.init_app(app)
 
     return db
 
 def reset_db():
+    """Elimina todas las tablas de la base de datos y las vuelve a crear."""
     from src.core.models.ajuste import Ajustes
     from src.core.models.rol import Roles
     from src.core.models.sectores import Sectores
@@ -31,4 +33,5 @@ def reset_db():
     print("Done")
 
 class Base(DeclarativeBase):
+    """Clase base para los modelos de SQLAlchemy."""
     pass

@@ -5,6 +5,7 @@ from sqlalchemy import ForeignKey, DateTime, UniqueConstraint
 from datetime import datetime, timezone
 
 class Cupo(Base):
+    """Modelo para representar los cupos de comida por sector."""
     __tablename__ = "cupos"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

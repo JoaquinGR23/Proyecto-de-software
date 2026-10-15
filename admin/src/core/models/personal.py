@@ -1,9 +1,16 @@
 from src.core.database import Base
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey, DateTime
 from datetime import datetime, timezone
+from typing import TYPE_CHECKING, Optional
+
+if TYPE_CHECKING:
+    from src.core.models.tipo_personal import TipoPersonal
+    from src.core.models.sectores import Sectores
+    from src.core.models.tipo_menu import TipoMenu
 
 class Personal(Base):
+    """Modelo para representar al personal que realiza pedidos de comida."""
     __tablename__ = "personal"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -20,6 +27,10 @@ class Personal(Base):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
     )
+
+    tipo_personal: Mapped["TipoPersonal"] = relationship("TipoPersonal")
+    sector: Mapped[Optional["Sectores"]] = relationship("Sectores")
+    tipo_menu: Mapped["TipoMenu"] = relationship("TipoMenu")
 
     def __repr__(self):
         return f"<Personal(id={self.id}, dni={self.dni}, nombre={self.nombre}, apellido={self.apellido}, activo={self.activo})>"

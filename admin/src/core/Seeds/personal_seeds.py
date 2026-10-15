@@ -2,6 +2,7 @@ from src.core.models.personal import Personal
 from src.core.Repository.personal_repository import crear_personal, obtener_personal_por_dni
 
 def run():
+    """Crea personal inicial si no existe ya en la base de datos."""
     personas = [
         {"dni": "30111222", "nombre": "Ana", "apellido": "Gómez", "tipo_personal_id": 2, "sector_id": 1, "tipo_menu_id": 1},
         {"dni": "30333444", "nombre": "Luis", "apellido": "Pérez", "tipo_personal_id": 1, "sector_id": None, "tipo_menu_id": 2},

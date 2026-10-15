@@ -2,6 +2,7 @@ from src.core.models.permiso import Permiso
 from src.core.Repository.permisos_repository import crear_permiso, obtener_permiso_especifico
 
 def run():
+    """Crea permisos iniciales para los módulos y acciones especificadas si no existen en la base de datos."""
     modulos = {
         "usuarios": ["ver", "crear", "editar", "eliminar","editarRol"],
         "sectores": ["ver", "crear", "editar", "eliminar"],
