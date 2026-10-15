@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from src.core.models.tipo_menu import TipoMenu
 
 class Personal(Base):
+    """Modelo para representar al personal que realiza pedidos de comida."""
     __tablename__ = "personal"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
