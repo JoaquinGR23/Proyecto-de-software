@@ -1,10 +1,8 @@
 from datetime import date
 from src.core.models.enums import TipoComida, Condicion, EstadoPedido
 from src.core.models.detalle_pedido import DetallePedido
-from src.core.models.personal import Personal
 from src.core.Repository.pedido_repository import obtener_pedido
 from src.core.Repository.personal_repository import obtener_personal_por_dni, crear_personal
-from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.database import db
 
 TIPO_PERSONAL_FIJO = 2

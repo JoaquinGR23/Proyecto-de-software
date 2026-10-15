@@ -13,13 +13,14 @@ from src.core.Repository.ajuste_repository import obtener_ajustes
 from src.core.Repository.detalle_pedido_repository import listar_detalles_con_persona
 from src.core.Repository.menu_repository import listar_tipos_menu
 from src.core.Repository.pedido_repository import (
-    crear_pedido_con_detalles,
+    crear_pedidos_con_detalles,
     eliminar_pedido_con_detalles,
     listar_pedidos_filtrados,
     obtener_comidas_autorizadas,
     obtener_pedido,
     obtener_pedido_por_id,
     reemplazar_detalles_de_pedido,
+    fechas_con_pedido,
     totales_de_pedidos,
 )
 from src.core.Repository.sectores_repository import (
@@ -45,7 +46,7 @@ from src.core.services.cupo_service import (
     listar_cupos as service_listar_cupos,
 )
 from src.core.services.login_service import autenticar_usuario
-from src.core.services.pedido_service import armar_filas_pedido
+from src.core.services.pedido_service import armar_filas_pedido, armar_fechas_pedido
 from src.core.services.personal_service import (
     actualizar_personal,
     crear_personal,
@@ -905,7 +906,11 @@ def listar_tipos_personal_api():
 @token_requerido
 @api_permission_required('pedidos', 'crear')
 def api_crear_pedido():
-    """Crea un pedido nominado para el sector del Jefe de Servicio autenticado."""
+    """Crea pedidos nominados para el sector del Jefe de Servicio autenticado.
+
+    Con periodicidad semanal o mensual crea un pedido por cada día libre del
+    rango; los días en que el sector ya tenía pedido se informan como omitidos.
+    """
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or usuario.sector_id is None:
         return jsonify({"status": "error", "message": "Ud. debe tener un sector asignado para realizar pedidos"}), 400
@@ -916,42 +921,52 @@ def api_crear_pedido():
 
     datos = request.get_json() or {}
 
-    try:
-        fecha = date.fromisoformat(datos.get("fecha") or "")
-    except ValueError:
-        return jsonify({"status": "error", "message": "La fecha es obligatoria con formato AAAA-MM-DD"}), 400
+    fechas, mensaje = armar_fechas_pedido(datos)
+    if mensaje:
+        return jsonify({"status": "error", "message": mensaje}), 400
 
     comidas = datos.get("comidas")
     if not comidas:
         return jsonify({"status": "error", "message": "Falta el detalle de comidas"}), 400
 
-    if obtener_pedido(usuario.sector_id, fecha):
-        return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para esa fecha"}), 409
+    ocupadas = fechas_con_pedido(usuario.sector_id, fechas)
+    libres = [f for f in fechas if f not in ocupadas]
+    omitidos = [f.isoformat() for f in fechas if f in ocupadas]
+    if not libres:
+        return jsonify({
+            "status": "error",
+            "message": "Su sector ya tiene un pedido para todas las fechas indicadas",
+            "omitidos": omitidos,
+        }), 409
 
-    filas, mensaje = armar_filas_pedido(comidas, usuario)
-    if mensaje:
-        return jsonify({"status": "error", "message": mensaje}), 400
+    lotes = []
+    for fecha in libres:
+        # Cada pedido necesita sus propias filas de detalle
+        filas, mensaje = armar_filas_pedido(comidas, usuario)
+        if mensaje:
+            return jsonify({"status": "error", "message": mensaje}), 400
+        pedido = Pedido(
+            sector_id=usuario.sector_id,
+            fecha=fecha,
+            estado=EstadoPedido.confirmado.value,
+            creado_por=usuario.id,
+        )
+        lotes.append((pedido, filas))
 
-    pedido = Pedido(
-        sector_id=usuario.sector_id,
-        fecha=fecha,
-        estado=EstadoPedido.confirmado.value,
-        creado_por=usuario.id,
-    )
     try:
-        crear_pedido_con_detalles(pedido, filas)
+        crear_pedidos_con_detalles(lotes)
     except IntegrityError:
-        return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para esa fecha"}), 409
+        return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para alguna de las fechas indicadas"}), 409
 
     return jsonify({
         "status": "success",
-        "message": "Pedido creado con éxito",
-        "id": pedido.id,
-        "fecha": fecha.isoformat(),
-        "estado": pedido.estado,
-        "total_detalles": len(filas)
+        "message": f"Se crearon {len(lotes)} pedido(s)",
+        "creados": [
+            {"id": p.id, "fecha": p.fecha.isoformat(), "estado": p.estado, "total_detalles": len(filas)}
+            for p, filas in lotes
+        ],
+        "omitidos": omitidos,
     }), 201
-
 
 @api_bp.route('/requests/<int:request_id>', methods=['GET'])
 @token_requerido
@@ -1030,7 +1045,8 @@ def api_modificar_pedido(request_id):
             nueva_fecha = date.fromisoformat(datos["fecha"])
         except (ValueError, TypeError):
             return jsonify({"status": "error", "message": "La fecha debe tener formato AAAA-MM-DD"}), 400
-
+        if nueva_fecha != pedido.fecha and nueva_fecha < date.today():
+            return jsonify({"status": "error", "message": "No se puede mover un pedido a una fecha pasada"}), 400
         existente = obtener_pedido(usuario.sector_id, nueva_fecha)
         if existente and existente.id != pedido.id:
             return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para esa fecha"}), 409
@@ -1686,8 +1702,8 @@ def swagger_spec():
                 },
                 "post": {
                     "tags": ["Pedidos (Jefe de Servicio)"],
-                    "summary": "Crear un pedido de comidas (Jefe de Servicio)",
-                    "description": "El sector se toma del usuario autenticado. Las personas que exceden el cupo quedan como Excepción.",
+                    "summary": "Crear pedidos de comidas con periodicidad (Jefe de Servicio)",
+                    "description": "El sector se toma del usuario autenticado. Se crea un pedido por cada día que cubre la carga: diaria = 1 día; semanal = 7 días desde la fecha de inicio; mensual = hasta el día anterior al mismo día del mes siguiente. Los días en que el sector ya tenía un pedido se omiten y se informan en 'omitidos'. Las personas que exceden el cupo quedan como Excepción. No admite fechas pasadas.",
                     "requestBody": {
                         "required": True,
                         "content": {
@@ -1695,7 +1711,24 @@ def swagger_spec():
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "fecha": {"type": "string", "format": "date", "example": "2026-10-10"},
+                                        "periodicidad": {
+                                            "type": "string",
+                                            "enum": ["diaria", "semanal", "mensual"],
+                                            "default": "diaria",
+                                            "description": "Si se omite se asume diaria"
+                                        },
+                                        "fecha": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "description": "Día de inicio de la carga (AAAA-MM-DD)",
+                                            "example": "2026-10-20"
+                                        },
+                                        "fecha_hasta": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "description": "Opcional. Si se envía debe coincidir con el fin calculado según la periodicidad",
+                                            "example": "2026-10-20"
+                                        },
                                         "comidas": {
                                             "type": "object",
                                             "description": "Ids de personas por tipo de comida",
@@ -1712,14 +1745,14 @@ def swagger_spec():
                         }
                     },
                     "responses": {
-                        "201": {"description": "Pedido creado"},
-                        "400": {"description": "Datos inválidos o persona inactiva / de otro sector"},
+                        "201": {"description": "Pedidos creados. Devuelve 'creados' (id, fecha, estado y total_detalles de cada uno) y 'omitidos' (fechas que ya tenían pedido)"},
+                        "400": {"description": "Datos inválidos: periodicidad, fecha (formato o pasada), fecha_hasta que no coincide, falta el detalle, persona inactiva o de otro sector"},
                         "401": {"description": "Falta el token o es inválido"},
-                        "403": {"description": "El usuario no es Jefe de Servicio"},
-                        "409": {"description": "Ya existe un pedido del sector para esa fecha"}
+                        "403": {"description": "El usuario no tiene permiso pedidos.crear"},
+                        "409": {"description": "El sector ya tiene pedido en todas las fechas indicadas (devuelve 'omitidos')"}
                     }
                 }
-            },
+                },
             "/api/v1/requests/{request_id}": {
                 "get": {
                     "tags": ["Pedidos (Jefe de Servicio)"],
