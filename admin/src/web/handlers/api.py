@@ -236,7 +236,7 @@ def api_crear_usuario():
 
 
 #region - Personal - Endpoints
-FILTROS_PERMITIDOS = {'dni', 'nombre', 'sector', 'tipo_personal', 'page', 'activo'}
+FILTROS_PERMITIDOS = {'dni', 'nombre', 'sector', 'tipo_personal', 'page', 'activo', 'order_by', 'order_dir'}
 # 1. Listar personal 
 @api_bp.route('/personal', methods=['GET'])
 @token_requerido
@@ -283,6 +283,8 @@ def listar_personal_api():
 
     dni = request.args.get('dni', type=str)
     nombre = request.args.get('nombre', type=str)
+    order_by = request.args.get('order_by', 'nombre')  # ej. 'nombre', 'apellido', 'created_at'
+    order_dir = request.args.get('order_dir', 'asc')   # 'asc' o 'desc'
 
     if dni is not None and not dni.isdigit():
         return jsonify({"error": "El filtro 'dni' debe contener solo números."}), 400
@@ -317,7 +319,9 @@ def listar_personal_api():
         sector_id=sector_id,
         tipo_personal_id=tipo_personal_id,
         activo=activo,
-        es_jefe_servicio=es_jefe_servicio
+        es_jefe_servicio=es_jefe_servicio,
+        order_by=order_by,
+        order_dir=order_dir
     )
 
     # 4. Formatear la respuesta JSON
