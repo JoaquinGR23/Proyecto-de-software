@@ -4,14 +4,13 @@ from src.core.Repository.permisos_repository import crear_permiso, obtener_permi
 def run():
     """Crea permisos iniciales para los módulos y acciones especificadas si no existen en la base de datos."""
     modulos = {
-        "usuarios": ["ver", "crear", "editar", "eliminar"],
+        "usuarios": ["ver", "crear", "editar", "eliminar","editarRol"],
         "sectores": ["ver", "crear", "editar", "eliminar"],
         "personal": ["ver", "crear", "editar", "eliminar"],
         "pedidos": ["ver", "crear", "editar", "eliminar", "autorizar"],
         "cupos": ["ver", "crear", "editar", "eliminar"],
-        "entregas": ["ver", "crear"],
-        "ajustes": ["ver", "editar"],
-        "comidas-autorizadas": ["ver"]
+        "entregas": ["ver", "crear", "detalle", "resumen"],
+        "ajustes": ["ver", "editar"]
     }
 
     for modulo, acciones in modulos.items():
