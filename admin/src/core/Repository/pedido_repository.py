@@ -7,8 +7,6 @@ from src.core.models.tipo_menu import TipoMenu
 from src.core.models.enums import Condicion
 from datetime import datetime, timezone, date
 from sqlalchemy import Date, cast, func, literal_column, select
-from datetime import datetime, timezone, date
-from sqlalchemy import func
 from src.core.models.enums import EstadoPedido
 
 def crear_pedido(pedido: Pedido) -> Pedido:
@@ -37,6 +35,7 @@ def actualizar_pedido(id: int, **campos) -> Pedido | None:
         setattr(pedido, campo, valor)
     db.session.commit()
     return pedido
+
 
 def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=None, tipo_comida=None, person_id=None):
     """Consulta las comidas autorizadas aplicando los filtros recibidos.
@@ -87,6 +86,8 @@ def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=Non
 
     resultados = query.all()
     return True, None, resultados
+
+
 def crear_pedido_con_detalles(pedido: Pedido, detalles: list) -> Pedido:
     """Guarda un pedido junto con sus solicitudes nominadas en una sola transacción."""
     try:
@@ -132,9 +133,6 @@ def eliminar_pedido_con_detalles(pedido: Pedido) -> None:
         db.session.rollback()
         raise   
 
-def listar_pedidos_filtrados(sector_id: int, filtros: dict, pagina: int, por_pagina: int = 25):
-    """Pedidos de un sector con filtros y paginación. Devuelve (pedidos, total)."""
-    query = db.session.query(Pedido).filter(Pedido.sector_id == sector_id)
 
 def _aplicar_filtros_pedido(query, filtros: dict):
     """Aplica filtros comunes a una query de pedidos. No filtra por sector."""
@@ -154,80 +152,6 @@ def _aplicar_filtros_pedido(query, filtros: dict):
             detalles = detalles.filter(DetallePedido.tipo_menu_id == filtros["tipo_menu_id"])
         query = query.filter(Pedido.id.in_(detalles))
     return query
-
-
-def crear_pedido(pedido: Pedido) -> Pedido:
-    """Guarda un pedido (sin detalles) y lo devuelve."""
-    db.session.add(pedido)
-    db.session.commit()
-    return pedido
-
-
-def listar_pedidos():
-    """Devuelve todos los pedidos registrados."""
-    return db.session.query(Pedido).all()
-
-
-def obtener_pedido(sector_id: int, fecha) -> Pedido | None:
-    """Busca el pedido de un sector para una fecha; devuelve None si no existe."""
-    return db.session.query(Pedido).filter_by(sector_id=sector_id, fecha=fecha).first()
-
-
-def actualizar_pedido(id: int, **campos) -> Pedido | None:
-    """Actualiza los campos indicados de un pedido; devuelve None si no existe."""
-    pedido = db.session.query(Pedido).get(id)
-    if pedido is None:
-        return None
-    for campo, valor in campos.items():
-        setattr(pedido, campo, valor)
-    db.session.commit()
-    return pedido
-
-
-def crear_pedido_con_detalles(pedido: Pedido, detalles: list) -> Pedido:
-    """Guarda un pedido junto con sus solicitudes nominadas en una sola transacción."""
-    try:
-        db.session.add(pedido)
-        db.session.flush()   # genera pedido.id sin cerrar la transacción
-        for d in detalles:
-            d.pedido_id = pedido.id
-            db.session.add(d)
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        raise
-    return pedido
-
-
-def obtener_pedido_por_id(id: int) -> Pedido | None:
-    """Devuelve un pedido por su ID, o None si no existe."""
-    return db.session.query(Pedido).get(id)
-
-
-def reemplazar_detalles_de_pedido(pedido: Pedido, filas: list) -> Pedido:
-    """Reemplaza todas las solicitudes nominadas de un pedido por las nuevas."""
-    try:
-        db.session.query(DetallePedido).filter_by(pedido_id=pedido.id).delete()
-        for f in filas:
-            f.pedido_id = pedido.id
-            db.session.add(f)
-        pedido.updated_at = datetime.now(timezone.utc)
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        raise
-    return pedido
-
-
-def eliminar_pedido_con_detalles(pedido: Pedido) -> None:
-    """Elimina un pedido y todas sus solicitudes nominadas."""
-    try:
-        db.session.query(DetallePedido).filter_by(pedido_id=pedido.id).delete()
-        db.session.delete(pedido)
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        raise
 
 
 def listar_pedidos_filtrados(sector_id: int, filtros: dict, pagina: int, por_pagina: int = 25):
@@ -376,3 +300,33 @@ def resumen_autorizaciones(filtros: dict, agrupar: list) -> list:
         func.count().label("pedidas"),
         func.count().filter(DetallePedido.autorizado.is_(True)).label("autorizadas"),
     ])
+
+
+def fechas_con_pedido(sector_id: int, fechas: list) -> set:
+    """Devuelve las fechas de la lista en las que el sector ya tiene un pedido."""
+    filas = (
+        db.session.query(Pedido.fecha)
+        .filter(Pedido.sector_id == sector_id, Pedido.fecha.in_(fechas))
+        .all()
+    )
+    return {fecha for (fecha,) in filas}
+
+
+def crear_pedidos_con_detalles(lotes: list) -> list:
+    """Guarda varios pedidos con sus solicitudes en una sola transacción.
+
+    Recibe una lista de tuplas (pedido, detalles). Si falla alguno no se
+    guarda ninguno. Devuelve los pedidos creados, en el mismo orden.
+    """
+    try:
+        for pedido, detalles in lotes:
+            db.session.add(pedido)
+            db.session.flush()   # genera pedido.id sin cerrar la transacción
+            for d in detalles:
+                d.pedido_id = pedido.id
+                db.session.add(d)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    return [pedido for pedido, _ in lotes]
