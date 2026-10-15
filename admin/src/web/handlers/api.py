@@ -44,6 +44,7 @@ from src.core.services.cupo_service import (
     crear_cupo as service_crear_cupo,
     editar_cupo as service_editar_cupo,
     listar_cupos as service_listar_cupos,
+    eliminar_cupo as service_eliminar_cupo,
 )
 from src.core.services.login_service import autenticar_usuario
 from src.core.services.pedido_service import armar_filas_pedido
@@ -1489,6 +1490,27 @@ def actualizar_quota(cupo_id):
 
     return jsonify({"data": _serializar_cupo(cupo_actualizado)}), 200
 
+
+@api_bp.route('/quotas/<int:cupo_id>', methods=['DELETE'])
+@token_requerido
+@api_permission_required('cupos', 'eliminar')
+def eliminar_quota(cupo_id):
+    """Eliminar un cupo por ID."""
+    from src.core.Repository.cupo_repository import obtener_cupo_por_id
+
+    cupo = obtener_cupo_por_id(cupo_id)
+    if cupo is None:
+        return jsonify({"status": "error", "message": "Cupo no encontrado"}), 404
+
+    ok, errores = service_eliminar_cupo(cupo_id)
+
+    if not ok:
+        if any(e.codigo == "no_encontrado" for e in errores):
+            return jsonify({"status": "error", "message": errores[0].mensaje}), 404
+        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
+
+    return jsonify({"status": "success", "message": "Cupo eliminado correctamente"}), 200
+
 # endregion - QUOTAS (CUPOS) ENDPOINTS
 # region - CONFIGURATION ENDPOINT
 
@@ -2012,6 +2034,20 @@ def swagger_spec():
                         "403": {"description": "Sin permiso cupos.editar o Jefe de Servicio"},
                         "404": {"description": "Cupo o sector no encontrado"},
                         "409": {"description": "Unicidad violada (sector+tipo_comida ya existe)"}
+                    }
+                },
+                "delete": {
+                    "tags": ["Cupos"],
+                    "summary": "Eliminar un cupo",
+                    "description": "Requiere permiso cupos.eliminar (Administrador, Servicio de Alimentación). Jefe de Servicio y Sector Comedor no pueden eliminar.",
+                    "parameters": [
+                        {"name": "id", "in": "path", "required": True, "schema": {"type": "integer"}}
+                    ],
+                    "responses": {
+                        "200": {"description": "Cupo eliminado"},
+                        "401": {"description": "Falta token o inválido"},
+                        "403": {"description": "Sin permiso cupos.eliminar"},
+                        "404": {"description": "Cupo no encontrado"}
                     }
                 }
             },
