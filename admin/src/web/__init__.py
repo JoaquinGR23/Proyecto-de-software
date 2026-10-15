@@ -111,4 +111,8 @@ def create_app(env="development", static_folder="../../static"):
     app.register_error_handler(403, error.forbidden)
     app.register_error_handler(500, error.internal_server_error)
 
+    # Registrar middleware de mantenimiento (después de BD y sesión, antes de return)
+    from src.web.middleware.mantenimiento import registrar_mantenimiento_middleware
+    registrar_mantenimiento_middleware(app)
+
     return app

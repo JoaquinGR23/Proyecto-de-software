@@ -72,6 +72,9 @@ def token_requerido(f):
     Además de validar la firma y la expiración del token, recarga al usuario desde la base:
     si fue eliminado o bloqueado se rechaza, y el rol y el sector que usa el resto de la API
     son los actuales y no los que tenía al iniciar sesión.
+
+    Si el sitio está en mantenimiento (ajustes.sitio_deshabilitado=True), responde 503
+    DESPUÉS de validar el token (orden: 401 primero, 503 después).
     """
     @wraps(f)
     def decorada(*args, **kwargs):
@@ -107,6 +110,15 @@ def token_requerido(f):
         datos["sector_id"] = usuario.sector_id
         request.usuario_actual = datos
 
+        # Chequeo de mantenimiento DESPUÉS de validar token (401 primero, 503 después)
+        from src.core.Repository.ajuste_repository import obtener_ajustes
+        ajustes = obtener_ajustes()
+        if ajustes and ajustes.sitio_deshabilitado:
+            return jsonify({
+                "status": "error",
+                "message": ajustes.mensaje_mantenimiento
+            }), 503
+
         return f(*args, **kwargs)
     return decorada
 
@@ -137,7 +149,20 @@ def status():
 
 @api_bp.route('/auth/login', methods=['POST'])
 def api_login():
-    """Autentica con email y contraseña y devuelve un token JWT con vigencia de 2 horas."""
+    """Autentica con email y contraseña y devuelve un token JWT con vigencia de 2 horas.
+
+    Si el sitio está en mantenimiento (ajustes.sitio_deshabilitado=True), responde 503
+    ANTES de validar credenciales.
+    """
+    # Chequeo de mantenimiento ANTES de validar credenciales
+    from src.core.Repository.ajuste_repository import obtener_ajustes
+    ajustes = obtener_ajustes()
+    if ajustes and ajustes.sitio_deshabilitado:
+        return jsonify({
+            "status": "error",
+            "message": ajustes.mensaje_mantenimiento
+        }), 503
+
     datos = request.get_json() or {}
     email = datos.get("email")
     password = datos.get("password")
