@@ -1,0 +1,62 @@
+2026-10-15 12:37:00,055 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-10-15 12:37:00,056 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-10-15 12:37:00,059 INFO werkzeug:  * Restarting with stat
+2026-10-15 12:37:01,719 WARNING werkzeug:  * Debugger is active!
+2026-10-15 12:37:01,721 INFO werkzeug:  * Debugger PIN: 954-411-327
+2026-10-15 12:37:03,146 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:03] "[32mGET / HTTP/1.1[0m" 302 -
+2026-10-15 12:37:03,232 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:03] "GET /auth/ HTTP/1.1" 200 -
+2026-10-15 12:37:03,349 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:03] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:37:18,557 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:18] "[32mPOST /auth/authenticate HTTP/1.1[0m" 302 -
+2026-10-15 12:37:18,693 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:18] "GET /admin/dashboard HTTP/1.1" 200 -
+2026-10-15 12:37:18,726 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:18] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:37:18,785 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:18] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:37:20,208 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:20] "GET /admin/sectores/ HTTP/1.1" 200 -
+2026-10-15 12:37:20,239 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:20] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:37:20,289 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:20] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:37:20,813 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:20] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-10-15 12:37:20,833 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:20] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:37:20,916 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:20] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:37:22,058 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:22] "GET /admin/usuarios/crear HTTP/1.1" 200 -
+2026-10-15 12:37:22,093 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:22] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:37:22,131 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:22] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:37:46,771 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:46] "[32mPOST /admin/usuarios/crear HTTP/1.1[0m" 302 -
+2026-10-15 12:37:46,810 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:46] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-10-15 12:37:46,853 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:46] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:37:46,925 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:46] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:37:58,153 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:58] "[32mGET /auth/logout HTTP/1.1[0m" 302 -
+2026-10-15 12:37:58,191 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:58] "GET /auth/ HTTP/1.1" 200 -
+2026-10-15 12:37:58,205 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:58] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:37:58,258 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:37:58] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:38:04,035 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:38:04] "[32mPOST /auth/authenticate HTTP/1.1[0m" 302 -
+2026-10-15 12:38:04,067 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:38:04] "GET /auth/ HTTP/1.1" 200 -
+2026-10-15 12:38:04,086 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:38:04] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:38:04,127 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:38:04] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:38:15,050 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:38:15] "GET /docs/ HTTP/1.1" 200 -
+2026-10-15 12:38:15,086 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:38:15] "[36mGET /docs/index.css HTTP/1.1[0m" 304 -
+2026-10-15 12:38:15,102 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:38:15] "[36mGET /docs/swagger-ui.css HTTP/1.1[0m" 304 -
+2026-10-15 12:38:15,182 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:38:15] "[36mGET /docs/swagger-ui-standalone-preset.js HTTP/1.1[0m" 304 -
+2026-10-15 12:38:15,238 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:38:15] "[36mGET /docs/swagger-ui-bundle.js HTTP/1.1[0m" 304 -
+2026-10-15 12:38:15,334 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:38:15] "GET /api/v1/swagger.json HTTP/1.1" 200 -
+2026-10-15 12:38:30,766 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:38:30] "POST /api/v1/auth/login HTTP/1.1" 200 -
+2026-10-15 12:38:52,770 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:38:52] "GET /api/v1/personal?activo=true&page=1 HTTP/1.1" 200 -
+2026-10-15 12:39:12,987 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:39:12] "GET /api/v1/personal/1 HTTP/1.1" 200 -
+2026-10-15 12:39:20,966 INFO werkzeug:  * Detected change in 'C:\\Users\\maria\\Downloads\\Proyecto Software\\code\\admin\\src\\core\\services\\personal_service.py', reloading
+2026-10-15 12:39:21,181 INFO werkzeug:  * Restarting with stat
+2026-10-15 12:39:22,599 WARNING werkzeug:  * Debugger is active!
+2026-10-15 12:39:22,601 INFO werkzeug:  * Debugger PIN: 954-411-327
+2026-10-15 12:39:49,875 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:39:49] "[32mGET /auth HTTP/1.1[0m" 308 -
+2026-10-15 12:39:49,894 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:39:49] "GET /auth/ HTTP/1.1" 200 -
+2026-10-15 12:39:49,978 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:39:49] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:39:50,024 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:39:50] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:39:58,285 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:39:58] "[32mPOST /auth/authenticate HTTP/1.1[0m" 302 -
+2026-10-15 12:39:58,324 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:39:58] "GET /admin/dashboard HTTP/1.1" 200 -
+2026-10-15 12:39:58,354 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:39:58] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:39:58,382 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:39:58] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:40:00,989 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:40:00] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-10-15 12:40:01,021 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:40:01] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:40:01,080 INFO werkzeug: 127.0.0.1 - - [15/Oct/2026 12:40:01] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-10-15 12:44:15,484 INFO werkzeug:  * Detected change in 'C:\\Users\\maria\\Downloads\\Proyecto Software\\code\\admin\\src\\core\\Repository\\personal_repository.py', reloading
+2026-10-15 12:44:15,876 INFO werkzeug:  * Restarting with stat
+2026-10-15 12:44:18,168 WARNING werkzeug:  * Debugger is active!
+2026-10-15 12:44:18,172 INFO werkzeug:  * Debugger PIN: 954-411-327
