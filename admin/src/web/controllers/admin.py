@@ -167,7 +167,7 @@ def admin_guardar_nuevo_usuario():
         crear_usuario(nuevo_usuario)
         logger.info(
             "Crear usuario actor_id=%s actor_email=%s nuevo_user_id=%d email=%s rol_id=%d sector_id=%d",
-            actor_id, actor_email, nuevo_usuario.id, email, int(datos.get('rol_id')), int(id_sector_seleccionado)
+            actor_id, actor_email, nuevo_usuario.id, email, int(datos.get('rol_id')),sector_final
         )
         flash('Usuario registrado exitosamente.', 'success')
     except Exception as e:

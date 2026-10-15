@@ -743,14 +743,14 @@ def listar_personal_por_sector_api(sector_id):
     fecha_str = request.args.get('fecha')
     if fecha_str:
         try:
-            fecha_consulta = datetime.datetime.strptime(fecha_str, "%Y-%m-%d").date()
+            fecha_consulta = datetime.strptime(fecha_str, "%Y-%m-%d").date()
         except ValueError:
             return jsonify({
                 "error": "Error de validación",
                 "mensaje": "El formato de la fecha debe ser YYYY-MM-DD."
             }), 400
     else:
-        fecha_consulta = datetime.datetime.now().date()
+        fecha_consulta = date.today()
 
     # Parámetros de paginación
     pagina = max(request.args.get('page', 1, type=int), 1)
