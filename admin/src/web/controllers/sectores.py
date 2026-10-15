@@ -2,7 +2,7 @@ import math
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
-from src.core.Repository.ajuste_repository import obtener_ajustes
+from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.Repository.sectores_repository import (
     buscar_sectores,
     listar_jefes_servicio,
@@ -22,8 +22,7 @@ sectores_bp = Blueprint("sectores", __name__, url_prefix="/admin/sectores")
 def listado():
     """Lista sectores con búsqueda, orden y paginación (máx. 25 por página)."""
     filtros = service.normalizar_filtros(request.args)
-    ajustes = obtener_ajustes()
-    por_pagina = min(ajustes.items_por_pagina if ajustes else 10, service.POR_PAGINA_MAX)
+    por_pagina = obtener_items_por_pagina()
 
     sectores, total = buscar_sectores(por_pagina=por_pagina, **filtros)
     total_paginas = max(math.ceil(total / por_pagina), 1)

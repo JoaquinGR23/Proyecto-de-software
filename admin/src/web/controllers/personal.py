@@ -11,7 +11,7 @@ from flask import (
     url_for,
 )
 
-from src.core.Repository.ajuste_repository import obtener_ajustes
+from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.Repository.menu_repository import listar_tipos_menu
 from src.core.Repository.sectores_repository import listar_sectores
 from src.core.Repository.tipos_personal_repository import listar_tipos_personal
@@ -44,8 +44,7 @@ def index():
     except ValueError:
         page = 1
 
-    ajustes = obtener_ajustes()
-    POR_PAGINA = ajustes.items_por_pagina if ajustes else 10
+    POR_PAGINA = obtener_items_por_pagina()
 
     dni = request.args.get("dni", type=str)
     nombre = request.args.get("nombre", type=str)

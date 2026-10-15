@@ -6,6 +6,7 @@ import jwt
 from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
+from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.models.enums import EstadoPedido, TipoComida
 from src.core.models.pedido import Pedido
 from src.core.models.usuarios import Usuarios
@@ -351,8 +352,7 @@ def listar_personal_api():
     # --- Paginación ---
     pagina = max(request.args.get('page', 1, type=int), 1)
 
-    ajustes = obtener_ajustes()
-    por_pagina = ajustes.items_por_pagina if ajustes else 25
+    por_pagina = obtener_items_por_pagina()
 
     # 2. Resolver sector y rol de Jefe de Servicio mediante el Service
     sector_id, es_jefe_servicio = resolver_sector_para_busqueda(
@@ -696,8 +696,7 @@ def listar_personal_por_sector_api(sector_id):
     # Parámetros de paginación
     pagina = max(request.args.get('page', 1, type=int), 1)
 
-    ajustes = obtener_ajustes()
-    por_pagina = min(ajustes.items_por_pagina, 25) if ajustes else 25
+    por_pagina = obtener_items_por_pagina()
 
     # 2. Delegar consulta y control de permisos al Service
     exito, tipo_error, resultado = listar_personal_por_sector(
@@ -1125,8 +1124,7 @@ def api_listar_pedidos():
         filtros["tipo_menu_id"] = tipo_menu_id
 
     pagina = max(request.args.get("page", 1, type=int), 1)
-    ajustes = obtener_ajustes()
-    por_pagina = ajustes.items_por_pagina if ajustes else 25
+    por_pagina = obtener_items_por_pagina()
 
     pedidos, total = listar_pedidos_filtrados(usuario.sector_id, filtros, pagina, por_pagina)
 
@@ -1360,7 +1358,7 @@ def listar_quotas():
         "data": resultado,
         "pagination": {
             "page": pagina_actual,
-            "per_page": len(resultado),
+            "per_page": obtener_items_por_pagina(),
             "total": total,
             "total_pages": total_paginas
         }

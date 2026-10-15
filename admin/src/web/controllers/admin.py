@@ -15,7 +15,7 @@ from src.core.Repository.usuarios_repository import (
     obtener_usuario_por_id
 )
 from src.core.Repository.ajuste_repository import obtener_ajustes
-from src.core.services.ajuste_service import editar_ajustes
+from src.core.services.ajuste_service import editar_ajustes, obtener_items_por_pagina
 from src.core.Repository.roles_repository import listar_roles
 from src.core.Repository.sectores_repository import listar_sectores
 from src.core.services.usuario_service import editar_usuario as service_editar_usuario
@@ -51,8 +51,7 @@ def lista_usuarios():
     except ValueError:
         pagina = 1
         
-    ajustes = obtener_ajustes()
-    POR_PAGINA = ajustes.items_por_pagina if ajustes else 5
+    POR_PAGINA = obtener_items_por_pagina()
     
     # 2. Llamamos al repositorio que ahora devuelve dos valores
     lista_usuarios, total_usuarios = listar_usuarios_busqueda(filtros, pagina_actual=pagina, por_pagina=POR_PAGINA)

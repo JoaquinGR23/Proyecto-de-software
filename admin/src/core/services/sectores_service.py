@@ -4,7 +4,6 @@ from src.core.models.sectores import Sectores
 
 NOMBRE_MAX = 100
 DESCRIPCION_MAX = 255
-POR_PAGINA_MAX = 25
 ESTADOS_API = ("activo", "todos")
 
 ERROR_GUARDADO = {
