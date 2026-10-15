@@ -3,6 +3,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy import ForeignKey
 
 class DetalleEntrega(Base):
+    """Modelo para representar los detalles de entrega."""
     __tablename__ = "detalle_entregas"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

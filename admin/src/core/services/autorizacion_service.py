@@ -25,6 +25,7 @@ def _validar_estado(estado: str | None) -> str | None:
 
 
 def _validar_tipo_comida(tipo_comida: str | None) -> str | None:
+    """Valida que el tipo de comida sea uno de los permitidos. Devuelve mensaje de error o None."""
     if tipo_comida is None:
         return None
     if tipo_comida not in {t.value for t in TipoComida}:

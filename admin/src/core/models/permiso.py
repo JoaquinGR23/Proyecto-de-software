@@ -4,6 +4,7 @@ from sqlalchemy import UniqueConstraint
 
 
 class Permiso(Base):
+    """Modelo para representar los permisos de acceso a módulos y acciones."""
     __tablename__ = "permisos"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

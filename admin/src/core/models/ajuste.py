@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from sqlalchemy import DateTime
 
 class Ajustes(Base):
+    """Modelo para representar los ajustes del sistema."""
     __tablename__ = "ajustes"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

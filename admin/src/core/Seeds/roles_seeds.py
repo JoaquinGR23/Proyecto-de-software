@@ -2,6 +2,7 @@ from src.core.models.rol import Roles
 from src.core.Repository.roles_repository import crear_rol
 
 def run():
+    """Crea roles iniciales si no existen en la base de datos."""
     nombres = [
         "Administrador",
         "Jefe de Servicio",

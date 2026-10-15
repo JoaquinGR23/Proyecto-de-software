@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from src.core.models.sectores import Sectores
 
 class Usuarios(Base):
+    """Modelo para representar a los usuarios del sistema."""
     __tablename__ = "usuarios"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

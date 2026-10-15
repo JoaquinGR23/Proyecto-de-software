@@ -13,6 +13,7 @@ EXCEPTED_ENDPOINTS = {
 
 
 def registrar_mantenimiento_middleware(app):
+    """Registra el middleware de mantenimiento en la aplicación Flask."""
     @app.before_request
     def verificar_mantenimiento():
         if request.path.startswith("/static/"):

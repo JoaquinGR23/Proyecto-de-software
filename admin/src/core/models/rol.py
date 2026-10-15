@@ -2,6 +2,7 @@ from src.core.database import Base
 from sqlalchemy.orm import Mapped, mapped_column,relationship
 
 class Roles(Base):
+    """Modelo para representar los roles de usuario en el sistema."""
     __tablename__ = "roles"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)

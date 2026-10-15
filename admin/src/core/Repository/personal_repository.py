@@ -6,11 +6,13 @@ from src.core.models.tipo_personal import TipoPersonal
 from src.core.models.detalle_pedido import DetallePedido
 
 def crear_personal(personal: Personal) -> Personal:
+    """Crea un nuevo personal en la base de datos."""
     db.session.add(personal)
     db.session.commit()
     return personal
 
 def guardar_varios_personal(lista_personal: list[Personal]):
+    """Guarda varios registros de personal en la base de datos."""
     try:
         db.session.add_all(lista_personal)
         db.session.commit()
@@ -19,14 +21,17 @@ def guardar_varios_personal(lista_personal: list[Personal]):
         raise e
 
 def actualizar_personal_existente(personal: Personal) -> Personal:
+    """Actualiza un registro de personal existente en la base de datos."""
     db.session.commit()
     return personal
 
 def eliminar_personal(personal: Personal):
+    """Elimina un registro de personal de la base de datos."""
     db.session.delete(personal)
     db.session.commit()
 
 def obtener_personal_por_id(person_id: int) -> Personal | None:
+    """Obtiene un registro de personal por su ID, incluyendo sus relaciones con tipo_personal, sector y tipo_menu."""
     return db.session.query(Personal).options(
         joinedload(Personal.tipo_personal),
         joinedload(Personal.sector),
@@ -34,12 +39,15 @@ def obtener_personal_por_id(person_id: int) -> Personal | None:
     ).filter(Personal.id == person_id).first()
 
 def obtener_personal_por_dni(dni: str) -> Personal | None:
+    """Obtiene un registro de personal por su DNI."""
     return db.session.query(Personal).filter(Personal.dni == str(dni).strip()).first()
 
 def obtener_tipo_personal_por_id(tipo_id: int) -> TipoPersonal | None:
+    """Obtiene un tipo de personal por su ID."""
     return db.session.get(TipoPersonal, tipo_id)
 
 def persona_tiene_pedidos_o_entregas(person_id: int) -> bool:
+    """Verifica si un registro de personal tiene pedidos o entregas asociados en la base de datos."""
     return db.session.query(
         db.session.query(DetallePedido).filter(DetallePedido.persona_id == person_id).exists()
     ).scalar()
@@ -56,6 +64,7 @@ def listar_personal_busqueda(
     order_dir="asc",
     es_jefe_servicio: bool = False,
 ):
+    """Lista registros de personal con opciones de filtrado, ordenamiento y paginación."""
     query = db.session.query(Personal).options(
         joinedload(Personal.tipo_personal),
         joinedload(Personal.sector),

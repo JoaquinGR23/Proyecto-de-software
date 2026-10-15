@@ -23,6 +23,7 @@ ErrorDetalle = namedtuple("ErrorDetalle", ["codigo", "mensaje"])
 
 
 def _validar_cantidad(cantidad_raw) -> tuple[int | None, ErrorDetalle | None]:
+    """Valida que la cantidad sea un número entero positivo. Devuelve (cantidad, error) donde error es None si no hay errores."""
     if cantidad_raw is None or str(cantidad_raw).strip() == "":
         return None, ErrorDetalle("validacion", "La cantidad es obligatoria.")
     try:
@@ -35,6 +36,7 @@ def _validar_cantidad(cantidad_raw) -> tuple[int | None, ErrorDetalle | None]:
 
 
 def _validar_unicidad(sector_id: int, tipo_comida: str, excluir_id: int | None = None) -> ErrorDetalle | None:
+    """Valida que no exista otro cupo con el mismo sector y tipo de comida. Devuelve un ErrorDetalle si hay conflicto, o None si es único."""
     existente = obtener_cupo(sector_id, tipo_comida)
     if existente and (excluir_id is None or existente.id != excluir_id):
         return ErrorDetalle("unicidad", "Ya existe un cupo vigente para este sector y tipo de comida.")
@@ -42,6 +44,7 @@ def _validar_unicidad(sector_id: int, tipo_comida: str, excluir_id: int | None =
 
 
 def crear_cupo(datos: dict) -> tuple[Cupo | None, list[ErrorDetalle]]:
+    """Crea un nuevo cupo con los datos proporcionados. Valida los datos antes de crear. Devuelve (cupo, errores)."""
     errores: list[ErrorDetalle] = []
 
     sector_id_raw = datos.get("sector_id")
@@ -94,6 +97,7 @@ def crear_cupo(datos: dict) -> tuple[Cupo | None, list[ErrorDetalle]]:
 
 
 def editar_cupo(cupo_id: int, datos: dict) -> tuple[Cupo | None, list[ErrorDetalle]]:
+    """Edita un cupo existente con los datos proporcionados. Valida los datos antes de actualizar. Devuelve (cupo, errores)."""
     errores: list[ErrorDetalle] = []
 
     cupo = obtener_cupo_por_id(cupo_id)
@@ -150,6 +154,7 @@ def editar_cupo(cupo_id: int, datos: dict) -> tuple[Cupo | None, list[ErrorDetal
 
 
 def listar_cupos(filtros: dict, pagina: int) -> tuple[list[Cupo], int, int, int]:
+    """Lista cupos según los filtros y la página proporcionada. Devuelve (cupos, total, página_actual, total_paginas)."""
     try:
         page = max(1, int(pagina))
     except (TypeError, ValueError):
@@ -166,6 +171,7 @@ def listar_cupos(filtros: dict, pagina: int) -> tuple[list[Cupo], int, int, int]
 
 
 def eliminar_cupo(cupo_id: int) -> tuple[bool, list[ErrorDetalle]]:
+    """Elimina un cupo por su ID. Devuelve (exito, errores)."""
     cupo = obtener_cupo_por_id(cupo_id)
     if cupo is None:
         return False, [ErrorDetalle("no_encontrado", "Cupo no encontrado.")]

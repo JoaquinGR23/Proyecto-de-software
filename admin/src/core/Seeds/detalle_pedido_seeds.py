@@ -19,6 +19,7 @@ DETALLES_PRUEBA = {
 }
 
 def run():
+    """Crea detalles de pedido de prueba para un pedido existente en el sector 1, si no existen ya."""
     pedido = obtener_pedido(sector_id=1, fecha=date.today())
     if pedido is None:
         return

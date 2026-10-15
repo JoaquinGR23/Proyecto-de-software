@@ -2,6 +2,7 @@ from src.core.models.usuarios import Usuarios
 from src.core.Repository.usuarios_repository import crear_usuario
 
 def run():
+    """Crea usuarios iniciales si no existen en la base de datos."""
     usuario1 = crear_usuario(Usuarios(
         email="user@example.com",
         nombre="Jorge",
@@ -71,7 +72,6 @@ def run():
         sector_id=None,
     ))
 
-    print(f"Created usuarios:\n {usuario1}\n {usuario2}\n {usuario3}\n {jefe_servicio}\n {servicio_alim}\n {sector_comedor}")
     
     
     
