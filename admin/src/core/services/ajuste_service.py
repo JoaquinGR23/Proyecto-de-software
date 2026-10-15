@@ -3,6 +3,7 @@ from src.core.models.ajuste import Ajustes
 
 
 def editar_ajustes(datos: dict) -> Ajustes:
+    """Edita los ajustes de la aplicación con los datos proporcionados. Valida los datos antes de actualizar."""
     errores = []
 
     if "items_por_pagina" in datos:
