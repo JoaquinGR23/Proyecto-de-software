@@ -86,6 +86,7 @@ def perfil():
 
 @admin_bp.route('/usuarios/crear', methods=['GET'])
 @login_required
+@admin_permission_required('usuarios', 'crear')
 def admin_crear_usuario_form():
     """Muestra el formulario para crear un nuevo usuario."""
     roles = listar_roles()
@@ -94,6 +95,7 @@ def admin_crear_usuario_form():
 
 @admin_bp.route('/usuarios/crear', methods=['POST'])
 @login_required
+@admin_permission_required('usuarios', 'crear')
 def admin_guardar_nuevo_usuario():
     """Procesa el formulario de creación de un nuevo usuario."""
     datos = request.form.to_dict()
@@ -125,36 +127,34 @@ def admin_guardar_nuevo_usuario():
     elif contrasena != datos.get('confirmar_contrasena', ''):
         errores['contrasena'] = "Las contraseñas ingresadas no coinciden."
 
-    # 4. CONDICIONES DE CONTRASEÑA SEGURA (Dejadas comentadas para el futuro)
-    # -------------------------------------------------------------------------
-    # elif len(contrasena) < 8:
-    #     errores['contrasena'] = "La contraseña debe tener al menos 8 caracteres."
-    # elif not any(char.isupper() for char in contrasena):
-    #     errores['contrasena'] = "La contraseña debe incluir al menos una mayúscula."
-    # elif not any(char.isdigit() for char in contrasena):
-    #     errores['contrasena'] = "La contraseña debe incluir al menos un número."
-    # -------------------------------------------------------------------------
-
     if not datos.get('rol_id'):
         errores['rol_id'] = "Debe seleccionar un rol para el usuario."
 
     if errores:
         return render_template('admin/form_usuario.html', usuario=None, roles=roles, sectores=sectores, errores=errores), 400
 
-    # Manejo del sector id para evitar errores Not Null
     id_sector_seleccionado = datos.get('sector_id')
+    rol_id_seleccionado = int(datos.get('rol_id'))
+    
+    rol_actual = next((r for r in roles if r.id == rol_id_seleccionado), None)
     
     if not id_sector_seleccionado or id_sector_seleccionado == "":
-        id_sector_seleccionado = 1  
-
+        # Si el rol es Jefe de Servicio y decidió no asignarle sector (o si viene vacío por JS)
+        if rol_actual and rol_actual.nombre == "Jefe de Servicio":
+            sector_final = None  # Se guarda como NULL de forma correcta
+        else:
+            # Si es otro rol y viene vacío, podés asignarle 1 o dejarlo en None según tu criterio comercial
+            sector_final = None  
+    else:
+        sector_final = int(id_sector_seleccionado)
 
     nuevo_usuario = Usuarios(
         nombre=datos.get('nombre'),
         apellido=datos.get('apellido'),
         email=email,
         dni=dni,
-        rol_id=int(datos.get('rol_id')),
-        sector_id=int(id_sector_seleccionado),
+        rol_id=rol_id_seleccionado,
+        sector_id=sector_final, 
         contrasena_hash=contrasena,
         activo=True
     )
@@ -164,7 +164,6 @@ def admin_guardar_nuevo_usuario():
         flash('Usuario registrado exitosamente.', 'success')
     except Exception as e:
         db.session.rollback()
-
         flash('Ocurrió un error. El Email o DNI ya se encuentran registrados.', 'error')
         return render_template('admin/form_usuario.html', usuario=None, roles=roles, sectores=sectores), 500
         
@@ -172,7 +171,7 @@ def admin_guardar_nuevo_usuario():
 
 
 @admin_bp.route('/usuarios/toggle/<int:user_id>', methods=['POST'])
-# @login_required
+@login_required
 def toggle_usuario(user_id):
     """Activa o desactiva un usuario según su estado actual."""
     usuario = db.session.query(Usuarios).get(user_id)
@@ -189,19 +188,9 @@ def toggle_usuario(user_id):
         flash('El usuario no existe.', 'error')
     return redirect(url_for('admin.lista_usuarios'))
 
-
-@admin_bp.route('/usuarios/cambiar-rol/<int:user_id>', methods=['POST'])
-#@login_required
-
-def admin_cambiar_rol(user_id):
-    """Cambia el rol de un usuario específico."""
-    # Por ejemplo, le asignamos el rol_id = 2 de forma directa para probar
-    cambiar_rol_de_usuario(user_id, nuevo_rol_id=2)
-    return redirect(url_for('admin.lista_usuarios'))
-
-
 @admin_bp.route('/usuarios/editar/<int:user_id>', methods=['GET'])
-#@login_required
+@login_required
+@admin_permission_required('usuarios', 'editar')
 def admin_editar_usuario(user_id):
     """Muestra el formulario de edición para un usuario específico."""
     usuario = obtener_usuario_por_id(user_id)
@@ -213,7 +202,8 @@ def admin_editar_usuario(user_id):
 
 
 @admin_bp.route('/usuarios/editar/<int:user_id>', methods=['POST'])
-# @login_required
+@login_required
+@admin_permission_required('usuarios', 'editar')
 def admin_actualizar_usuario(user_id):
     """Procesa el formulario de edición de un usuario específico."""
     usuario = obtener_usuario_por_id(user_id)
@@ -252,7 +242,8 @@ def admin_actualizar_usuario(user_id):
     return redirect(url_for('admin.lista_usuarios'))
 
 @admin_bp.route('/usuarios/eliminar/<int:user_id>', methods=['POST'])
-# @login_required
+@login_required
+@admin_permission_required('usuarios', 'eliminar')
 def eliminar_usuario(user_id):
     """Elimina un usuario específico del sistema."""
     usuario = db.session.query(Usuarios).get(user_id)

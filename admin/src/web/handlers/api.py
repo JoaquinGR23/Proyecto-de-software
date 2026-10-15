@@ -28,10 +28,10 @@ from src.core.Repository.sectores_repository import (
 )
 from src.core.Repository.tipos_personal_repository import listar_tipos_personal
 from src.core.Repository.usuarios_repository import (
-    actualizar_usuario,
     crear_usuario,
     listar_usuarios_busqueda,
     obtener_usuario_por_id,
+    editar_usuario,
 )
 from src.core.services.autorizacion_service import (
     autorizar_pedido,
@@ -192,27 +192,6 @@ def api_me():
 # endregion - AUTH - Endpoints
 # region - USUARIOS - Endpoints
 
-
-@api_bp.route('/usuarios/cambiar-rol', methods=['POST'])
-@token_requerido
-def api_cambiar_rol():
-    """Cambia el rol de un usuario (solo Administrador)."""
-    if request.usuario_actual["rol"] != "Administrador":
-        return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
-
-    datos = request.get_json() or {}
-    user_id = datos.get("user_id", 1)       # Por defecto el usuario 1
-    nuevo_rol_id = datos.get("rol_id", 2)   # Por defecto le ponemos el rol 2
-
-    usuario = actualizar_usuario(user_id, rol_id=nuevo_rol_id)
-    if usuario:
-        return jsonify({
-            "status": "success",
-            "message": f"Rol del usuario: {usuario.nombre} actualizado a {nuevo_rol_id} con éxito."
-        }), 200
-    return jsonify({"status": "error", "message": "Usuario no encontrado"}), 404
-
-
 @api_bp.route('/usuarios', methods=['GET'])
 @token_requerido
 def listar_usuarios_api():
@@ -252,16 +231,65 @@ def api_crear_usuario():
     contrasena = datos.get("contrasena", "123456")
     dni = datos.get("dni", "00000000")
     rol_id = datos.get("rol_id", 1)
-    sector_id = datos.get("sector_id", 1)
 
-    nuevo = crear_usuario(Usuarios(nombre=nombre, apellido=apellido, email=email, contrasena_hash=contrasena, dni=dni, rol_id=rol_id, sector_id=sector_id, activo=True))
+    # Validación de sector_id: si es cadena vacía o None, lo convertimos a None; si es un número, lo convertimos a int  
+    sector_id = datos.get("sector_id", None)
+    if sector_id == "" or sector_id is None:
+        sector_id = None
+    else:
+        sector_id = int(sector_id)
+
+    nuevo = crear_usuario(Usuarios(
+        nombre=nombre, 
+        apellido=apellido, 
+        email=email, 
+        contrasena_hash=contrasena, 
+        dni=dni, 
+        rol_id=rol_id, 
+        sector_id=sector_id, # Guardará None (NULL) sin problemas
+        activo=True
+    ))
     return jsonify({
         "status": "success",
         "message": f"Usuario {nuevo.nombre} creado con éxito desde la API.",
         "id": nuevo.id
     }), 201
-# endregion - USUARIOS - Endpoints
 
+@api_bp.route('/usuarios/<int:user_id>', methods=['PUT'])
+@token_requerido
+def api_editar_usuario(user_id):
+    """Edita un usuario existente desde la API (solo Administrador)."""
+    # 1. Validación de permisos del token
+    if request.usuario_actual["rol"] != "Administrador":
+        return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
+
+    # 2. Obtención de datos del cuerpo de la petición (JSON)
+    datos = request.get_json() or {}
+
+    # 3. Llamada al servicio que ya maneja las validaciones y la lógica del sector/NULL
+    usuario_actualizado, errores = editar_usuario(user_id, datos)
+
+    # 4. Si el servicio devuelve errores de validación, respondemos con un Bad Request (400)
+    if errores:
+        return jsonify({
+            "status": "error",
+            "message": "Error de validación en los datos proporcionados.",
+            "errors": errores
+        }), 400
+
+    # 5. Respuesta exitosa con el estado del usuario modificado
+    return jsonify({
+        "status": "success",
+        "message": f"Usuario {usuario_actualizado.nombre} actualizado con éxito desde la API.",
+        "usuario": {
+            "id": usuario_actualizado.id,
+            "email": usuario_actualizado.email,
+            "nombre": usuario_actualizado.nombre,
+            "apellido": usuario_actualizado.apellido,
+            "rol_id": usuario_actualizado.rol_id,
+            "sector_id": usuario_actualizado.sector_id  #devuelve null si quedó vacío
+        }
+    }), 200
 
 
 #region - Personal - Endpoints
