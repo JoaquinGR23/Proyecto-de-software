@@ -4,7 +4,7 @@ from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.personal import Personal
 from src.core.models.sectores import Sectores
 from src.core.models.tipo_menu import TipoMenu
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date
 from sqlalchemy import func
 
 def crear_pedido(pedido: Pedido) -> Pedido:
@@ -45,6 +45,11 @@ def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=Non
         query = query.filter(Personal.id == person_id)
 
     if fecha:
+        if isinstance(fecha, str):
+            try:
+                fecha = date.fromisoformat(fecha.strip())
+            except ValueError:
+                return False, "Formato de fecha inválido. Use YYYY-MM-DD.", []
         query = query.filter(Pedido.fecha == fecha)
         
     if dni:
