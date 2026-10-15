@@ -4,7 +4,7 @@ from flask_session import Session
 from src.core import database
 from src.core.bcrypt import bcrypt
 
-from src.web.config import config
+from src.web.config import config, configure_logging
 from src.web.handlers import error
 
 from src.web.handlers.api import api_bp
@@ -45,6 +45,9 @@ session = Session()
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
     app.config.from_object(config[env])
+
+    # Configurar logging (consola + archivo con rotación)
+    configure_logging(app)
 
     #Inicializo base de datos
     database.init_app(app)

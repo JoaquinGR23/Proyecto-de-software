@@ -1,9 +1,10 @@
 import math
 from datetime import date, datetime, timedelta, timezone
 from functools import wraps
+import logging
 
 import jwt
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, current_app
 from sqlalchemy.exc import IntegrityError
 
 from src.core.services.ajuste_service import obtener_items_por_pagina
@@ -63,9 +64,12 @@ from src.core.services.resumen_service import (
 )
 from src.core.services.sectores_service import validar_estado_api
 
-SECRET_KEY = "clave_secreta_hospital_grupo16"  # Cambiar a una clave más segura en producción
-
 api_bp = Blueprint('api', __name__, url_prefix='/api/v1')
+
+
+def _get_secret_key():
+    """Obtiene la SECRET_KEY desde la configuración de la app actual."""
+    return current_app.config["SECRET_KEY"]
 
 
 def token_requerido(f):
@@ -93,7 +97,7 @@ def token_requerido(f):
             return jsonify({"status": "error", "message": "Falta el token de acceso"}), 401
 
         try:
-            datos = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+            datos = jwt.decode(token, _get_secret_key(), algorithms=["HS256"])
         except jwt.ExpiredSignatureError:
             return jsonify({"status": "error", "message": "El token ha expirado"}), 401
         except jwt.InvalidTokenError:
@@ -156,6 +160,8 @@ def api_login():
     Si el sitio está en mantenimiento (ajustes.sitio_deshabilitado=True), responde 503
     ANTES de validar credenciales.
     """
+    logger = logging.getLogger(__name__)
+
     # Chequeo de mantenimiento ANTES de validar credenciales
     from src.core.Repository.ajuste_repository import obtener_ajustes
     ajustes = obtener_ajustes()
@@ -171,6 +177,7 @@ def api_login():
 
     user = autenticar_usuario(email, password)
     if user is None:
+        logger.warning("Login API fallo email=%s motivo=credenciales_invalidas", email)
         return jsonify({"status": "error", "message": "Usuario o contraseña incorrectos"}), 401
 
     # La API no usa session. Genera un Token JWT y lo devuelve
@@ -180,7 +187,9 @@ def api_login():
         "rol": user.rol.nombre,
         "rol_id": user.rol_id,
         "exp": datetime.now(timezone.utc) + timedelta(hours=2)
-    }, SECRET_KEY, algorithm="HS256")
+    }, _get_secret_key(), algorithm="HS256")
+
+    logger.info("Login API éxito actor_id=%d email=%s rol=%s", user.id, user.email, user.rol.nombre)
 
     return jsonify({
         "status": "success",
@@ -1390,6 +1399,10 @@ def obtener_quota(cupo_id):
 @api_permission_required('cupos', 'crear')
 def crear_quota():
     """Crear un nuevo cupo."""
+    logger = logging.getLogger(__name__)
+    actor_id = request.usuario_actual.get("user_id")
+    actor_email = request.usuario_actual.get("email")
+
     datos = request.get_json() or {}
 
     # Validaciones básicas de campos requeridos
@@ -1430,6 +1443,11 @@ def crear_quota():
             return jsonify({"status": "error", "message": errores[0].mensaje}), 409
         return jsonify({"status": "error", "message": errores[0].mensaje}), 400
 
+    logger.info(
+        "Crear cupo API actor_id=%s actor_email=%s cupo_id=%d sector_id=%d tipo_comida=%s cantidad=%d",
+        actor_id, actor_email, cupo_creado.id, sector_id, tipo_comida, cantidad
+    )
+
     return jsonify({"data": _serializar_cupo(cupo_creado)}), 201
 
 
@@ -1438,6 +1456,10 @@ def crear_quota():
 @api_permission_required('cupos', 'editar')
 def actualizar_quota(cupo_id):
     """Actualizar un cupo existente."""
+    logger = logging.getLogger(__name__)
+    actor_id = request.usuario_actual.get("user_id")
+    actor_email = request.usuario_actual.get("email")
+
     from src.core.Repository.cupo_repository import obtener_cupo_por_id
 
     cupo = obtener_cupo_por_id(cupo_id)
@@ -1451,6 +1473,9 @@ def actualizar_quota(cupo_id):
     datos = request.get_json() or {}
     if not datos:
         return jsonify({"status": "error", "message": "Sin datos para actualizar"}), 400
+
+    # Capturar campos que se van a cambiar para el log
+    campos_cambiados = list(datos.keys())
 
     # Validar tipo_comida si viene
     if "tipo_comida" in datos:
@@ -1488,14 +1513,24 @@ def actualizar_quota(cupo_id):
             return jsonify({"status": "error", "message": errores[0].mensaje}), 404
         return jsonify({"status": "error", "message": errores[0].mensaje}), 400
 
+    logger.info(
+        "Actualizar cupo API actor_id=%s actor_email=%s cupo_id=%d campos_cambiados=%s",
+        actor_id, actor_email, cupo_id, campos_cambiados
+    )
+
     return jsonify({"data": _serializar_cupo(cupo_actualizado)}), 200
 
 
+@api_bp.route('/quotas/<int:cupo_id>', methods=['DELETE'])
 @api_bp.route('/quotas/<int:cupo_id>', methods=['DELETE'])
 @token_requerido
 @api_permission_required('cupos', 'eliminar')
 def eliminar_quota(cupo_id):
     """Eliminar un cupo por ID."""
+    logger = logging.getLogger(__name__)
+    actor_id = request.usuario_actual.get("user_id")
+    actor_email = request.usuario_actual.get("email")
+
     from src.core.Repository.cupo_repository import obtener_cupo_por_id
 
     cupo = obtener_cupo_por_id(cupo_id)
@@ -1508,6 +1543,11 @@ def eliminar_quota(cupo_id):
         if any(e.codigo == "no_encontrado" for e in errores):
             return jsonify({"status": "error", "message": errores[0].mensaje}), 404
         return jsonify({"status": "error", "message": errores[0].mensaje}), 400
+
+    logger.info(
+        "Eliminar cupo API actor_id=%s actor_email=%s cupo_id=%d",
+        actor_id, actor_email, cupo_id
+    )
 
     return jsonify({"status": "success", "message": "Cupo eliminado correctamente"}), 200
 
