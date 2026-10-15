@@ -165,7 +165,6 @@ def editar(person_id):
             "tipo_personal_id": request.form.get("tipo_personal_id", type=int),
             "tipo_menu_id": request.form.get("tipo_menu_id", type=int),
             "sector_id": request.form.get("sector_id", type=int),
-            "is_active": "activo" in request.form,
         }
 
         # Determinar campos que realmente cambiaron (comparando valor anterior vs nuevo)
@@ -177,7 +176,6 @@ def editar(person_id):
             'tipo_personal_id': ('tipo_personal_id', int),
             'tipo_menu_id': ('tipo_menu_id', int),
             'sector_id': ('sector_id', int),
-            'is_active': ('activo', lambda v: v == 'True' or v == 'true' or v == '1' or v is True),
         }
 
         for campo_form, (attr, caster) in campos_comparar.items():
