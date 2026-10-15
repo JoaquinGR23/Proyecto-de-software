@@ -3,11 +3,13 @@ from flask  import render_template
 
 @dataclass
 class HTTPError:
+    """Clase para representar errores HTTP de manera estructurada."""
     code: int
     message: str
     description: str
 
 def not_found(e):
+    """Manejador de error para páginas no encontradas (404)."""
     error = HTTPError(
         code=404, 
         message="Página no encontrada", 
@@ -16,6 +18,7 @@ def not_found(e):
     return render_template('error.html', error=error), 404
 
 def unauthorized(e):
+    """Manejador de error para acceso no autorizado (401)."""
     error = HTTPError(
         code=401, 
         message="Acceso no autorizado", 
@@ -24,6 +27,7 @@ def unauthorized(e):
     return render_template('error.html', error=error), 401
 
 def internal_server_error(e):
+    """Manejador de error para errores internos del servidor (500)."""
     error = HTTPError(
         code=500, 
         message="Error interno del servidor", 
@@ -32,6 +36,7 @@ def internal_server_error(e):
     return render_template('error.html', error=error), 500
 
 def forbidden(e):
+    """Manejador de error para acceso prohibido (403)."""
     error = HTTPError(
         code=403, 
         message="Acceso prohibido", 

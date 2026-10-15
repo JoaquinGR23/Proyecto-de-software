@@ -78,15 +78,18 @@ def create_app(env="development", static_folder="../../static"):
 
     @app.route("/")
     def home():
+        """Página de inicio, redirige a login si no está autenticado"""
         return redirect(url_for('auth.login'))
 
     #Register commands
     @app.cli.command("reset-db")
     def reset_db():
+        """Reset la DB."""
         database.reset_db()
    
     @app.cli.command("seed-db")
     def seed_db():
+        """Seed la DB con datos iniciales."""
         from src.core import Seeds
         print("Seeding database...")
         Seeds.run()
@@ -95,6 +98,7 @@ def create_app(env="development", static_folder="../../static"):
 
     @app.route("/about")
     def about():
+        """Página de información sobre la aplicación"""
         return render_template ('about.html')
 
     # Register global functions for templates

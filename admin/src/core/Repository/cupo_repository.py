@@ -2,21 +2,21 @@ from src.core.database import db
 from src.core.models.cupo import Cupo
 
 def crear_cupo(cupo: Cupo) -> Cupo:
-    '''Crea un nuevo cupo en la base de datos.'''
+    """Crea un nuevo cupo en la base de datos."""
     db.session.add(cupo)
     db.session.commit()
     return cupo
 
 def listar_cupos():
-    '''Lista todos los cupos en la base de datos.'''
+    """Lista todos los cupos en la base de datos."""
     return db.session.query(Cupo).all()
 
 def obtener_cupo(sector_id: int, tipo_comida: str) -> Cupo | None:
-    '''Obtiene un cupo por sector y tipo de comida.'''
+    """Obtiene un cupo por sector y tipo de comida."""
     return db.session.query(Cupo).filter_by(sector_id=sector_id, tipo_comida=tipo_comida).first()
 
 def actualizar_cupo(id: int, **campos) -> Cupo | None:
-    '''Actualiza un cupo existente en la base de datos.'''
+    """Actualiza un cupo existente en la base de datos."""
     cupo = db.session.query(Cupo).get(id)
     if cupo is None:
         return None
