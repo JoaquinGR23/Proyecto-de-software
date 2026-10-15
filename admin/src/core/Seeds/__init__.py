@@ -14,6 +14,7 @@ import src.core.Seeds.detalle_entrega_seeds as detalle_entrega_seeds
 import src.core.Seeds.ajuste_seeds as ajuste_seeds
 
 def run():
+    """Ejecuta todos los seeds en el orden correcto para poblar la base de datos con datos iniciales."""
     roles_seeds.run()
     sectores_seeds.run()
     tipos_personal_seeds.run()

@@ -3,6 +3,7 @@ from src.core.Repository.entrega_repository import crear_entrega, listar_entrega
 from src.core.Repository.personal_repository import obtener_personal_por_dni
 
 def run():
+    """Crea una entrega inicial si no existe ninguna en la base de datos."""
     if listar_entregas():
         return  # ya hay al menos una entrega cargada
 
