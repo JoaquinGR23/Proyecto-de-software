@@ -1,3 +1,4 @@
+import logging
 from flask import Flask
 from flask  import render_template, redirect, url_for
 from flask_session import Session
@@ -110,5 +111,6 @@ def create_app(env="development", static_folder="../../static"):
     app.register_error_handler(401, error.unauthorized)
     app.register_error_handler(403, error.forbidden)
     app.register_error_handler(500, error.internal_server_error)
+
 
     return app

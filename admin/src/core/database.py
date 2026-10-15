@@ -1,5 +1,6 @@
 from flask_sqlalchemy_lite import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy import text
 
 db = SQLAlchemy()
 
@@ -30,8 +31,6 @@ def reset_db():
     Base.metadata.drop_all(bind=db.engine)
     Base.metadata.create_all(bind=db.engine)
     print("Done")
-
-
 
 class Base(DeclarativeBase):
     """Clase base para los modelos de SQLAlchemy."""
