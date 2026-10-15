@@ -1,78 +1,73 @@
-from flask import Blueprint, jsonify, request, session
-from requests import post  
-from src.core.database import db
-from src.core.models.usuarios import Usuarios
-from src.core.Repository.usuarios_repository import (
-    crear_usuario,  
-    listar_usuarios_busqueda,
-    actualizar_usuario
-)
-from src.core.services.login_service import autenticar_usuario
-from src.core.services.personal_service import (
-    listar_personal,
-    crear_personal,
-    actualizar_personal,
-    obtener_personal_por_id as obtener_por_id,
-    eliminar_o_desactivar_personal,
-    resolver_sector_para_busqueda,
-    listar_personal_por_sector
-)
-
-from src.core.Repository.pedido_repository import obtener_comidas_autorizadas
-from src.core.Repository.menu_repository import listar_tipos_menu
-from src.core.Repository.tipos_personal_repository import listar_tipos_personal
+import math
 from datetime import date, datetime, timedelta, timezone
-
-
-#from src.core.services.usuario_service import (
-#    obtener_todos_los_usuarios,
-#    cambiar_rol_de_usuario,
-#    crear_usuario_nuevo)
-from flask import Blueprint, jsonify, request
-from sqlalchemy import true
-from src.core.models.usuarios import Usuarios
-from src.core.Repository.usuarios_repository import crear_usuario, listar_usuarios_busqueda, actualizar_usuario
-from src.core.services.login_service import autenticar_usuario
-from src.core.Repository.ajuste_repository import obtener_ajustes
-
-
-#token 
-import jwt
-import datetime
 from functools import wraps
 
-#pedidos
-import math
-
+import jwt
+from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import IntegrityError
+
+from src.core.models.enums import EstadoPedido, TipoComida
 from src.core.models.pedido import Pedido
-from src.core.models.enums import TipoComida, EstadoPedido
-from src.core.Repository.usuarios_repository import obtener_usuario_por_id
-from src.core.Repository.pedido_repository import obtener_pedido, crear_pedido_con_detalles, obtener_pedido_por_id,reemplazar_detalles_de_pedido,eliminar_pedido_con_detalles,listar_pedidos_filtrados,totales_de_pedidos
+from src.core.models.usuarios import Usuarios
+from src.core.Repository.ajuste_repository import obtener_ajustes
 from src.core.Repository.detalle_pedido_repository import listar_detalles_con_persona
-from src.core.services.pedido_service import armar_filas_pedido
-from src.core.services.resumen_service import resumen_de_pedidos, resumen_de_autorizaciones
+from src.core.Repository.menu_repository import listar_tipos_menu
+from src.core.Repository.pedido_repository import (
+    crear_pedido_con_detalles,
+    eliminar_pedido_con_detalles,
+    listar_pedidos_filtrados,
+    obtener_comidas_autorizadas,
+    obtener_pedido,
+    obtener_pedido_por_id,
+    reemplazar_detalles_de_pedido,
+    totales_de_pedidos,
+)
+from src.core.Repository.sectores_repository import (
+    listar_sectores_por_estado,
+    obtener_sector_por_id,
+)
+from src.core.Repository.tipos_personal_repository import listar_tipos_personal
+from src.core.Repository.usuarios_repository import (
+    actualizar_usuario,
+    crear_usuario,
+    listar_usuarios_busqueda,
+    obtener_usuario_por_id,
+)
+from src.core.services.autorizacion_service import (
+    autorizar_pedido,
+    listar_autorizaciones,
+    obtener_detalle_autorizacion,
+    rechazar_pedido,
+)
 from src.core.services.cupo_service import (
     crear_cupo as service_crear_cupo,
     editar_cupo as service_editar_cupo,
     listar_cupos as service_listar_cupos,
 )
-from src.core.services.autorizacion_service import (
-    listar_autorizaciones,
-    obtener_detalle_autorizacion,
-    autorizar_pedido,
-    rechazar_pedido,
+from src.core.services.login_service import autenticar_usuario
+from src.core.services.pedido_service import armar_filas_pedido
+from src.core.services.personal_service import (
+    actualizar_personal,
+    crear_personal,
+    eliminar_o_desactivar_personal,
+    listar_personal,
+    listar_personal_por_sector,
+    obtener_personal_por_id as obtener_por_id,
+    resolver_sector_para_busqueda,
 )
-
-# Sectores
-from src.core.Repository.sectores_repository import obtener_sector_por_id, listar_sectores_por_estado
+from src.core.services.resumen_service import (
+    resumen_de_autorizaciones,
+    resumen_de_pedidos,
+)
 from src.core.services.sectores_service import validar_estado_api
 
 SECRET_KEY = "clave_secreta_hospital_grupo16"  # Cambiar a una clave más segura en producción
 
 api_bp = Blueprint('api', __name__, url_prefix='/api/v1')
 
+
 def token_requerido(f):
+    """Decorador que exige un token JWT válido; responde 401 si falta, venció o es inválido."""
     @wraps(f)
     def decorada(*args, **kwargs):
         token = None
@@ -97,6 +92,8 @@ def token_requerido(f):
 
         return f(*args, **kwargs)
     return decorada
+
+
 def api_permission_required(modulo: str, accion: str):
     """Decorador para endpoints de API: chequea permiso en BD y devuelve 403 JSON."""
     def decorator(f):
@@ -117,47 +114,56 @@ def api_permission_required(modulo: str, accion: str):
         return decorada
     return decorator
 
+
 @api_bp.route('/status')
 def status():
+    """Verifica que la API esté activa."""
     return jsonify({"status": "ok", "message": "API de Gestión de Comidas activa"})
 
-#region - AUTH - Endpoints
+# region - AUTH - Endpoints
+
+
 @api_bp.route('/auth/login', methods=['POST'])
 def api_login():
+    """Autentica con email y contraseña y devuelve un token JWT con vigencia de 2 horas."""
     datos = request.get_json() or {}
     email = datos.get("email")
     password = datos.get("password")
-    
+
     user = autenticar_usuario(email, password)
     if user is None:
         return jsonify({"status": "error", "message": "Usuario o contraseña incorrectos"}), 401
-    
+
     # La API no usa session. Genera un Token JWT y lo devuelve
     token = jwt.encode({
         "user_id": user.id,
         "email": user.email,
         "rol": user.rol.nombre,
         "rol_id": user.rol_id,
-        "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=2)
+        "exp": datetime.now(timezone.utc) + timedelta(hours=2)
     }, SECRET_KEY, algorithm="HS256")
-    
+
     return jsonify({
         "status": "success",
         "message": "Autenticación exitosa",
         "token": token
     }), 200
 
+
 @api_bp.route('/auth/logout', methods=['POST'])
 @token_requerido
 def api_logout():
+    """Confirma el cierre de sesión; el cliente descarta su token."""
     return jsonify({
-        "status": "success", 
+        "status": "success",
         "message": f"Cierre de sesión exitoso para el usuario {request.usuario_actual['email']}."
     }), 200
+
 
 @api_bp.route('/auth/me', methods=['GET'])
 @token_requerido
 def api_me():
+    """Devuelve los datos del usuario autenticado (401 si fue bloqueado o no existe)."""
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or not usuario.activo:
         return jsonify({"status": "error", "message": "Usuario inexistente o bloqueado"}), 401
@@ -171,18 +177,21 @@ def api_me():
         "sector": {"id": usuario.sector.id, "nombre": usuario.sector.nombre} if usuario.sector else None,
     }), 200
 
-#endregion - AUTH - Endpoints
-#region - USUARIOS - Endpoints
+# endregion - AUTH - Endpoints
+# region - USUARIOS - Endpoints
+
+
 @api_bp.route('/usuarios/cambiar-rol', methods=['POST'])
 @token_requerido
 def api_cambiar_rol():
+    """Cambia el rol de un usuario (solo Administrador)."""
     if request.usuario_actual["rol"] != "Administrador":
         return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
 
     datos = request.get_json() or {}
     user_id = datos.get("user_id", 1)       # Por defecto el usuario 1
     nuevo_rol_id = datos.get("rol_id", 2)   # Por defecto le ponemos el rol 2
-    
+
     usuario = actualizar_usuario(user_id, rol_id=nuevo_rol_id)
     if usuario:
         return jsonify({
@@ -191,16 +200,18 @@ def api_cambiar_rol():
         }), 200
     return jsonify({"status": "error", "message": "Usuario no encontrado"}), 404
 
+
 @api_bp.route('/usuarios', methods=['GET'])
 @token_requerido
 def listar_usuarios_api():
+    """Lista los usuarios del sistema (solo Administrador)."""
     # 1. Validamos usando el nombre exacto de tu seed
     if request.usuario_actual["rol"] != "Administrador":
         return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
 
     # 2. Desempaquetamos la tupla (Ignoramos el conteo total usando _)
     usuarios_paginados, _ = listar_usuarios_busqueda({})
-    
+
     # 3. Recorremos los objetos Usuarios puros que están adentro de usuarios_paginados
     resultado = []
     for u in usuarios_paginados:
@@ -213,40 +224,42 @@ def listar_usuarios_api():
 
     return jsonify(resultado), 200
 
-@api_bp.route('/usuarios', methods=['POST'])    
-@token_requerido 
+
+@api_bp.route('/usuarios', methods=['POST'])
+@token_requerido
 def api_crear_usuario():
+    """Crea un usuario (solo Administrador)."""
     if request.usuario_actual["rol"] != "Administrador":
         return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
-    
+
     datos = request.get_json() or {}
-    
+
     nombre = datos.get("nombre", "Usuario")
     apellido = datos.get("apellido", "API")
     email = datos.get("email", "nuevo.api@example.com")
-    contrasena= datos.get("contrasena", "123456")
+    contrasena = datos.get("contrasena", "123456")
     dni = datos.get("dni", "00000000")
     rol_id = datos.get("rol_id", 1)
     sector_id = datos.get("sector_id", 1)
 
-    nuevo = crear_usuario(Usuarios(nombre=nombre, apellido=apellido, email=email, contrasena_hash=contrasena, dni=dni, rol_id=rol_id, sector_id=sector_id, activo=True))    
+    nuevo = crear_usuario(Usuarios(nombre=nombre, apellido=apellido, email=email, contrasena_hash=contrasena, dni=dni, rol_id=rol_id, sector_id=sector_id, activo=True))
     return jsonify({
         "status": "success",
         "message": f"Usuario {nuevo.nombre} creado con éxito desde la API.",
         "id": nuevo.id
     }), 201
-#endregion - USUARIOS - Endpoints
+# endregion - USUARIOS - Endpoints
 
 
-
-#region - Personal - Endpoints
+# region - Personal - Endpoints
 FILTROS_PERMITIDOS = {'dni', 'nombre', 'sector', 'tipo_personal', 'page', 'activo'}
-# 1. Listar personal 
+# 1. Listar personal
+
+
 @api_bp.route('/personal', methods=['GET'])
 @token_requerido
 @api_permission_required('personal', 'ver')
 def listar_personal_api():
-
     """
     Obtiene la lista paginada de personal en formato JSON.
 
@@ -261,7 +274,7 @@ def listar_personal_api():
     Respuestas:
             200 OK: Objeto JSON con los datos de las personas.
             400 Bad Request: Si los filtros son inválidos
-        
+
     """
 
     parametros_recibidos = set(request.args.keys())
@@ -303,7 +316,6 @@ def listar_personal_api():
 
     ajustes = obtener_ajustes()
     por_pagina = ajustes.items_por_pagina if ajustes else 25
-
 
     # 2. Resolver sector y rol de Jefe de Servicio mediante el Service
     sector_id, es_jefe_servicio = resolver_sector_para_busqueda(
@@ -349,11 +361,12 @@ def listar_personal_api():
     }), 200
 
 # 2. Detalle de una persona por ID
+
+
 @api_bp.route('/personal/<int:person_id>', methods=['GET'])
 @token_requerido
 @api_permission_required('personal', 'ver')
 def obtener_persona_api(person_id):
-
     """
     Obtiene los detalles de un integrante del personal por su ID.
 
@@ -392,11 +405,12 @@ def obtener_persona_api(person_id):
     return jsonify(resultado), 200
 
 # 3. Crear una nueva persona
+
+
 @api_bp.route('/personal', methods=['POST'])
 @token_requerido
 @api_permission_required('personal', 'crear')
 def crear_persona_api():
-
     """
     Crea un nuevo integrante del personal a partir de un JSON.
 
@@ -455,11 +469,12 @@ def crear_persona_api():
     return jsonify(resultado), 201
 
 # 4. Editar una persona existente
+
+
 @api_bp.route('/personal/<int:person_id>', methods=['PUT'])
 @token_requerido
 @api_permission_required('personal', 'editar')
 def editar_persona_api(person_id):
-
     """
         Actualiza la información de una persona del personal
 
@@ -523,11 +538,12 @@ def editar_persona_api(person_id):
     return jsonify(resultado), 200
 
 # 5. Eliminar / Desactivar según reglas del dominio
+
+
 @api_bp.route('/personal/<int:person_id>', methods=['DELETE'])
 @token_requerido
 @api_permission_required('personal', 'eliminar')
 def eliminar_persona_api(person_id):
-
     """
     Elimina una persona del personal (física o lógicamente según su historial).
 
@@ -575,6 +591,8 @@ def _sector_a_dict(sector, completo=False):
     return datos
 
 # Sectores
+
+
 @api_bp.route('/sectors', methods=['GET'])
 @token_requerido
 @api_permission_required('sectores', 'ver')
@@ -604,11 +622,11 @@ def obtener_sector_api(sector_id):
         }), 404
     return jsonify({"data": _sector_a_dict(sector, completo=True)}), 200
 
+
 @api_bp.route('/sectores/<int:sector_id>/personal', methods=['GET'])
 @token_requerido
 @api_permission_required('personal', 'ver')
 def listar_personal_por_sector_api(sector_id):
-
     """
     Obtiene la lista paginada del personal activo asignado a un sector específico.
 
@@ -624,7 +642,7 @@ def listar_personal_por_sector_api(sector_id):
         403 Forbidden: Si un Jefe de Servicio intenta listar el personal de un sector ajeno.
         404 Not Found: Si el sector especificado no existe.
     """
-    
+
     # 1. Procesar parámetros de query para la fecha (si se recibe)
     fecha_str = request.args.get('fecha')
     if fecha_str:
@@ -636,14 +654,13 @@ def listar_personal_por_sector_api(sector_id):
                 "mensaje": "El formato de la fecha debe ser YYYY-MM-DD."
             }), 400
     else:
-        fecha_consulta = datetime.datetime.now().date()
+        fecha_consulta = datetime.now().date()
 
     # Parámetros de paginación
     pagina = max(request.args.get('page', 1, type=int), 1)
 
     ajustes = obtener_ajustes()
     por_pagina = min(ajustes.items_por_pagina, 25) if ajustes else 25
-
 
     # 2. Delegar consulta y control de permisos al Service
     exito, tipo_error, resultado = listar_personal_por_sector(
@@ -701,11 +718,11 @@ def listar_personal_por_sector_api(sector_id):
         }
     }), 200
 
+
 @api_bp.route('/authorized-meals', methods=['GET'])
 @token_requerido
 @api_permission_required('comidas-autorizadas', 'ver')
 def consultar_comidas_autorizadas_api():
-
     """
     Consulta el listado de comidas autorizadas/pedidas aplicando filtros opcionales.
 
@@ -720,7 +737,7 @@ def consultar_comidas_autorizadas_api():
         200 OK: Lista JSON con el detalle de las comidas autorizadas, personas y menús.
         400 Bad Request: si no se envía ningún filtro
     """
-    
+
     # 1. Captura de parámetros HTTP
     fecha = request.args.get('fecha', type=str)
     dni = request.args.get('dni', type=str)
@@ -764,11 +781,11 @@ def consultar_comidas_autorizadas_api():
 
     return jsonify(respuesta), 200
 
+
 @api_bp.route('/authorized-meals/<int:person_id>', methods=['GET'])
 @token_requerido
 @api_permission_required('comidas-autorizadas', 'ver')
 def consultar_comidas_autorizadas_persona_api(person_id):
-
     """
     Obtiene el historial de comidas autorizadas para una persona específica.
 
@@ -782,9 +799,11 @@ def consultar_comidas_autorizadas_persona_api(person_id):
         200 OK: Lista JSON con las comidas asociadas a la persona.
         404 Not Found: Si no se encuentra la persona con el ID especificado.
     """
-    
-    # 1. Validar que la persona existe 
-    persona = obtener_personal_por_id(person_id)
+
+    # 1. Validar que la persona existe
+    persona, error = obtener_por_id(person_id, request.usuario_actual)
+    if error == "forbidden":
+        return jsonify({"error": "No tiene permisos sobre esta persona"}), 403
     if not persona:
         return jsonify({"error": f"Persona con ID {person_id} no encontrada"}), 404
 
@@ -827,12 +846,12 @@ def consultar_comidas_autorizadas_persona_api(person_id):
 
     return jsonify(respuesta), 200
 
+
 @api_bp.route('/menu-types', methods=['GET'])
 @token_requerido
 def listar_tipos_menu_api():
-
     """ Lista todos los tipos de menú """
-    
+
     tipos_menu = listar_tipos_menu()
 
     resultado = [
@@ -845,12 +864,12 @@ def listar_tipos_menu_api():
 
     return jsonify(resultado), 200
 
+
 @api_bp.route('/personal-types', methods=['GET'])
 @token_requerido
 def listar_tipos_personal_api():
-
     """ Lista todos los tipos de personal """
-    
+
     tipos = listar_tipos_personal()
 
     resultado = [
@@ -862,12 +881,15 @@ def listar_tipos_personal_api():
     ]
 
     return jsonify(resultado), 200
-#endregion - Personal - Endpoints
-#region - Requests de PEDIDOS
+# endregion - Personal - Endpoints
+# region - Requests de PEDIDOS
+
+
 @api_bp.route('/requests', methods=['POST'])
 @token_requerido
 @api_permission_required('pedidos', 'crear')
 def api_crear_pedido():
+    """Crea un pedido nominado para el sector del Jefe de Servicio autenticado."""
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or usuario.sector_id is None:
         return jsonify({"status": "error", "message": "Ud. debe tener un sector asignado para realizar pedidos"}), 400
@@ -875,7 +897,6 @@ def api_crear_pedido():
     sector = obtener_sector_por_id(usuario.sector_id)
     if sector is None or not sector.activo:
         return jsonify({"status": "error", "message": "El sector asignado está inactivo y no admite nuevos pedidos"}), 400
-
 
     datos = request.get_json() or {}
 
@@ -915,10 +936,12 @@ def api_crear_pedido():
         "total_detalles": len(filas)
     }), 201
 
+
 @api_bp.route('/requests/<int:request_id>', methods=['GET'])
 @token_requerido
 @api_permission_required('pedidos', 'ver')
 def api_obtener_pedido(request_id):
+    """Devuelve el detalle de un pedido del sector del Jefe de Servicio."""
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
 
     pedido = obtener_pedido_por_id(request_id)
@@ -963,14 +986,16 @@ def api_obtener_pedido(request_id):
 
     return jsonify(respuesta), 200
 
+
 @api_bp.route('/requests/<int:request_id>', methods=['PUT'])
 @token_requerido
 @api_permission_required('pedidos', 'editar')
 def api_modificar_pedido(request_id):
+    """Modifica un pedido en estado confirmado y recalcula Regular/Excepción."""
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
 
     pedido = obtener_pedido_por_id(request_id)
-    
+
     if pedido is None:
         return jsonify({"status": "error", "message": "El pedido no existe"}), 404
     if pedido.sector_id != usuario.sector_id:
@@ -983,7 +1008,7 @@ def api_modificar_pedido(request_id):
     if not comidas:
         return jsonify({"status": "error", "message": "Falta el detalle de comidas"}), 400
     nueva_fecha = pedido.fecha
-    
+
     if datos.get("fecha"):
         try:
             nueva_fecha = date.fromisoformat(datos["fecha"])
@@ -1008,10 +1033,12 @@ def api_modificar_pedido(request_id):
         "total_detalles": len(filas)
     }), 200
 
+
 @api_bp.route('/requests/<int:request_id>', methods=['DELETE'])
 @token_requerido
 @api_permission_required('pedidos', 'eliminar')
 def api_eliminar_pedido(request_id):
+    """Elimina un pedido en estado confirmado."""
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
 
     pedido = obtener_pedido_por_id(request_id)
@@ -1025,10 +1052,12 @@ def api_eliminar_pedido(request_id):
     eliminar_pedido_con_detalles(pedido)
     return "", 204
 
+
 @api_bp.route('/requests', methods=['GET'])
 @token_requerido
 @api_permission_required('pedidos', 'ver')
 def api_listar_pedidos():
+    """Lista los pedidos del sector del Jefe de Servicio con filtros y paginación."""
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or usuario.sector_id is None:
         return jsonify({"status": "error", "message": "Ud. debe tener un sector asignado para consultar pedidos"}), 400
@@ -1083,8 +1112,9 @@ def api_listar_pedidos():
             "total_pages": math.ceil(total / por_pagina) if total else 1
         }
     }), 200
-#endregion - Requests de PEDIDOS
-#region - AUTORIZACIONES - Endpoints
+# endregion - Requests de PEDIDOS
+# region - AUTORIZACIONES - Endpoints
+
 
 @api_bp.route('/authorizations', methods=['GET'])
 @token_requerido
@@ -1188,9 +1218,10 @@ def api_rechazar_pedido(auth_id):
 
     return jsonify({"status": "success", "data": data}), 200
 
-#endregion - AUTORIZACIONES - Endpoints
+# endregion - AUTORIZACIONES - Endpoints
 
-#region - RESÚMENES - Endpoints
+# region - RESÚMENES - Endpoints
+
 
 @api_bp.route('/summaries/requests', methods=['GET'])
 @token_requerido
@@ -1212,6 +1243,7 @@ def api_resumen_pedidos():
         return jsonify({"status": "error", "message": "Parámetros inválidos", "errors": errores}), 400
     return jsonify(resultado), 200
 
+
 @api_bp.route('/summaries/authorizations', methods=['GET'])
 @token_requerido
 @api_permission_required('pedidos', 'autorizar')
@@ -1222,10 +1254,13 @@ def api_resumen_autorizaciones():
         return jsonify({"status": "error", "message": "Parámetros inválidos", "errors": errores}), 400
     return jsonify(resultado), 200
 
-#endregion - RESÚMENES
+# endregion - RESÚMENES
 
-#region - QUOTAS (CUPOS) ENDPOINTS
+# region - QUOTAS (CUPOS) ENDPOINTS
+
+
 def _serializar_cupo(cupo):
+    """Convierte un cupo en un diccionario listo para devolver como JSON."""
     return {
         "id": cupo.id,
         "sector_id": cupo.sector_id,
@@ -1235,6 +1270,8 @@ def _serializar_cupo(cupo):
         "created_at": cupo.created_at.isoformat() if cupo.created_at else None,
         "updated_at": cupo.updated_at.isoformat() if cupo.updated_at else None,
     }
+
+
 def _aplicar_filtro_sector(filtros: dict, usuario_actual: dict) -> dict:
     """Aplica filtro de sector según rol. Jefe de Servicio: solo su sector (o lista vacía si no tiene)."""
     rol = usuario_actual.get("rol")
@@ -1248,6 +1285,8 @@ def _aplicar_filtro_sector(filtros: dict, usuario_actual: dict) -> dict:
     # Servicio de Alimentación y Administrador: ven todos (sin filtro extra)
     # Sector Comedor: ve todos (solo lectura)
     return filtros
+
+
 @api_bp.route('/quotas', methods=['GET'])
 @token_requerido
 @api_permission_required('cupos', 'ver')
@@ -1290,6 +1329,7 @@ def listar_quotas():
         }
     }), 200
 
+
 @api_bp.route('/quotas/<int:cupo_id>', methods=['GET'])
 @token_requerido
 @api_permission_required('cupos', 'ver')
@@ -1307,6 +1347,7 @@ def obtener_quota(cupo_id):
             return jsonify({"status": "error", "message": "No tiene permiso para ver este cupo"}), 403
 
     return jsonify({"data": _serializar_cupo(cupo)}), 200
+
 
 @api_bp.route('/quotas', methods=['POST'])
 @token_requerido
@@ -1354,6 +1395,7 @@ def crear_quota():
         return jsonify({"status": "error", "message": errores[0].mensaje}), 400
 
     return jsonify({"data": _serializar_cupo(cupo_creado)}), 201
+
 
 @api_bp.route('/quotas/<int:cupo_id>', methods=['PUT'])
 @token_requerido
@@ -1412,11 +1454,14 @@ def actualizar_quota(cupo_id):
 
     return jsonify({"data": _serializar_cupo(cupo_actualizado)}), 200
 
-#endregion - QUOTAS (CUPOS) ENDPOINTS
-#region - CONFIGURATION ENDPOINT
+# endregion - QUOTAS (CUPOS) ENDPOINTS
+# region - CONFIGURATION ENDPOINT
+
+
 @api_bp.route('/configuration', methods=['GET'])
 @token_requerido
 def get_configuration():
+    """Devuelve los parámetros generales del sistema."""
     ajustes = obtener_ajustes()
     if ajustes is None:
         return jsonify({
@@ -1430,10 +1475,13 @@ def get_configuration():
         "sitio_deshabilitado": ajustes.sitio_deshabilitado,
         "mensaje_mantenimiento": ajustes.mensaje_mantenimiento
     }), 200
-#endregion -
-#region - Swagger Spec
+# endregion -
+# region - Swagger Spec
+
+
 @api_bp.route('/swagger.json')
 def swagger_spec():
+    """Devuelve la especificación OpenAPI que consume Swagger UI."""
     # Este mapa le dice a Swagger qué botones dibujar
     return jsonify({
         "openapi": "3.0.0",
@@ -1444,7 +1492,7 @@ def swagger_spec():
         },
         "servers": [
             {
-                "url": "/", 
+                "url": "/",
                 "description": "Servidor actual (Local o Producción)"
             }
         ],
@@ -1521,7 +1569,7 @@ def swagger_spec():
                     "summary": "Crear un nuevo usuario en el sistema",
                     "requestBody": {
                         "required": True,
-                        "content": { 
+                        "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "object",
@@ -2380,7 +2428,7 @@ def swagger_spec():
             "/api/v1/sectors": {
                 "get": {
                     "tags": ["Sectores y datos generales"],
-                    "summary": "Listar sectores", 
+                    "summary": "Listar sectores",
                     "parameters": [
                         {
                             "name": "estado",
@@ -2835,7 +2883,7 @@ def swagger_spec():
                     }
                 }
             },
-             "/api/v1/summaries/requests": {
+            "/api/v1/summaries/requests": {
                 "get": {
                     "tags": ["Resúmenes"],
                     "summary": "Resumen de comidas pedidas (Servicio de Alimentación; Jefe de Servicio limitado a su sector)",
@@ -2882,4 +2930,4 @@ def swagger_spec():
             },
         }
     })
-#endregion - Swagger Spec
+# endregion - Swagger Spec
