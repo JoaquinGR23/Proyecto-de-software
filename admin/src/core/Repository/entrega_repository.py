@@ -3,19 +3,25 @@ from src.core.models.entrega import Entrega
 from src.core.models.detalle_entrega import DetalleEntrega
 from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.pedido import Pedido
+from src.core.models.enums import EstadoPedido
 from sqlalchemy import select, func, and_
 from datetime import date
 from src.core.models.tipo_menu import TipoMenu
 
 def crear_entrega(entrega: Entrega) -> Entrega:
-    """Crea una nueva entrega en la base de datos."""
+    """Añade una nueva entrega a la sesión sin hacer commit.
+
+    La transacción debe ser gestionada por el llamador.
+    """
     db.session.add(entrega)
-    db.session.commit()
     return entrega
 
 def crear_detalle_entrega(detalle_entrega: DetalleEntrega) -> DetalleEntrega:
+    """Añade un detalle de entrega a la sesión sin hacer commit.
+
+    La transacción debe ser gestionada por el llamador.
+    """
     db.session.add(detalle_entrega)
-    db.session.commit()
     return detalle_entrega
 
 def listar_entregas():
@@ -109,7 +115,10 @@ def obtener_entrega_por_id(delivery_id) -> Entrega:
     return db.session.scalar(stmt)
 
 def buscar_autorizacion_hoy(person_id, tipo_comida) -> DetallePedido:
-    """Busca si la persona tiene una vianda autorizada para la fecha actual"""
+    """Busca si la persona tiene una vianda autorizada para la fecha actual.
+
+    Requiere que el detalle esté autorizado y el pedido en estado autorizado.
+    """
     hoy = date.today()
     stmt = (
         select(DetallePedido)
@@ -117,8 +126,10 @@ def buscar_autorizacion_hoy(person_id, tipo_comida) -> DetallePedido:
         .where(
             and_(
                 Pedido.fecha == hoy,
+                Pedido.estado == EstadoPedido.autorizado.value,
                 DetallePedido.persona_id == person_id,
-                DetallePedido.tipo_comida == tipo_comida
+                DetallePedido.tipo_comida == tipo_comida,
+                DetallePedido.autorizado.is_(True)
             )
         )
     )

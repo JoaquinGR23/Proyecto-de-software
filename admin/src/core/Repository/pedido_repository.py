@@ -43,19 +43,20 @@ def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=Non
 
     Exige al menos un filtro (person_id alcanza por sí solo). Devuelve
     (exito, mensaje_error, resultados), donde cada resultado es una tupla
-    (detalle, pedido, persona, sector, tipo_menu).
+    (detalle, pedido, persona, sector, tipo_menu, detalle_entrega).
     """
     # Si viene person_id, no exigimos otros filtros de búsqueda
     if not any([fecha, dni, nombre, sector_id, tipo_comida, person_id]):
         return False, "Debe especificar al menos un filtro de búsqueda.", []
 
-    query = db.session.query(DetallePedido, Pedido, Personal, Sectores, TipoMenu)\
+    query = db.session.query(DetallePedido, Pedido, Personal, Sectores, TipoMenu, DetalleEntrega)\
         .join(Pedido, DetallePedido.pedido_id == Pedido.id)\
         .join(Personal, DetallePedido.persona_id == Personal.id)\
         .outerjoin(Sectores, Personal.sector_id == Sectores.id)\
         .join(TipoMenu, DetallePedido.tipo_menu_id == TipoMenu.id)\
+        .outerjoin(DetalleEntrega, DetalleEntrega.detalle_pedido_id == DetallePedido.id)\
         .filter(DetallePedido.autorizado == True)\
-        .filter(func.lower(Pedido.estado).in_(['autorizado', 'confirmado', 'aprobado']))
+        .filter(Pedido.estado == EstadoPedido.autorizado.value)
 
     # Filtro directo por persona_id si viene especificado
     if person_id:
