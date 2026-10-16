@@ -1,6 +1,7 @@
 from src.core.database import db
 from src.core.models.pedido import Pedido
 from src.core.models.detalle_pedido import DetallePedido
+from src.core.models.detalle_entrega import DetalleEntrega
 from src.core.models.personal import Personal
 from src.core.models.sectores import Sectores
 from src.core.models.tipo_menu import TipoMenu
@@ -300,6 +301,57 @@ def resumen_autorizaciones(filtros: dict, agrupar: list) -> list:
         func.count().label("pedidas"),
         func.count().filter(DetallePedido.autorizado.is_(True)).label("autorizadas"),
     ])
+
+
+def resumen_entregas(filtros: dict, agrupar: list) -> list:
+    """Resumen de comidas autorizadas vs. entregadas agrupado según filtros."""
+    unidades = {"dia": "day", "semana": "week", "mes": "month"}
+    columnas = []
+    for criterio in agrupar:
+        if criterio in unidades:
+            unidad = literal_column(f"'{unidades[criterio]}'")
+            columnas.append(("periodo", cast(func.date_trunc(unidad, Pedido.fecha), Date)))
+        elif criterio == "sector":
+            columnas.append(("sector_id", Pedido.sector_id))
+            columnas.append(("sector", Sectores.nombre))
+        elif criterio == "comida":
+            columnas.append(("tipo_comida", DetallePedido.tipo_comida))
+        elif criterio == "tipo_menu":
+            columnas.append(("tipo_menu_id", DetallePedido.tipo_menu_id))
+            columnas.append(("tipo_menu", TipoMenu.nombre))
+
+    consulta = (
+        select(*[expr.label(clave) for clave, expr in columnas],
+               func.count().label("autorizadas"),
+               func.count(DetalleEntrega.id).label("entregadas"))
+        .select_from(DetallePedido)
+        .join(Pedido, DetallePedido.pedido_id == Pedido.id)
+        .outerjoin(DetalleEntrega, DetalleEntrega.detalle_pedido_id == DetallePedido.id)
+    )
+    if "sector" in agrupar:
+        consulta = consulta.join(Sectores, Pedido.sector_id == Sectores.id)
+    if "tipo_menu" in agrupar:
+        consulta = consulta.join(TipoMenu, DetallePedido.tipo_menu_id == TipoMenu.id)
+
+    # Filtros base: solo solicitudes autorizadas y pedido en estado autorizado
+    consulta = consulta.where(DetallePedido.autorizado.is_(True))
+    consulta = consulta.where(Pedido.estado == EstadoPedido.autorizado.value)
+
+    if filtros.get("fecha_desde"):
+        consulta = consulta.where(Pedido.fecha >= filtros["fecha_desde"])
+    if filtros.get("fecha_hasta"):
+        consulta = consulta.where(Pedido.fecha <= filtros["fecha_hasta"])
+    if filtros.get("sector_id"):
+        consulta = consulta.where(Pedido.sector_id == filtros["sector_id"])
+    if filtros.get("tipo_comida"):
+        consulta = consulta.where(DetallePedido.tipo_comida == filtros["tipo_comida"])
+    if filtros.get("tipo_menu_id"):
+        consulta = consulta.where(DetallePedido.tipo_menu_id == filtros["tipo_menu_id"])
+
+    if columnas:
+        expresiones = [expr for _, expr in columnas]
+        consulta = consulta.group_by(*expresiones).order_by(*expresiones)
+    return [dict(fila._mapping) for fila in db.session.execute(consulta)]
 
 
 def fechas_con_pedido(sector_id: int, fechas: list) -> set:

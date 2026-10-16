@@ -61,6 +61,7 @@ from src.core.services.personal_service import (
 )
 from src.core.services.resumen_service import (
     resumen_de_autorizaciones,
+    resumen_de_entregas,
     resumen_de_pedidos,
 )
 from src.core.services.sectores_service import validar_estado_api
@@ -1356,6 +1357,20 @@ def api_resumen_pedidos():
 def api_resumen_autorizaciones():
     """Resumen de comidas pedidas vs. autorizadas, con la diferencia (Servicio de Alimentación)."""
     resultado, errores = resumen_de_autorizaciones(request.args)
+    if errores:
+        return jsonify({"status": "error", "message": "Parámetros inválidos", "errors": errores}), 400
+    return jsonify(resultado), 200
+
+
+@api_bp.route('/summaries/deliveries', methods=['GET'])
+@token_requerido
+@api_permission_required('pedidos', 'autorizar')
+def api_resumen_entregas():
+    """Resumen de comidas autorizadas vs. entregadas, con la diferencia (Servicio de Alimentación)."""
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.info(f"Resumen entregas consultado por usuario {request.usuario_actual.get('user_id')}")
+    resultado, errores = resumen_de_entregas(request.args)
     if errores:
         return jsonify({"status": "error", "message": "Parámetros inválidos", "errors": errores}), 400
     return jsonify(resultado), 200
@@ -3289,6 +3304,28 @@ def swagger_spec():
                     ],
                     "responses": {
                         "200": {"description": "Totales pedidas, autorizadas y diferencia, agrupados según agrupar_por"},
+                        "400": {"description": "Filtros inválidos"},
+                        "401": {"description": "Token ausente o inválido"},
+                        "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"}
+                    }
+                }
+            },
+            "/api/v1/summaries/deliveries": {
+                "get": {
+                    "tags": ["Resúmenes"],
+                    "summary": "Resumen de comidas autorizadas vs. entregadas, con la diferencia (Servicio de Alimentación)",
+                    "parameters": [
+                        {"name": "fecha_desde", "in": "query", "required": False, "schema": {"type": "string", "format": "date"}},
+                        {"name": "fecha_hasta", "in": "query", "required": False, "schema": {"type": "string", "format": "date"}},
+                        {"name": "sector_id", "in": "query", "required": False, "schema": {"type": "integer"}},
+                        {"name": "tipo_comida", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}},
+                        {"name": "tipo_menu_id", "in": "query", "required": False, "schema": {"type": "integer"}},
+                        {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
+                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu. Ej: semana,comida"}
+                    ],
+                    "responses": {
+                        "200": {"description": "Totales autorizadas, entregadas y diferencia, agrupados según agrupar_por"},
                         "400": {"description": "Filtros inválidos"},
                         "401": {"description": "Token ausente o inválido"},
                         "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"}
