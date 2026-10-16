@@ -219,12 +219,12 @@ def validar_permiso_jefe_servicio_sobre_persona(
     sector_jefe_id = _sector_del_usuario(usuario_actual)
 
     if persona and _es_residente(persona.tipo_personal):
-        return True, None, sector_jefe_id
+        return False, "Un Jefe de Servicio no puede gestionar personas de tipo Residente.", sector_jefe_id
 
     if tipo_personal_id:
         tipo_personal = personal_repository.obtener_tipo_personal_por_id(tipo_personal_id)
         if _es_residente(tipo_personal):
-            return True, None, sector_jefe_id
+            return False, "Un Jefe de Servicio no puede crear ni gestionar personal de tipo Residente.", sector_jefe_id
     
     if not sector_jefe_id:
         return False, "El usuario Jefe de Servicio no tiene un sector asignado.", None
