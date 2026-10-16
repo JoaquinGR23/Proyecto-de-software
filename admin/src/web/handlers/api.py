@@ -248,12 +248,10 @@ def api_me():
 
 @api_bp.route('/usuarios', methods=['GET'])
 @token_requerido
+@api_permission_required('usuarios', 'ver')
 def listar_usuarios_api():
     """Lista los usuarios del sistema (solo Administrador)."""
-    # 1. Validamos usando el nombre exacto de tu seed
-    if request.usuario_actual["rol"] != "Administrador":
-        return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
-
+   
     # 2. Desempaquetamos la tupla (Ignoramos el conteo total usando _)
     usuarios_paginados, _ = listar_usuarios_busqueda({})
 
@@ -272,11 +270,10 @@ def listar_usuarios_api():
 
 @api_bp.route('/usuarios', methods=['POST'])
 @token_requerido
+@api_permission_required('usuarios', 'crear')
 def api_crear_usuario():
     """Crea un usuario (solo Administrador)."""
-    if request.usuario_actual["rol"] != "Administrador":
-        return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
-
+   
     datos = request.get_json() or {}
 
     nombre = datos.get("nombre", "Usuario")
@@ -311,12 +308,10 @@ def api_crear_usuario():
 
 @api_bp.route('/usuarios/<int:user_id>', methods=['PUT'])
 @token_requerido
+@api_permission_required('usuarios', 'editar')
 def api_editar_usuario(user_id):
     """Edita un usuario existente desde la API (solo Administrador)."""
-    # 1. Validación de permisos del token
-    if request.usuario_actual["rol"] != "Administrador":
-        return jsonify({"status": "error", "message": "No tienes permisos de administrador"}), 403
-
+    
     # 2. Obtención de datos del cuerpo de la petición (JSON)
     datos = request.get_json() or {}
 
@@ -1903,7 +1898,8 @@ def swagger_spec():
                                             "example": None,
                                             "description": "ID del sector, o null si es Jefe de Servicio sin asignación"
                                         },
-                                        "contrasena": {"type": "string", "example": "nueva123456", "description": "Opcional"}
+                                        "contrasena": {"type": "string", "example": "nueva123456", "description": "Opcional: si se omite se conserva la actual"},
+                                        "confirmar_contrasena": {"type": "string", "example": "nueva123456", "description": "Obligatoria si se envía contrasena; debe coincidir"}
                                     },
                                     "required": ["nombre", "apellido", "email", "dni", "rol_id"]
                                 }
