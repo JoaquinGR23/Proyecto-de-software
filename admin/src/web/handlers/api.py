@@ -26,7 +26,6 @@ from src.core.Repository.pedido_repository import (
     totales_de_pedidos,
 )
 from src.core.Repository.sectores_repository import (
-    listar_sectores_por_estado,
     obtener_sector_por_id,
 )
 from src.core.Repository.tipos_personal_repository import listar_tipos_personal
@@ -64,7 +63,7 @@ from src.core.services.resumen_service import (
     resumen_de_entregas,
     resumen_de_pedidos,
 )
-from src.core.services.sectores_service import validar_estado_api
+from src.core.services.sectores_service import listar_sectores_paginado, validar_estado_api
 from src.core.services.entrega_service import (
     registrar_entrega_multiple,
     obtener_detalle_entrega,
@@ -690,7 +689,7 @@ def _sector_a_dict(sector, completo=False):
 @token_requerido
 @api_permission_required('sectores', 'ver')
 def listar_sectores_api():
-    """Lista sectores. Parámetro estado=activo (por defecto) | todos."""
+    """Lista sectores paginados. Parámetros: estado=activo (por defecto) | todos y page."""
     estado, errores = validar_estado_api(request.args.get('estado'))
     if errores:
         return jsonify({
@@ -698,8 +697,12 @@ def listar_sectores_api():
             "mensaje": errores["estado"]
         }), 400
 
-    sectores = listar_sectores_por_estado(solo_activos=(estado == "activo"))
-    return jsonify({"data": [_sector_a_dict(s) for s in sectores]}), 200
+    pagina = max(request.args.get('page', 1, type=int) or 1, 1)
+    sectores, paginacion = listar_sectores_paginado(estado, pagina)
+    return jsonify({
+        "data": [_sector_a_dict(s) for s in sectores],
+        "pagination": paginacion,
+    }), 200
 
 
 @api_bp.route('/sectors/<int:sector_id>', methods=['GET'])
@@ -1440,12 +1443,10 @@ def listar_quotas():
         except (TypeError, ValueError):
             return jsonify({"status": "error", "message": "El parámetro sector_id debe ser un entero."}), 400
         filtros['sector_id'] = sector_id
-
     if tipo_comida:
         if tipo_comida not in {t.value for t in TipoComida}:
             return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
         filtros['tipo_comida'] = tipo_comida
-
     filtros['sort'] = sort
     filtros['order'] = order
 
@@ -1647,6 +1648,7 @@ def api_listar_entregas():
             "total_pages": total_paginas
         }
     }), 200
+
 
 
 # ==========================================
@@ -2818,6 +2820,13 @@ def swagger_spec():
                             "required": False,
                             "schema": {"type": "string", "enum": ["activo", "todos"], "default": "activo"},
                             "description": "Filtra por estado. Por defecto solo sectores activos."
+                        },
+                        {
+                            "name": "page",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "integer", "minimum": 1, "default": 1},
+                            "description": "Número de página. El tamaño de página sale de los ajustes del sistema (máximo 25)."
                         }
                     ],
                     "responses": {
@@ -2838,6 +2847,15 @@ def swagger_spec():
                                                         "descripcion": {"type": "string", "example": "Sector de guardia"},
                                                         "estado": {"type": "string", "enum": ["activo", "inactivo"], "example": "activo"}
                                                     }
+                                                }
+                                            },
+                                            "pagination": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "page": {"type": "integer", "example": 1},
+                                                    "per_page": {"type": "integer", "example": 25},
+                                                    "total": {"type": "integer", "example": 42},
+                                                    "total_pages": {"type": "integer", "example": 2}
                                                 }
                                             }
                                         }
