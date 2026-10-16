@@ -1397,27 +1397,54 @@ def _aplicar_filtro_sector(filtros: dict, usuario_actual: dict) -> dict:
 @api_permission_required('cupos', 'ver')
 def listar_quotas():
     """Listado de cupos con filtros y paginación."""
-    # Query params
-    sector_id = request.args.get('sector_id', type=int)
+    # Query params - leer en bruto para validar
+    sector_id_raw = request.args.get('sector_id')
     tipo_comida = request.args.get('tipo_comida', type=str)
-    page = request.args.get('page', 1, type=int)
+    page_raw = request.args.get('page')
     sort = request.args.get('sort', 'sector', type=str)
     order = request.args.get('order', 'asc', type=str)
 
-    if page < 1:
-        page = 1
+    # Validar parámetros de listado (sort, order, page)
+    from src.core.services.cupo_validaciones import validar_parametros_listado_quotas, validar_page
+    errores = validar_parametros_listado_quotas({
+        "sort": sort,
+        "order": order,
+        "page": page_raw
+    })
+    if errores:
+        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
+
+    page, _ = validar_page(page_raw)
 
     filtros = {}
-    if sector_id:
+    # Validar sector_id si viene: debe ser entero válido
+    if sector_id_raw is not None:
+        try:
+            sector_id = int(sector_id_raw)
+        except (TypeError, ValueError):
+            return jsonify({"status": "error", "message": "El parámetro sector_id debe ser un entero."}), 400
         filtros['sector_id'] = sector_id
+
     if tipo_comida:
         if tipo_comida not in {t.value for t in TipoComida}:
             return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
         filtros['tipo_comida'] = tipo_comida
+
     filtros['sort'] = sort
     filtros['order'] = order
 
-    # Aplicar filtro por rol
+    # Jefe de Servicio: si manda sector_id distinto al propio -> 403
+    # Si no manda sector_id, se usa el suyo (o lista vacía si no tiene)
+    rol = request.usuario_actual.get("rol")
+    if rol == "Jefe de Servicio":
+        sector_usuario = request.usuario_actual.get("sector_id")
+        sector_solicitado = filtros.get('sector_id')
+        if sector_solicitado is not None:
+            if sector_usuario is None or sector_solicitado != sector_usuario:
+                return jsonify({"status": "error", "message": "No tiene permiso para consultar cupos de otro sector."}), 403
+        # Si no manda sector_id, _aplicar_filtro_sector pondrá el suyo (o -1 si no tiene)
+
+    # Aplicar filtro por rol (incluye lógica de Jefe de Servicio)
     filtros = _aplicar_filtro_sector(filtros, request.usuario_actual)
 
     cupos, total, pagina_actual, total_paginas = service_listar_cupos(filtros, page)
@@ -1470,42 +1497,19 @@ def crear_quota():
         if campo not in datos:
             return jsonify({"status": "error", "message": f"Campo requerido: {campo}"}), 400
 
-    # Validar tipo_comida
-    tipo_comida = str(datos.get("tipo_comida", "")).strip()
-    if tipo_comida not in {t.value for t in TipoComida}:
-        return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
-
-    # Validar sector existe y está activo
-    try:
-        sector_id = int(datos.get("sector_id"))
-    except (TypeError, ValueError):
-        return jsonify({"status": "error", "message": "sector_id debe ser un entero"}), 400
-
-    sector = obtener_sector_por_id(sector_id)
-    if sector is None:
-        return jsonify({"status": "error", "message": "El sector no existe"}), 404
-    if not sector.activo:
-        return jsonify({"status": "error", "message": "No se puede crear cupo en sector inactivo"}), 400
-
-    # Validar cantidad
-    try:
-        cantidad = int(datos.get("cantidad"))
-    except (TypeError, ValueError):
-        return jsonify({"status": "error", "message": "cantidad debe ser un entero"}), 400
-    if cantidad <= 0:
-        return jsonify({"status": "error", "message": "La cantidad debe ser mayor a cero"}), 400
-
+    # Delegar validaciones al servicio (usa módulo de validaciones aparte)
     cupo_creado, errores = service_crear_cupo(datos)
 
     if errores:
         # Detectar error de unicidad -> 409
         if any(e.codigo == "unicidad" for e in errores):
             return jsonify({"status": "error", "message": errores[0].mensaje}), 409
+        # Sector inexistente o inactivo -> 400
         return jsonify({"status": "error", "message": errores[0].mensaje}), 400
 
     logger.info(
         "Crear cupo API actor_id=%s actor_email=%s cupo_id=%d sector_id=%d tipo_comida=%s cantidad=%d",
-        actor_id, actor_email, cupo_creado.id, sector_id, tipo_comida, cantidad
+        actor_id, actor_email, cupo_creado.id, cupo_creado.sector_id, cupo_creado.tipo_comida, cupo_creado.cantidad
     )
 
     return jsonify({"data": _serializar_cupo(cupo_creado)}), 201
@@ -1515,7 +1519,7 @@ def crear_quota():
 @token_requerido
 @api_permission_required('cupos', 'editar')
 def actualizar_quota(cupo_id):
-    """Actualizar un cupo existente."""
+    """Actualizar un cupo existente. Requiere los mismos campos que la creación."""
     logger = logging.getLogger(__name__)
     actor_id = request.usuario_actual.get("user_id")
     actor_email = request.usuario_actual.get("email")
@@ -1534,36 +1538,12 @@ def actualizar_quota(cupo_id):
     if not datos:
         return jsonify({"status": "error", "message": "Sin datos para actualizar"}), 400
 
-    # Capturar campos que se van a cambiar para el log
-    campos_cambiados = list(datos.keys())
+    # Exigir los mismos campos que la creación
+    for campo in ("sector_id", "tipo_comida", "cantidad"):
+        if campo not in datos:
+            return jsonify({"status": "error", "message": f"Campo requerido: {campo}"}), 400
 
-    # Validar tipo_comida si viene
-    if "tipo_comida" in datos:
-        tipo_comida = str(datos.get("tipo_comida", "")).strip()
-        if tipo_comida not in {t.value for t in TipoComida}:
-            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
-
-    # Validar sector si viene
-    if "sector_id" in datos:
-        try:
-            sector_id = int(datos.get("sector_id"))
-        except (TypeError, ValueError):
-            return jsonify({"status": "error", "message": "sector_id debe ser un entero"}), 400
-        sector = obtener_sector_por_id(sector_id)
-        if sector is None:
-            return jsonify({"status": "error", "message": "El sector no existe"}), 404
-        if not sector.activo:
-            return jsonify({"status": "error", "message": "No se puede asignar cupo a sector inactivo"}), 400
-
-    # Validar cantidad si viene
-    if "cantidad" in datos:
-        try:
-            cantidad = int(datos.get("cantidad"))
-        except (TypeError, ValueError):
-            return jsonify({"status": "error", "message": "cantidad debe ser un entero"}), 400
-        if cantidad <= 0:
-            return jsonify({"status": "error", "message": "La cantidad debe ser mayor a cero"}), 400
-
+    # Delegar validaciones al servicio (usa módulo de validaciones aparte)
     cupo_actualizado, errores = service_editar_cupo(cupo_id, datos)
 
     if errores:
@@ -1571,11 +1551,12 @@ def actualizar_quota(cupo_id):
             return jsonify({"status": "error", "message": errores[0].mensaje}), 409
         if any(e.codigo == "no_encontrado" for e in errores):
             return jsonify({"status": "error", "message": errores[0].mensaje}), 404
+        # Sector inexistente o inactivo -> 400
         return jsonify({"status": "error", "message": errores[0].mensaje}), 400
 
     logger.info(
-        "Actualizar cupo API actor_id=%s actor_email=%s cupo_id=%d campos_cambiados=%s",
-        actor_id, actor_email, cupo_id, campos_cambiados
+        "Actualizar cupo API actor_id=%s actor_email=%s cupo_id=%d",
+        actor_id, actor_email, cupo_id
     )
 
     return jsonify({"data": _serializar_cupo(cupo_actualizado)}), 200
@@ -1621,11 +1602,14 @@ def eliminar_quota(cupo_id):
 @api_permission_required('entregas', 'ver')
 def api_listar_entregas():
     """Lista las entregas registradas aplicando paginación y filtros opcionales."""
-    
+
     filtros = request.args.to_dict()
-    
-    entregas = listar_entregas_service(filtros)
-    
+
+    try:
+        entregas, total, page, total_paginas = listar_entregas_service(filtros)
+    except ValueError as e:
+        return jsonify({"status": "error", "message": str(e)}), 400
+
     resultado = []
     for e in entregas:
         resultado.append({
@@ -1635,10 +1619,17 @@ def api_listar_entregas():
             "responsable_id": e.responsable_id,
             "detalles_pedido_ids": [d.detalle_pedido_id for d in e.detalles_entrega] if hasattr(e, 'detalles_entrega') else []
         })
-        
+
+    per_page = obtener_items_por_pagina()
     return jsonify({
         "status": "success",
-        "entregas": resultado
+        "data": resultado,
+        "pagination": {
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": total_paginas
+        }
     }), 200
 
 

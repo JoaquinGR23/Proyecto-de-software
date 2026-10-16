@@ -21,29 +21,35 @@ def crear_detalle_entrega(detalle_entrega: DetalleEntrega) -> DetalleEntrega:
 def listar_entregas():
     return db.session.scalars(select(Entrega)).unique().all()
 
-def listar_entregas_con_filtros(fecha=None, tipo_comida=None, page=1, per_page=10):
+def listar_entregas_con_filtros(fecha=None, tipo_comida=None, page=1, per_page=25):
+    """Lista entregas con filtros y paginación. Devuelve (entregas, total)."""
     stmt = select(Entrega).distinct()
-    
+
     if fecha:
         # 1. Si la fecha viene como string desde Flask, la convertimos a un objeto date nativo de Python
         if isinstance(fecha, str):
             try:
                 fecha = date.fromisoformat(fecha)
             except ValueError:
-                pass # Si el formato es inválido, evitamos romper el flujo
-                
+                pass  # Si el formato es inválido, evitamos romper el flujo
+
         stmt = stmt.where(func.date(Entrega.entregado_en) == fecha)
-        
+
     if tipo_comida:
-        stmt = stmt.join(DetalleEntrega, DetalleEntrega.entrega_id == Entrega.id)\
-                   .join(DetallePedido, DetallePedido.id == DetalleEntrega.detalle_pedido_id)\
+        stmt = stmt.join(DetalleEntrega, DetalleEntrega.entrega_id == Entrega.id) \
+                   .join(DetallePedido, DetallePedido.id == DetalleEntrega.detalle_pedido_id) \
                    .where(DetallePedido.tipo_comida == tipo_comida)
-                   
+
+    # Total para paginación
+    total_stmt = select(func.count()).select_from(stmt.subquery())
+    total = db.session.scalar(total_stmt)
+
     # Paginación manual segura
     offset_value = (page - 1) * per_page
     stmt = stmt.offset(offset_value).limit(per_page)
-    
-    return db.session.scalars(stmt).unique().all()
+
+    entregas = db.session.scalars(stmt).unique().all()
+    return entregas, total
 
 def verificar_ya_entregado(detalle_pedido_id) -> bool:
     # Si ya existe en la tabla detalle_entregas, significa que ya se retiró
