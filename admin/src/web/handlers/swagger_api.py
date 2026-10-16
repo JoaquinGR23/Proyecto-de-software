@@ -1693,7 +1693,8 @@ def swagger_spec():
                                             "example": [1, 2, 3]
                                         },
                                         "tipo_comida": {"type": "string", "example": "Almuerzo"},
-                                        "responsable_id": {"type": "integer", "example": 1}
+                                        "responsable_id": {"type": "integer", "example": 1},
+                                        "tipo_menu_id": {"type": "integer", "example": 2, "description": "Opcional. Debe coincidir con el menú autorizado de cada persona"}
                                     },
                                     "required": ["person_ids", "tipo_comida", "responsable_id"]
                                 }
