@@ -8,18 +8,6 @@ from src.core.bcrypt import bcrypt
 from src.web.config import config
 from src.web.handlers import error
 
-from src.web.handlers.api.autenticacion_api import autenticacion_api_bp
-from src.web.handlers.api.autorizaciones_api import autorizaciones_api_bp
-from src.web.handlers.api.comidas_autorizadas_api import comidas_autorizadas_api_bp
-from src.web.handlers.api.cupos_api import cupos_api_bp
-from src.web.handlers.api.entregas_api import entregas_api_bp
-from src.web.handlers.api.general_api import general_api_bp
-from src.web.handlers.api.pedidos_api import pedidos_api_bp
-from src.web.handlers.api.personal_api import personal_api_bp
-from src.web.handlers.api.resumenes_api import resumenes_api_bp
-from src.web.handlers.api.sectores_api import sectores_api_bp
-from src.web.handlers.swagger_api import swagger_api_bp
-
 
 
 #funciones globales para vistas
@@ -49,6 +37,20 @@ from src.web.controllers.personal import bp as personal_bp
 from src.core.bcrypt import bcrypt
 from src.web.controllers.admin import admin_bp
 from src.web.controllers.sectores import sectores_bp
+from src.web.controllers.tipos_menu import tipos_menu_bp
+
+from src.web.handlers.api.autenticacion_api import autenticacion_api_bp
+from src.web.handlers.api.autorizaciones_api import autorizaciones_api_bp
+from src.web.handlers.api.comidas_autorizadas_api import comidas_autorizadas_api_bp
+from src.web.handlers.api.cupos_api import cupos_api_bp
+from src.web.handlers.api.entregas_api import entregas_api_bp
+from src.web.handlers.api.general_api import general_api_bp
+from src.web.handlers.api.pedidos_api import pedidos_api_bp
+from src.web.handlers.api.personal_api import personal_api_bp
+from src.web.handlers.api.resumenes_api import resumenes_api_bp
+from src.web.handlers.api.sectores_api import sectores_api_bp
+from src.web.handlers.swagger_api import swagger_api_bp
+
 
 
 session = Session()
@@ -82,6 +84,7 @@ def create_app(env="development", static_folder="../../static"):
     app.register_blueprint(auth_bp)
     app.register_blueprint(sectores_bp)
     app.register_blueprint(personal_bp)
+    app.register_blueprint(tipos_menu_bp)
 
     # --- CONFIGURACIÓN GLOBAL DE SWAGGER ---
     SWAGGER_URL = '/docs'  # URL donde vas a entrar a ver los botones
