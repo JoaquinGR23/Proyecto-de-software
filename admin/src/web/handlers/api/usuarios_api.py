@@ -14,7 +14,7 @@ from src.core.services.usuario_service import (editar_usuario as service_editar_
 
 
 
-usuarios_api_bp = Blueprint('autenticacion_api', __name__, url_prefix='/api/v1')
+usuarios_api_bp = Blueprint('usuarios_api', __name__, url_prefix='/api/v1')
 
 @usuarios_api_bp.route('/usuarios', methods=['GET'])
 @token_requerido
