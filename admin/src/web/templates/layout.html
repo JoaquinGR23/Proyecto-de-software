@@ -37,31 +37,30 @@
   <!-- Sidebar -->
   <aside class="sidebar" aria-label="Barra lateral">
     <!-- MODIFICADO: Agregamos el botón de la hamburguesa acá adentro, al lado de la marca -->
-    <div class="sidebar__brand" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-      <div style="display: flex; align-items: center; gap: 10px;">
+    <div class="sidebar__brand sidebar__brand--row">
+      <div class="sidebar__brand-group">
         <div class="sidebar__brand-icon" aria-hidden="true">SA</div>
         <div class="sidebar__brand-text">
           <span class="sidebar__brand-name">Alimentación</span>
           <span class="sidebar__brand-sub">Panel interno</span>
         </div>
       </div>
-      <button type="button" id="menuToggle" style="background: transparent; border: none; cursor: pointer; color: var(--navy-text-muted); font-size: 20px; display: flex; align-items: center; padding: 4px; margin-left: auto;">
-        ☰
+      <button type="button" id="menuToggle" aria-label="Mostrar u ocultar el menú lateral" aria-expanded="true" aria-controls="appShell" class="sidebar__toggle">        ☰
       </button>
     </div>
 
     <nav class="sidebar__nav" aria-label="Navegación principal">
       {% set nav_items = [
-        ('home', 'Panel', url_for('admin.dashboard')),
-        ('users', 'Usuarios', url_for('admin.lista_usuarios')),
-        ('building', 'Sectores', url_for('sectores.listado')),
-        ('idcard', 'Personal', url_for('personal.index')),
-        ('list', 'Tipos de menú', url_for('tipos_menu.listado')),
-        ('clipboard', 'Cupos', url_for('admin.lista_cupos')),
-        ('gear', 'Ajustes', url_for('admin.ajustes_form')),
+        ('home', 'Panel', url_for('admin.dashboard'), ''),
+        ('users', 'Usuarios', url_for('admin.lista_usuarios'), '/admin/usuarios'),
+        ('building', 'Sectores', url_for('sectores.listado'), '/admin/sectores'),
+        ('idcard', 'Personal', url_for('personal.index'), '/personal'),
+        ('list', 'Tipos de menú', url_for('tipos_menu.listado'), '/admin/tipos-menu'),
+        ('clipboard', 'Cupos', url_for('admin.lista_cupos'), '/admin/cupos'),
+        ('gear', 'Ajustes', url_for('admin.ajustes_form'), ''),
       ] %}
-      {% for icon_name, label, href in nav_items %}
-        {% set active = href != '#' and request.path == href %}
+{% for icon_name, label, href, prefix in nav_items %}
+  {% set active = request.path == href or (prefix and request.path.startswith(prefix)) %}
         <a href="{{ href }}"
            class="sidebar__link{{ ' is-active' if active else '' }}"
            {{ 'aria-current="page"' | safe if active else '' }}>
@@ -92,7 +91,9 @@
   </button>
   <div class="account-dropdown" id="accountDropdown" role="menu" hidden>
     <a href="{{ url_for('admin.perfil') }}" class="account-dropdown__item" role="menuitem">Ver perfil</a>
-    <a href="{{ url_for('auth.logout') }}" class="account-dropdown__item" role="menuitem">Cerrar sesión</a>
+    <form method="post" action="{{ url_for('auth.logout') }}" class="account-dropdown__form">
+      <button type="submit" class="account-dropdown__item" role="menuitem">Cerrar sesión</button>
+    </form>  
   </div>
 </div>
     </header>
@@ -121,7 +122,8 @@
     const appShell = document.getElementById('appShell');
 
     menuToggle.addEventListener('click', function() {
-      appShell.classList.toggle('sidebar-hidden');
+      const oculto = appShell.classList.toggle('sidebar-hidden');
+      menuToggle.setAttribute('aria-expanded', !oculto);
     });
 
     // --- Desvanecer mensajes flash automáticamente ---

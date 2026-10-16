@@ -90,21 +90,6 @@ def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=Non
     return True, None, resultados
 
 
-def crear_pedido_con_detalles(pedido: Pedido, detalles: list) -> Pedido:
-    """Guarda un pedido junto con sus solicitudes nominadas en una sola transacción."""
-    try:
-        db.session.add(pedido)
-        db.session.flush()   # genera pedido.id sin cerrar la transacción
-        for d in detalles:
-            d.pedido_id = pedido.id
-            db.session.add(d)
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        raise
-    return pedido
-
-
 def obtener_pedido_por_id(id: int) -> Pedido | None:
     """Devuelve un pedido por su ID, o None si no existe."""
     return db.session.get(Pedido, id)

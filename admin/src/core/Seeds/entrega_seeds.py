@@ -31,12 +31,13 @@ def run():
         responsable_id=ana.id   # Ana pasa a retirar la vianda
     )
     entrega_guardada = entrega_repository.crear_entrega(nueva_entrega)
+    db.session.flush()   # genera el id de la entrega
 
-    # 5. Crear el renglón de la entrega vinculándolo al pedido autorizado
     nuevo_detalle_entrega = DetalleEntrega(
         entrega_id=entrega_guardada.id,
         detalle_pedido_id=detalle_pedido_autorizado.id
     )
     entrega_repository.crear_detalle_entrega(nuevo_detalle_entrega)
+    db.session.commit()  # confirma entrega y detalle juntos
     
     print("Semilla de entregas y detalle_entregas cargada exitosamente con tu modelo real.")
