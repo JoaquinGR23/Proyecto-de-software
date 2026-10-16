@@ -8,7 +8,7 @@
 
 {% block content %}
 <div class="card">
-  <form method="post" class="form-grid" novalidate>
+  <form method="post" class="form-grid">
 
     <!-- Nombre -->
     <div class="form-group">
@@ -40,7 +40,7 @@
     <!-- DNI -->
     <div class="form-group">
       <label for="dni">DNI <span class="required">*</span></label>
-      <input type="text" id="dni" name="dni" value="{{ request.form.dni if request.form.dni else (usuario.dni if es_edicion else '') }}" required pattern="^\d{7,8}\$">
+      <input type="text" id="dni" name="dni" value="{{ request.form.dni if request.form.dni else (usuario.dni if es_edicion else '') }}" required pattern="\d{7,8}">
       {% if errores and errores.dni %}
         <span style="color: var(--danger-fg); font-size: 12px; margin-top: 4px;">⚠️ {{ errores.dni }}</span>
       {% endif %}
@@ -64,7 +64,7 @@
 
     <!-- Sector -->
     <div class="form-group" id="sector-group" style="display: none;">
-      <label for="sector_id">Sector <span class="required">*</span></label>
+      <label for="sector_id">Sector</label>
       <select id="sector_id" name="sector_id">
         <option value="">-- Seleccionar --</option>
         {% for sector in sectores %}
@@ -73,6 +73,9 @@
         </option>
         {% endfor %}
       </select>
+      {% if errores and errores.sector_id %}
+        <span style="color: var(--danger-fg); font-size: 12px; margin-top: 4px;">⚠️ {{ errores.sector_id }}</span>
+      {% endif %}
     </div>
 
     <!-- Contraseña con Ojo SVG -->
@@ -119,7 +122,15 @@
     }
     rolSelect.addEventListener('change', toggleSector);
     toggleSector();
-
+    const pass = document.getElementById('contrasena');
+    const confirmar = document.getElementById('confirmar_contrasena');
+    function validarConfirmacion() {
+      confirmar.setCustomValidity(
+      confirmar.value !== pass.value ? 'Las contraseñas no coinciden.' : ''
+  );
+}
+pass.addEventListener('input', validarConfirmacion);
+confirmar.addEventListener('input', validarConfirmacion);
     // --- Lógica Polimórfica de los Ojos SVG ---
     const eyeOpenSvg = `
       <svg xmlns="http://w3.org" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%; height:100%;">

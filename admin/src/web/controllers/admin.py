@@ -19,14 +19,16 @@ from src.core.Repository.ajuste_repository import obtener_ajustes
 from src.core.services.ajuste_service import editar_ajustes, obtener_items_por_pagina
 from src.core.Repository.roles_repository import listar_roles
 from src.core.Repository.sectores_repository import listar_sectores
-from src.core.services.usuario_service import editar_usuario as service_editar_usuario
 from src.core.services.cupo_service import (
     crear_cupo as service_crear_cupo,
     editar_cupo as service_editar_cupo,
     listar_cupos as service_listar_cupos,
     eliminar_cupo as service_eliminar_cupo,
 )
-
+from src.core.services.usuario_service import (
+    crear_usuario as service_crear_usuario,
+    editar_usuario as service_editar_usuario,
+)
 import re, math
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
@@ -102,84 +104,25 @@ def admin_guardar_nuevo_usuario():
     actor_id = session.get('user_id')
     actor_email = session.get('email', 'desconocido')
 
-    datos = request.form.to_dict()
-    roles = listar_roles()
-    sectores = listar_sectores()
-
-    errores = {}
-
-    # Validaciones obligatorias básicas
-    if not datos.get('nombre', '').strip():
-        errores['nombre'] = "El nombre es obligatorio."
-    if not datos.get('apellido', '').strip():
-        errores['apellido'] = "El apellido es obligatorio."
-
-    # 1. Validación de Email básico con @
-    email = datos.get('email', '').strip()
-    if '@' not in email:
-        errores['email'] = "El correo electrónico ingresado no es válido (Debe contener @)."
-
-    # 2. Validación de DNI (7 u 8 dígitos numéricos)
-    dni = datos.get('dni', '').strip()
-    if not re.match(r'^\d{7,8}$', dni):
-        errores['dni'] = "El DNI debe contener únicamente entre 7 y 8 caracteres numéricos."
-
-    # 3. Validación de contraseñas idénticas
-    contrasena = datos.get('contrasena', '')
-    if not contrasena:
-        errores['contrasena'] = "La contraseña es obligatoria para nuevos usuarios."
-    elif contrasena != datos.get('confirmar_contrasena', ''):
-        errores['contrasena'] = "Las contraseñas ingresadas no coinciden."
-
-    if not datos.get('rol_id'):
-        errores['rol_id'] = "Debe seleccionar un rol para el usuario."
-
+    nuevo_usuario, errores = service_crear_usuario(request.form.to_dict())
     if errores:
-        return render_template('admin/form_usuario.html', usuario=None, roles=roles, sectores=sectores, errores=errores), 400
+        return render_template(
+            'admin/form_usuario.html', usuario=None, roles=listar_roles(),
+            sectores=listar_sectores(), errores=errores
+        ), 400
 
-    id_sector_seleccionado = datos.get('sector_id')
-    rol_id_seleccionado = int(datos.get('rol_id'))
-    
-    rol_actual = next((r for r in roles if r.id == rol_id_seleccionado), None)
-    
-    if not id_sector_seleccionado or id_sector_seleccionado == "":
-        # Si el rol es Jefe de Servicio y decidió no asignarle sector (o si viene vacío por JS)
-        if rol_actual and rol_actual.nombre == "Jefe de Servicio":
-            sector_final = None  # Se guarda como NULL de forma correcta
-        else:
-            # Si es otro rol y viene vacío, podés asignarle 1 o dejarlo en None según tu criterio comercial
-            sector_final = None  
-    else:
-        sector_final = int(id_sector_seleccionado)
-
-    nuevo_usuario = Usuarios(
-        nombre=datos.get('nombre'),
-        apellido=datos.get('apellido'),
-        email=email,
-        dni=dni,
-        rol_id=rol_id_seleccionado,
-        sector_id=sector_final, 
-        contrasena_hash=contrasena,
-        activo=True
+    logger.info(
+        "Crear usuario actor_id=%s actor_email=%s nuevo_user_id=%d email=%s rol_id=%d sector_id=%s",
+        actor_id, actor_email, nuevo_usuario.id, nuevo_usuario.email,
+        nuevo_usuario.rol_id, nuevo_usuario.sector_id
     )
-
-    try:
-        crear_usuario(nuevo_usuario)
-        logger.info(
-            "Crear usuario actor_id=%s actor_email=%s nuevo_user_id=%d email=%s rol_id=%d sector_id=%d",
-            actor_id, actor_email, nuevo_usuario.id, email, int(datos.get('rol_id')),sector_final
-        )
-        flash('Usuario registrado exitosamente.', 'success')
-    except Exception as e:
-        db.session.rollback()
-        flash('Ocurrió un error. El Email o DNI ya se encuentran registrados.', 'error')
-        return render_template('admin/form_usuario.html', usuario=None, roles=roles, sectores=sectores), 500
-        
+    flash('Usuario registrado exitosamente.', 'success')
     return redirect(url_for('admin.lista_usuarios'))
 
 
 @admin_bp.route('/usuarios/toggle/<int:user_id>', methods=['POST'])
 @login_required
+@admin_permission_required('usuarios', 'editar')
 def toggle_usuario(user_id):
     """Activa o desactiva un usuario según su estado actual."""
     logger = logging.getLogger(__name__)
@@ -282,8 +225,7 @@ def admin_actualizar_usuario(user_id):
     usuario_actualizado, msg_errores = service_editar_usuario(user_id, datos)
 
     if msg_errores:
-        flash('Error al actualizar en el servicio.', 'error')
-        return render_template('admin/form_usuario.html', usuario=usuario, roles=roles, sectores=sectores), 400
+        return render_template('admin/form_usuario.html', usuario=usuario, roles=roles, sectores=sectores, errores=msg_errores), 400
 
     logger.info(
         "Editar usuario actor_id=%s actor_email=%s target_user_id=%d campos_cambiados=%s",
