@@ -1057,8 +1057,7 @@ def swagger_spec():
                                             }
                                         },
             },
-
-            "/api/v1/sectors": {
+             "/api/v1/sectors": {
                 "get": {
                     "tags": ["Sectores y datos generales"],
                     "summary": "Listar sectores",
@@ -1080,7 +1079,7 @@ def swagger_spec():
                     ],
                     "responses": {
                         "200": {
-                            "description": "Lista de sectores",
+                            "description": "Lista de sectores obtenida correctamente",
                             "content": {
                                 "application/json": {
                                     "schema": {
@@ -1102,9 +1101,9 @@ def swagger_spec():
                                                 "type": "object",
                                                 "properties": {
                                                     "page": {"type": "integer", "example": 1},
-                                                    "per_page": {"type": "integer", "example": 25},
+                                                    "per_page": {"type": "integer", "example": 10},
                                                     "total": {"type": "integer", "example": 42},
-                                                    "total_pages": {"type": "integer", "example": 2}
+                                                    "total_pages": {"type": "integer", "example": 5}
                                                 }
                                             }
                                         }
@@ -1112,28 +1111,41 @@ def swagger_spec():
                                 }
                             }
                         },
-                        "400": {"description": "Parámetro 'estado' inválido"},
-                        "401": {"description": "Token ausente o inválido"},
-                        "403": {"description": "Rol sin permiso (por ejemplo, Jefe de Servicio)"}
+                        "400": {
+                            "description": "Parámetro 'estado' inválido",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "error": {"type": "string", "example": "Error de validación"},
+                                            "mensaje": {"type": "string", "example": "El parámetro 'estado' debe ser 'activo' o 'todos'."}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"},
+                        "403": {"description": "Acceso prohibido (rol sin permiso, p. ej. Jefe de Servicio)"}
                     }
                 }
             },
             "/api/v1/sectors/{sector_id}": {
                 "get": {
                     "tags": ["Sectores y datos generales"],
-                    "summary": "Obtener un sector por ID (incluye inactivos)",
+                    "summary": "Obtener el detalle de un sector por su ID (incluye inactivos)",
                     "parameters": [
                         {
                             "name": "sector_id",
                             "in": "path",
                             "required": True,
                             "schema": {"type": "integer"},
-                            "description": "ID del sector"
+                            "description": "ID del sector a consultar"
                         }
                     ],
                     "responses": {
                         "200": {
-                            "description": "Sector encontrado",
+                            "description": "Detalles del sector obtenidos correctamente",
                             "content": {
                                 "application/json": {
                                     "schema": {
@@ -1145,7 +1157,9 @@ def swagger_spec():
                                                     "id": {"type": "integer", "example": 1},
                                                     "nombre": {"type": "string", "example": "Guardia"},
                                                     "descripcion": {"type": "string", "example": "Sector de guardia"},
-                                                    "estado": {"type": "string", "enum": ["activo", "inactivo"], "example": "activo"}
+                                                    "estado": {"type": "string", "enum": ["activo", "inactivo"], "example": "activo"},
+                                                    "creado": {"type": "string", "format": "date-time", "nullable": True, "example": "2026-10-01T10:30:00"},
+                                                    "modificado": {"type": "string", "format": "date-time", "nullable": True, "example": "2026-10-05T14:00:00"}
                                                 }
                                             }
                                         }
@@ -1153,9 +1167,22 @@ def swagger_spec():
                                 }
                             }
                         },
-                        "401": {"description": "Token ausente o inválido"},
-                        "403": {"description": "Rol sin permiso"},
-                        "404": {"description": "El sector no existe"}
+                        "401": {"description": "No autorizado (token no enviado o inválido)"},
+                        "403": {"description": "Acceso prohibido (rol sin permiso, p. ej. Jefe de Servicio)"},
+                        "404": {
+                            "description": "Sector no encontrado",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "error": {"type": "string", "example": "Recurso no encontrado"},
+                                            "mensaje": {"type": "string", "example": "No existe un sector con ID 99."}
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             },
