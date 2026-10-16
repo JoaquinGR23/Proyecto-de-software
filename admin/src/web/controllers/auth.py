@@ -43,7 +43,7 @@ def authenticate():
     return redirect(url_for('admin.dashboard'))
 
 
-@bp.get('/logout')
+@bp.post('/logout')
 def logout():
     """Cierra la sesión del usuario y redirige a la página de inicio de sesión."""
     logger = logging.getLogger(__name__)

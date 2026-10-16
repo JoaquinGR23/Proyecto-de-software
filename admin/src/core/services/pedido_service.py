@@ -94,5 +94,7 @@ def armar_filas_pedido(comidas, usuario):
                 condicion=condicion,
                 autorizado=False,
             ))
+    if not filas:
+        return None, "El pedido debe incluir al menos una persona"
     return filas, None
 

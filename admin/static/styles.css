@@ -621,3 +621,16 @@ button.topbar__user[aria-expanded="true"] .topbar__chevron { transform: rotate(1
 .account-dropdown__item:first-child { border-top: none; }
 .account-dropdown__item:hover,
 .account-dropdown__item:focus-visible { color: var(--accent); }
+.account-dropdown__form { margin: 0; border-top: 1px solid var(--border); }
+button.account-dropdown__item {
+  width: 100%;
+  background: none;
+  border: 0;
+  text-align: left;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.sidebar__brand--row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.sidebar__brand-group { display: flex; align-items: center; gap: 10px; }
+.sidebar__toggle { background: transparent; border: none; cursor: pointer; color: var(--navy-text-muted); font-size: 20px; display: flex; align-items: center; padding: 4px; margin-left: auto; }

@@ -11,7 +11,7 @@ def run():
         contrasena_hash="placeholder_hash",
         activo=True,
         rol_id=1,
-        sector_id=1,
+        sector_id=None,
     ))
 
     usuario2 = crear_usuario(Usuarios(
@@ -22,7 +22,7 @@ def run():
         contrasena_hash="placeholder_hash",
         activo=True,
         rol_id=1,
-        sector_id=1,
+        sector_id=None,
     ))
 
     usuario3 = crear_usuario(Usuarios(
@@ -33,7 +33,7 @@ def run():
         contrasena_hash="placeholder_hash",
         activo=True,
         rol_id=1,
-        sector_id=1,
+        sector_id=None,
     ))
 
     # Jefe de Servicio (rol_id=2) - con sector asignado

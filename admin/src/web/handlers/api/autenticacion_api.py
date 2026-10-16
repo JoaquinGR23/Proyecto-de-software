@@ -114,9 +114,13 @@ def api_login():
             "message": ajustes.mensaje_mantenimiento
         }), 503
 
-    datos = request.get_json() or {}
+    datos = request.get_json(silent=True)
+    if not isinstance(datos, dict):
+        return jsonify({"status": "error", "message": "El cuerpo debe ser un JSON con email y password"}), 400
     email = datos.get("email")
     password = datos.get("password")
+    if not isinstance(email, str) or not isinstance(password, str):
+        return jsonify({"status": "error", "message": "email y password son obligatorios y deben ser texto"}), 400
 
     user = autenticar_usuario(email, password)
     if user is None:
@@ -146,6 +150,10 @@ def api_login():
 @token_requerido
 def api_logout():
     """Confirma el cierre de sesión; el cliente descarta su token."""
+    
+    logger.info("Logout API actor_id=%s email=%s",
+        request.usuario_actual["user_id"], request.usuario_actual["email"])
+
     return jsonify({
         "status": "success",
         "message": f"Cierre de sesión exitoso para el usuario {request.usuario_actual['email']}."
