@@ -6,6 +6,8 @@ def run():
     modulos = {
         "usuarios": ["ver", "crear", "editar", "eliminar","editarRol"],
         "sectores": ["ver", "crear", "editar", "eliminar"],
+        "tipos_menu": ["ver", "crear", "editar", "eliminar"],
+        "comidas-autorizadas": ["ver"],
         "personal": ["ver", "crear", "editar", "eliminar"],
         "pedidos": ["ver", "crear", "editar", "eliminar", "autorizar"],
         "cupos": ["ver", "crear", "editar", "eliminar"],

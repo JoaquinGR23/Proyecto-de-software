@@ -71,7 +71,9 @@ from src.core.services.entrega_service import (
     obtener_resumen_service,
 )
 
-from src.core.services.usuario_service import editar_usuario as service_editar_usuario
+from src.core.services.usuario_service import (editar_usuario as service_editar_usuario,
+    crear_usuario as service_crear_usuario
+)
 
 api_bp = Blueprint('api', __name__, url_prefix='/api/v1')
 
@@ -252,8 +254,9 @@ def api_me():
 def listar_usuarios_api():
     """Lista los usuarios del sistema (solo Administrador)."""
    
-    # 2. Desempaquetamos la tupla (Ignoramos el conteo total usando _)
-    usuarios_paginados, _ = listar_usuarios_busqueda({})
+    pagina = max(request.args.get('page', 1, type=int), 1)
+    por_pagina = obtener_items_por_pagina()
+    usuarios_paginados, total = listar_usuarios_busqueda({}, pagina_actual=pagina, por_pagina=por_pagina)
 
     # 3. Recorremos los objetos Usuarios puros que están adentro de usuarios_paginados
     resultado = []
@@ -265,7 +268,13 @@ def listar_usuarios_api():
             "rol_id": u.rol_id
         })
 
-    return jsonify(resultado), 200
+    return jsonify({
+        "items": resultado,
+        "page": pagina,
+        "per_page": por_pagina,
+        "total": total,
+        "total_pages": math.ceil(total / por_pagina) if total else 1
+    }), 200
 
 
 @api_bp.route('/usuarios', methods=['POST'])
@@ -273,38 +282,24 @@ def listar_usuarios_api():
 @api_permission_required('usuarios', 'crear')
 def api_crear_usuario():
     """Crea un usuario (solo Administrador)."""
-   
-    datos = request.get_json() or {}
+    datos = request.get_json(silent=True)
+    if not isinstance(datos, dict):
+        return jsonify({"status": "error", "message": "El cuerpo debe ser un JSON con los datos del usuario"}), 400
 
-    nombre = datos.get("nombre", "Usuario")
-    apellido = datos.get("apellido", "API")
-    email = datos.get("email", "nuevo.api@example.com")
-    contrasena = datos.get("contrasena", "123456")
-    dni = datos.get("dni", "00000000")
-    rol_id = datos.get("rol_id", 1)
+    nuevo, errores = service_crear_usuario(datos)
+    if errores:
+        return jsonify({
+            "status": "error",
+            "message": "Error de validación en los datos proporcionados.",
+            "errors": errores
+        }), 400
 
-    # Validación de sector_id: si es cadena vacía o None, lo convertimos a None; si es un número, lo convertimos a int  
-    sector_id = datos.get("sector_id", None)
-    if sector_id == "" or sector_id is None:
-        sector_id = None
-    else:
-        sector_id = int(sector_id)
-
-    nuevo = crear_usuario(Usuarios(
-        nombre=nombre, 
-        apellido=apellido, 
-        email=email, 
-        contrasena_hash=contrasena, 
-        dni=dni, 
-        rol_id=rol_id, 
-        sector_id=sector_id, # Guardará None (NULL) sin problemas
-        activo=True
-    ))
     return jsonify({
         "status": "success",
         "message": f"Usuario {nuevo.nombre} creado con éxito desde la API.",
         "id": nuevo.id
     }), 201
+
 
 @api_bp.route('/usuarios/<int:user_id>', methods=['PUT'])
 @token_requerido
@@ -313,7 +308,13 @@ def api_editar_usuario(user_id):
     """Edita un usuario existente desde la API (solo Administrador)."""
     
     # 2. Obtención de datos del cuerpo de la petición (JSON)
-    datos = request.get_json() or {}
+    datos = request.get_json(silent=True)
+    if not isinstance(datos, dict):
+        return jsonify({"status": "error", "message": "El cuerpo debe ser un JSON con los datos del usuario"}), 400
+
+    #si el usuario no existe, el service devuelve None y un error de validación
+    if obtener_usuario_por_id(user_id) is None:
+        return jsonify({"status": "error", "message": "Usuario no encontrado."}), 404
 
     # 3. Llamada al servicio que ya maneja las validaciones y la lógica del sector/NULL
     usuario_actualizado, errores = service_editar_usuario(user_id, datos)
@@ -1828,8 +1829,15 @@ def swagger_spec():
             "/api/v1/usuarios": {
                 "get": {
                     "tags": ["Usuarios y sistema"],
-                    "summary": "Obtener la lista de todos los usuarios",
-                    "responses": {"200": {"description": "Lista de usuarios en JSON"}}
+                    "summary": "Obtener la lista paginada de usuarios",
+                    "parameters": [
+                        {"name": "page", "in": "query", "schema": {"type": "integer", "default": 1}, "description": "Número de página"}
+                    ],
+                    "responses": {
+                        "200": {"description": "Listado paginado: items, page, per_page, total y total_pages"},
+                        "401": {"description": "Token inválido o expirado"},
+                        "403": {"description": "Sin permiso usuarios.ver"}
+                    }
                 },
                 "post": {
                     "tags": ["Usuarios y sistema"],
@@ -1844,17 +1852,28 @@ def swagger_spec():
                                         "nombre": {"type": "string", "example": "Juan"},
                                         "apellido": {"type": "string", "example": "Pérez"},
                                         "email": {"type": "string", "example": "juan@example.com"},
-                                        "contrasena": {"type": "string", "example": "123456"},
+                                        "contrasena": {"type": "string", "example": "Clave12345", "description": "Mínimo 8 caracteres"},
+                                        "confirmar_contrasena": {"type": "string", "example": "Clave12345", "description": "Debe coincidir con contrasena"},
                                         "dni": {"type": "string", "example": "12345678"},
                                         "rol_id": {"type": "integer", "example": 1},
-                                        "sector_id": {"type": "integer", "example": 1}
+                                        "sector_id": {
+                                            "type": "integer",
+                                            "nullable": True,
+                                            "example": None,
+                                            "description": "Opcional. Solo se usa si el rol es Jefe de Servicio (debe ser un sector activo)"
+                                        }
                                     },
-                                    "required": ["nombre", "apellido", "email", "contrasena", "dni", "rol_id", "sector_id"]
+                                    "required": ["nombre", "apellido", "email", "contrasena", "confirmar_contrasena", "dni", "rol_id"]
                                 }
                             }
                         }
                     },
-                    "responses": {"201": {"description": "Usuario creado exitosamente"}}
+                    "responses": {
+                        "201": {"description": "Usuario creado exitosamente"},
+                        "400": {"description": "Error de validación en los datos proporcionados"},
+                        "401": {"description": "Token inválido o expirado"},
+                        "403": {"description": "No tienes permisos para crear usuarios"}
+                    }
                 }
             },
             "/api/v1/usuarios/{user_id}": {
