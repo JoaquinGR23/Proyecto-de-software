@@ -57,8 +57,8 @@ def api_listar_entregas():
 @api_permission_required('entregas', 'crear')
 def api_registrar_entrega():
     """Registra una entrega múltiple para una o varias personas en simultáneo."""
-    datos = request.get_json() or {}
-    
+    datos = request.get_json(silent=True) or {}
+
     usuario_actual_id = request.usuario_actual.get("user_id")
 
     try:
@@ -83,11 +83,14 @@ def api_registrar_entrega():
         }), 400
         
     except KeyError as e:
-
         return jsonify({
             "status": "error",
             "message": str(e)
         }), 409
+
+    except Exception:
+        # El manejador global de 500 para /api/ devolverá JSON
+        raise
 
 
 # ==========================================
@@ -122,7 +125,7 @@ def api_obtener_detalle_entrega(delivery_id):
 # ==========================================
 @entregas_api_bp.route('/deliveries/summary', methods=['GET'])
 @token_requerido
-@api_permission_required('resumenes', 'ver')
+@api_permission_required('entregas', 'resumen')
 def api_obtener_resumen_entregas():
     """Devuelve el reporte agregado de totales autorizados vs entregados."""
     filtros = request.args.to_dict()

@@ -13,7 +13,7 @@ comidas_autorizadas_api_bp = Blueprint('comidas_autorizadas_api', __name__, url_
 
 @comidas_autorizadas_api_bp.route('/authorized-meals', methods=['GET'])
 @token_requerido
-@api_permission_required('comidas-autorizadas', 'ver')
+@api_permission_required('entregas', 'ver')
 def consultar_comidas_autorizadas_api():
     """
     Consulta el listado de comidas autorizadas/pedidas aplicando filtros opcionales.
@@ -66,9 +66,9 @@ def consultar_comidas_autorizadas_api():
                 "tipo_menu": tipo_menu.nombre,
                 "condicion": detalle.condicion
             },
-            "entregado": getattr(detalle, 'entregado', False)
+            "entregado": detalle_entrega is not None
         }
-        for detalle, pedido, persona, sector, tipo_menu in resultados
+        for detalle, pedido, persona, sector, tipo_menu, detalle_entrega in resultados
     ]
 
     return jsonify(respuesta), 200
@@ -76,7 +76,7 @@ def consultar_comidas_autorizadas_api():
 
 @comidas_autorizadas_api_bp.route('/authorized-meals/<int:person_id>', methods=['GET'])
 @token_requerido
-@api_permission_required('comidas-autorizadas', 'ver')
+@api_permission_required('entregas', 'ver')
 def consultar_comidas_autorizadas_persona_api(person_id):
     """
     Obtiene el historial de comidas autorizadas para una persona específica.
@@ -115,14 +115,14 @@ def consultar_comidas_autorizadas_persona_api(person_id):
 
     # 4. Estructurar respuesta para la persona en esa fecha
     comidas = []
-    for detalle, pedido, persona_obj, sector, tipo_menu in resultados:
+    for detalle, pedido, persona_obj, sector, tipo_menu, detalle_entrega in resultados:
         comidas.append({
             "detalle_id": detalle.id,
             "pedido_id": pedido.id,
             "tipo_comida": detalle.tipo_comida,
             "tipo_menu": tipo_menu.nombre,
             "condicion": detalle.condicion,
-            "entregado": getattr(detalle, 'entregado', False)
+            "entregado": detalle_entrega is not None
         })
 
     respuesta = {
