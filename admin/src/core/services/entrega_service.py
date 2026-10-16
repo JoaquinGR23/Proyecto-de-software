@@ -5,11 +5,19 @@ from src.core.models.detalle_entrega import DetalleEntrega
 from src.core.services.ajuste_service import obtener_items_por_pagina
 
 def listar_entregas_service(filtros):
+    """Lista entregas con filtros y paginación. Devuelve (entregas, total, page, total_paginas)."""
+    from src.core.services.cupo_validaciones import validar_page
+
     fecha = filtros.get('fecha')
     tipo_comida = filtros.get('tipo_comida')
-    page = int(filtros.get('page', 1))
+    page, err_page = validar_page(filtros.get('page'))
+    if err_page:
+        raise ValueError(err_page.mensaje)
     per_page = obtener_items_por_pagina()
-    return entrega_repository.listar_entregas_con_filtros(fecha, tipo_comida, page, per_page)
+
+    entregas, total = entrega_repository.listar_entregas_con_filtros(fecha, tipo_comida, page, per_page)
+    total_paginas = (total + per_page - 1) // per_page if total > 0 else 1
+    return entregas, total, page, total_paginas
 
 def registrar_entrega_multiple(data, usuario_actual_id):
     person_ids = data.get('person_ids', [])
