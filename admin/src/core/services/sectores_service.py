@@ -1,9 +1,12 @@
 from sqlalchemy.exc import IntegrityError
-from src.core.Repository import sectores_repository as repo
+
 from src.core.models.sectores import Sectores
+from src.core.Repository import sectores_repository as repo
+from src.core.services.ajuste_service import obtener_items_por_pagina
 
 NOMBRE_MAX = 100
 DESCRIPCION_MAX = 255
+POR_PAGINA_MAX = 25
 ESTADOS_API = ("activo", "todos")
 
 ERROR_GUARDADO = {
@@ -170,6 +173,29 @@ def validar_estado_api(valor):
         return None, {"estado": "El parámetro 'estado' debe ser 'activo' o 'todos'."}
     return estado, {}
 
+
+def listar_sectores_paginado(estado: str, pagina: int) -> tuple[list[Sectores], dict]:
+    """Lista sectores para la API, paginados según el ajuste del sistema (máx. 25).
+
+    'estado' es 'activo' o 'todos' (ya validado). Devuelve (sectores, paginacion).
+    """
+    por_pagina = min(obtener_items_por_pagina(), POR_PAGINA_MAX)
+    sectores, total = repo.buscar_sectores(
+        nombre=None,
+        activo=True if estado == "activo" else None,
+        jefe_id=None,
+        orden="nombre",
+        direccion="asc",
+        pagina=pagina,
+        por_pagina=por_pagina,
+    )
+    paginacion = {
+        "page": pagina,
+        "per_page": por_pagina,
+        "total": total,
+        "total_pages": max(-(-total // por_pagina), 1),
+    }
+    return sectores, paginacion
 
 # ---------------------------------------------------------------------------
 # Operaciones del servicio
