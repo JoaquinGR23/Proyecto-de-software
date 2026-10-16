@@ -49,6 +49,7 @@ from src.web.handlers.api.pedidos_api import pedidos_api_bp
 from src.web.handlers.api.personal_api import personal_api_bp
 from src.web.handlers.api.resumenes_api import resumenes_api_bp
 from src.web.handlers.api.sectores_api import sectores_api_bp
+from src.web.handlers.api.usuarios_api import usuarios_api_bp
 from src.web.handlers.swagger_api import swagger_api_bp
 
 
@@ -85,6 +86,7 @@ def create_app(env="development", static_folder="../../static"):
     app.register_blueprint(sectores_bp)
     app.register_blueprint(personal_bp)
     app.register_blueprint(tipos_menu_bp)
+    app.register_blueprint(usuarios_api_bp)
 
     # --- CONFIGURACIÓN GLOBAL DE SWAGGER ---
     SWAGGER_URL = '/docs'  # URL donde vas a entrar a ver los botones
