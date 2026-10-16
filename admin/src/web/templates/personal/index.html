@@ -142,15 +142,7 @@
                   
                   <!-- Botón Activar (Solo si está inactiva) -->
                   {% if not persona.activo %}
-                    <form method="post" action="{{ url_for('personal.editar', person_id=persona.id) }}" style="display: inline; margin: 0;">
-                      <input type="hidden" name="dni" value="{{ persona.dni }}">
-                      <input type="hidden" name="nombre" value="{{ persona.nombre }}">
-                      <input type="hidden" name="apellido" value="{{ persona.apellido }}">
-                      <input type="hidden" name="tipo_personal_id" value="{{ persona.tipo_personal_id if persona.tipo_personal_id else (persona.tipo_personal.id if persona.tipo_personal and persona.tipo_personal.id is defined else '') }}">
-                      <input type="hidden" name="tipo_menu_id" value="{{ persona.tipo_menu_id if persona.tipo_menu_id else (persona.tipo_menu.id if persona.tipo_menu and persona.tipo_menu.id is defined else '') }}">
-                      <input type="hidden" name="sector_id" value="{{ persona.sector_id if persona.sector_id else (persona.sector.id if persona.sector and persona.sector.id is defined else '') }}">
-                      <input type="hidden" name="activo" value="true">
-
+                    <form method="post" action="{{ url_for('personal.activar', person_id=persona.id) }}" style="display: inline; margin: 0;">
                       <button type="submit" class="btn btn-secondary" style="padding: 4px 10px; height: 32px; font-size: 13px; line-height: 1;">
                         Activar
                       </button>
