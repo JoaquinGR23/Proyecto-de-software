@@ -1,12 +1,26 @@
-import logging
+
 from flask import Flask
 from flask  import render_template, redirect, url_for
 from flask_session import Session
 from src.core import database
 from src.core.bcrypt import bcrypt
 
-from src.web.config import config, configure_logging
+from src.web.config import config
 from src.web.handlers import error
+
+from src.web.handlers.api.autenticacion_api import autenticacion_api_bp
+from src.web.handlers.api.autorizaciones_api import autorizaciones_api_bp
+from src.web.handlers.api.comidas_autorizadas_api import comidas_autorizadas_api_bp
+from src.web.handlers.api.cupos_api import cupos_api_bp
+from src.web.handlers.api.entregas_api import entregas_api_bp
+from src.web.handlers.api.general_api import general_api_bp
+from src.web.handlers.api.pedidos_api import pedidos_api_bp
+from src.web.handlers.api.personal_api import personal_api_bp
+from src.web.handlers.api.resumenes_api import resumenes_api_bp
+from src.web.handlers.api.sectores_api import sectores_api_bp
+from src.web.handlers.swagger_api import swagger_api_bp
+
+
 
 #funciones globales para vistas
 from src.core.services.session_service import is_authenticated
@@ -32,18 +46,15 @@ from src.core.models.usuarios import Usuarios
 #Blueprints
 from src.web.controllers.auth import bp as auth_bp
 from src.web.controllers.personal import bp as personal_bp
+from src.core.bcrypt import bcrypt
 from src.web.controllers.admin import admin_bp
-from src.web.handlers.api import api_bp
 from src.web.controllers.sectores import sectores_bp
-from src.web.controllers.tipos_menu import tipos_menu_bp
+
 
 session = Session()
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
     app.config.from_object(config[env])
-
-    # Configurar logging (consola + archivo con rotación)
-    configure_logging(app)
 
     #Inicializo base de datos
     database.init_app(app)
@@ -56,12 +67,21 @@ def create_app(env="development", static_folder="../../static"):
 
     
     #Registro de Blueprints
-    app.register_blueprint(api_bp)
+    app.register_blueprint(autenticacion_api_bp)
+    app.register_blueprint(autorizaciones_api_bp)
+    app.register_blueprint(comidas_autorizadas_api_bp)
+    app.register_blueprint(cupos_api_bp)
+    app.register_blueprint(entregas_api_bp)
+    app.register_blueprint(general_api_bp)
+    app.register_blueprint(pedidos_api_bp)
+    app.register_blueprint(personal_api_bp)
+    app.register_blueprint(resumenes_api_bp)
+    app.register_blueprint(sectores_api_bp)
+    app.register_blueprint(swagger_api_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(sectores_bp)
     app.register_blueprint(personal_bp)
-    app.register_blueprint(tipos_menu_bp)
 
     # --- CONFIGURACIÓN GLOBAL DE SWAGGER ---
     SWAGGER_URL = '/docs'  # URL donde vas a entrar a ver los botones
@@ -77,18 +97,15 @@ def create_app(env="development", static_folder="../../static"):
 
     @app.route("/")
     def home():
-        """Página de inicio, redirige a login si no está autenticado"""
         return redirect(url_for('auth.login'))
 
     #Register commands
     @app.cli.command("reset-db")
     def reset_db():
-        """Reset la DB."""
         database.reset_db()
    
     @app.cli.command("seed-db")
     def seed_db():
-        """Seed la DB con datos iniciales."""
         from src.core import Seeds
         print("Seeding database...")
         Seeds.run()
@@ -97,7 +114,6 @@ def create_app(env="development", static_folder="../../static"):
 
     @app.route("/about")
     def about():
-        """Página de información sobre la aplicación"""
         return render_template ('about.html')
 
     # Register global functions for templates
@@ -110,8 +126,5 @@ def create_app(env="development", static_folder="../../static"):
     app.register_error_handler(403, error.forbidden)
     app.register_error_handler(500, error.internal_server_error)
 
-    # Registrar middleware de mantenimiento (después de BD y sesión, antes de return)
-    from src.web.middleware.mantenimiento import registrar_mantenimiento_middleware
-    registrar_mantenimiento_middleware(app)
 
     return app
