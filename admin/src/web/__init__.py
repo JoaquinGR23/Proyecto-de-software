@@ -8,10 +8,6 @@ from src.core.bcrypt import bcrypt
 from src.web.config import config, configure_logging
 from src.web.handlers import error
 
-from src.web.handlers.api import api_bp
-
-
-
 #funciones globales para vistas
 from src.core.services.session_service import is_authenticated
 from src.core.services.permisos_service import tiene_permiso
@@ -36,7 +32,6 @@ from src.core.models.usuarios import Usuarios
 #Blueprints
 from src.web.controllers.auth import bp as auth_bp
 from src.web.controllers.personal import bp as personal_bp
-from src.core.bcrypt import bcrypt
 from src.web.controllers.admin import admin_bp
 from src.web.handlers.api import api_bp
 from src.web.controllers.sectores import sectores_bp
