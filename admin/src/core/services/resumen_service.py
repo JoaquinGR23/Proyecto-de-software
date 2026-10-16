@@ -76,6 +76,7 @@ def validar_filtros_resumen(args, sector_forzado=None):
 
 MEDIDAS_PEDIDOS = ("total", "regulares", "excepciones")
 MEDIDAS_AUTORIZACIONES = ("pedidas", "autorizadas", "diferencia")
+MEDIDAS_ENTREGAS = ("autorizadas", "entregadas", "diferencia")
 
 
 def _armar_resultado(filtros: dict, agrupar: list, filas: list, medidas: tuple) -> dict:
@@ -112,3 +113,17 @@ def resumen_de_autorizaciones(args):
     for fila in filas:
         fila["diferencia"] = fila["pedidas"] - fila["autorizadas"]
     return _armar_resultado(filtros, agrupar, filas, MEDIDAS_AUTORIZACIONES), None
+
+
+def resumen_de_entregas(args):
+    """Arma el resumen de comidas autorizadas vs. entregadas, con su diferencia.
+
+    Devuelve (resultado, errores).
+    """
+    filtros, agrupar, errores = validar_filtros_resumen(args)
+    if errores:
+        return None, errores
+    filas = repo.resumen_entregas(filtros, agrupar)
+    for fila in filas:
+        fila["diferencia"] = fila["autorizadas"] - fila["entregadas"]
+    return _armar_resultado(filtros, agrupar, filas, MEDIDAS_ENTREGAS), None
