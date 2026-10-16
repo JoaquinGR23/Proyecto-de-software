@@ -5,16 +5,17 @@ from src.core.Repository.rol_permiso_repository import asignar_permiso
 # Permisos por rol según el enunciado: {rol: {modulo: [acciones]}}.
 # El Administrador no figura acá: recibe todos los permisos existentes (ver run()).
 PERMISOS_POR_ROL = {
-    # Acceso a todo
+    # Acceso a todo (en run() recibe todos los permisos existentes; este bloque es solo descriptivo)
     "Administrador": {
         "usuarios": ["ver", "crear", "editar", "eliminar", "editarRol"],
         "sectores": ["ver", "crear", "editar", "eliminar"],
+        "tipos_menu": ["ver", "crear", "editar", "eliminar"],
+        "comidas-autorizadas": ["ver"],
         "personal": ["ver", "crear", "editar", "eliminar"],
         "pedidos": ["ver", "crear", "editar", "eliminar", "autorizar"],
         "cupos": ["ver", "crear", "editar", "eliminar"],
         "entregas": ["ver", "crear", "detalle", "resumen"],
         "ajustes": ["ver", "editar"],
-
     },
     # Registra y gestiona los pedidos de su sector, gestiona personal y consulta su cupo.
     "Jefe de Servicio": {
@@ -29,6 +30,8 @@ PERMISOS_POR_ROL = {
         "pedidos": ["ver", "autorizar"],
         "cupos": ["ver", "crear", "editar", "eliminar"],
         "personal": ["ver", "crear", "editar", "eliminar"],
+        "sectores": ["ver"],
+        "comidas-autorizadas": ["ver"],
         "entregas": ["ver", "detalle", "resumen"],
     },
     # Consulta autorizaciones y registra entregas.
@@ -36,6 +39,8 @@ PERMISOS_POR_ROL = {
     "Sector Comedor": {
         "personal": ["ver"],
         "cupos": ["ver"],
+        "sectores": ["ver"],
+        "comidas-autorizadas": ["ver"],
         "entregas": ["ver", "crear", "detalle", "resumen"],
     },
 }
