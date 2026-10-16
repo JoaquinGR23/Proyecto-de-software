@@ -659,7 +659,26 @@ def swagger_spec():
                             "required": False,
                             "schema": {"type": "integer", "default": 1},
                             "description": "Número de página (por defecto 1)"
-                        }
+                        },
+                        {
+                            "name": "order_by",
+                            "in": "query",
+                            "required": False,
+                            "schema": {
+                                "type": "string",
+                                "enum": ["apellido_nombre", "dni", "fecha_creacion"],
+                                "default": "apellido_nombre"
+                            },
+                            "description": "Criterio de ordenamiento: apellido y nombre, DNI o fecha de creación"
+                        },
+                        {
+                            "name": "order_dir",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string", "enum": ["asc", "desc"], "default": "asc"},
+                            "description": "Sentido del ordenamiento: ascendente (asc) o descendente (desc)"
+                        },
+                        
                     ],
                     "responses": {
                         "200": {
@@ -667,19 +686,33 @@ def swagger_spec():
                             "content": {
                                 "application/json": {
                                     "schema": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "id": {"type": "integer", "example": 12},
-                                                "dni": {"type": "string", "example": "38123456"},
-                                                "nombre": {"type": "string", "example": "Juan"},
-                                                "apellido": {"type": "string", "example": "Pérez"},
-                                                "nombre_completo": {"type": "string", "example": "Juan Pérez"},
-                                                "tipo_personal": {"type": "string", "nullable": True, "example": "Médico"},
-                                                "sector": {"type": "string", "example": "Guardia"},
-                                                "tipo_menu": {"type": "string", "nullable": True, "example": "General"},
-                                                "activo": {"type": "boolean", "example": True}
+                                        "type": "object",
+                                        "properties": {
+                                            "data": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {"type": "integer", "example": 12},
+                                                        "dni": {"type": "string", "example": "38123456"},
+                                                        "nombre": {"type": "string", "example": "Juan"},
+                                                        "apellido": {"type": "string", "example": "Pérez"},
+                                                        "nombre_completo": {"type": "string", "example": "Juan Pérez"},
+                                                        "tipo_personal": {"type": "string", "nullable": True, "example": "Médico"},
+                                                        "sector": {"type": "string", "example": "Guardia"},
+                                                        "tipo_menu": {"type": "string", "nullable": True, "example": "General"},
+                                                        "activo": {"type": "boolean", "example": True}
+                                                    }
+                                                }
+                                            },
+                                            "pagination": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "page": {"type": "integer", "example": 1},
+                                                    "per_page": {"type": "integer", "example": 25},
+                                                    "total": {"type": "integer", "example": 42},
+                                                    "total_pages": {"type": "integer", "example": 2}
+                                                }
                                             }
                                         }
                                     }

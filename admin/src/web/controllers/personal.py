@@ -22,6 +22,7 @@ from src.core.services.personal_service import (
     actualizar_personal,
     crear_personal,
     eliminar_o_desactivar_personal,
+    activar_personal,
     importar_personal_csv,
     listar_personal,
     obtener_personal_por_id,
@@ -231,6 +232,26 @@ def eliminar(person_id):
         flash(mensaje, "info" if accion == "desactivado" else "success")
     else:
         flash(mensaje, "error")
+
+    return redirect(url_for("personal.index"))
+
+@bp.post("/<int:person_id>/activar")
+@login_required
+@admin_permission_required("personal", "editar")
+def activar(person_id):
+    """ Reactiva a una persona del personal que estaba inactiva """
+    logger = logging.getLogger(__name__)
+
+    exito, tipo, resultado = activar_personal(person_id)
+
+    if exito:
+        logger.info(
+            "Activar personal actor_id=%s persona_id=%d",
+            session.get('user_id', 'desconocido'), person_id
+        )
+        flash("Personal activado correctamente.", "success")
+    else:
+        flash(resultado, "error")
 
     return redirect(url_for("personal.index"))
 
