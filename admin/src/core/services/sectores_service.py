@@ -54,16 +54,14 @@ def validar_datos_sector(datos: dict, sector_id: int | None = None) -> tuple[dic
 def validar_jefes(jefe_ids: list[int], sector_id: int | None, activo: bool) -> list[str]:
     """Valida los Jefes de Servicio seleccionados para un sector.
 
-    Comprueba que el sector no esté inactivo, que cada usuario exista, que tenga
-    rol Jefe de Servicio y que no esté asociado a otro sector.
+    Comprueba que cada usuario exista, que tenga rol Jefe de Servicio y que no esté
+    asociado a otro sector. Si el sector está inactivo no admite asociaciones nuevas:
+    solo puede conservar a los jefes que ya tenía (por ejemplo, bloqueados).
 
     Devuelve la lista de mensajes de error (vacía si todo está bien).
     """
     errores = []
     if not jefe_ids:
-        return errores
-    if not activo:
-        errores.append("No se pueden asociar Jefes de Servicio a un sector inactivo.")
         return errores
     usuarios = {u.id: u for u in repo.obtener_usuarios_por_ids(jefe_ids)}
     for uid in jefe_ids:
@@ -74,6 +72,10 @@ def validar_jefes(jefe_ids: list[int], sector_id: int | None, activo: bool) -> l
             errores.append(f"{u.nombre} {u.apellido} no tiene rol Jefe de Servicio.")
         elif u.sector_id is not None and u.sector_id != sector_id:
             errores.append(f"{u.nombre} {u.apellido} ya está asignado a otro sector.")
+        elif not activo and not (sector_id is not None and u.sector_id == sector_id):
+            errores.append(
+                f"No se puede asociar a {u.nombre} {u.apellido} a un sector inactivo."
+            )
     return errores
 
 
