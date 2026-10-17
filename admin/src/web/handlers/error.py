@@ -39,6 +39,9 @@ def method_not_allowed(e):
 
 def unauthorized(e):
     """Manejador de error para acceso no autorizado (401)."""
+    from flask import jsonify
+    if request.path.startswith('/api/'):
+        return jsonify({"status": "error", "message": "Acceso no autorizado"}), 401
     error = HTTPError(
         code=401,
         message="Acceso no autorizado",
@@ -73,6 +76,9 @@ def internal_server_error(e):
 
 def forbidden(e):
     """Manejador de error para acceso prohibido (403)."""
+    from flask import jsonify
+    if request.path.startswith('/api/'):
+        return jsonify({"status": "error", "message": "Acceso prohibido"}), 403
     error = HTTPError(
         code=403,
         message="Acceso prohibido",

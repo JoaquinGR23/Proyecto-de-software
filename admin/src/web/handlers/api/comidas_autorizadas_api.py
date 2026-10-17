@@ -37,6 +37,14 @@ def consultar_comidas_autorizadas_api():
     sector_id = request.args.get('sector', type=int)
     tipo_comida = request.args.get('tipo_comida', type=str)
 
+    # Validar fecha si se proporciona
+    if fecha:
+        try:
+            from datetime import datetime
+            datetime.strptime(fecha, '%Y-%m-%d')
+        except ValueError:
+            return jsonify({"status": "error", "message": "Formato de fecha inválido. Use YYYY-MM-DD"}), 400
+
     # 2. Delegación a la capa de negocio/repositorio
     exito, mensaje_error, resultados = obtener_comidas_autorizadas(
         fecha=fecha,
@@ -47,7 +55,7 @@ def consultar_comidas_autorizadas_api():
     )
 
     if not exito:
-        return jsonify({"error": mensaje_error}), 400
+        return jsonify({"status": "error", "message": mensaje_error}), 400
 
     # 3. Formateo de respuesta JSON
     respuesta = [
@@ -95,14 +103,20 @@ def consultar_comidas_autorizadas_persona_api(person_id):
     # 1. Validar que la persona existe
     persona, error = obtener_personal_por_id(person_id, request.usuario_actual)
     if error == "forbidden":
-        return jsonify({"error": "No tiene permisos sobre esta persona"}), 403
+        return jsonify({"status": "error", "message": "No tiene permisos sobre esta persona"}), 403
     if not persona:
-        return jsonify({"error": f"Persona con ID {person_id} no encontrada"}), 404
+        return jsonify({"status": "error", "message": f"Persona con ID {person_id} no encontrada"}), 404
 
     # 2. Fecha por defecto: Hoy (YYYY-MM-DD)
     fecha_param = request.args.get('fecha', type=str)
     if not fecha_param:
         fecha_param = date.today().isoformat()
+    else:
+        try:
+            from datetime import datetime
+            datetime.strptime(fecha_param, '%Y-%m-%d')
+        except ValueError:
+            return jsonify({"status": "error", "message": "Formato de fecha inválido. Use YYYY-MM-DD"}), 400
 
     # 3. Reutilizamos la función del repositorio pasando person_id y fecha
     exito, mensaje_error, resultados = obtener_comidas_autorizadas(
@@ -111,7 +125,7 @@ def consultar_comidas_autorizadas_persona_api(person_id):
     )
 
     if not exito:
-        return jsonify({"error": mensaje_error}), 400
+        return jsonify({"status": "error", "message": mensaje_error}), 400
 
     # 4. Estructurar respuesta para la persona en esa fecha
     comidas = []
