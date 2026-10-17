@@ -1,7 +1,7 @@
 # Grupo 16
 
 ## Luciano Varalli
-## Joaquin Gimenez Ruiz
+## Joaquin Alejo Gimenez Ruiz
 ## Dafne Lucía Farfán
 ## Romina Alberdi
 ## Nicole Chavez
