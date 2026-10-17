@@ -67,14 +67,10 @@ def configure_logging(app):
     Crea el directorio de logs si no existe (exist_ok=True). Usa RotatingFileHandler
     con 10MB por archivo y 5 backups. Nivel configurable por LOG_LEVEL (default INFO).
     Loguea warning si SECRET_KEY usa el valor de desarrollo.
+    Si falla la creación del archivo, continúa solo con consola.
     """
     log_level = getattr(logging, app.config.get("LOG_LEVEL", "INFO").upper(), logging.INFO)
     log_file = app.config.get("LOG_FILE", "logs/app.log")
-
-    # Crear directorio de logs si no existe
-    log_dir = os.path.dirname(log_file)
-    if log_dir and not os.path.exists(log_dir):
-        os.makedirs(log_dir, exist_ok=True)
 
     # Formato común
     formatter = logging.Formatter(
@@ -87,17 +83,24 @@ def configure_logging(app):
     console_handler.setFormatter(formatter)
     console_handler.setLevel(log_level)
 
-    # Handler archivo con rotación (10MB, 5 backups)
-    file_handler = RotatingFileHandler(log_file, maxBytes=10_000_000, backupCount=5, encoding="utf-8")
-    file_handler.setFormatter(formatter)
-    file_handler.setLevel(log_level)
-
-    # Configurar root logger
+    # Configurar root logger sin handlers de archivo aún
     root_logger = logging.getLogger()
     root_logger.setLevel(log_level)
     root_logger.handlers.clear()
     root_logger.addHandler(console_handler)
-    root_logger.addHandler(file_handler)
+
+    # Intentar crear directorio y handler de archivo
+    file_handler = None
+    try:
+        log_dir = os.path.dirname(log_file)
+        if log_dir and not os.path.exists(log_dir):
+            os.makedirs(log_dir, exist_ok=True)
+        file_handler = RotatingFileHandler(log_file, maxBytes=10_000_000, backupCount=5, encoding="utf-8")
+        file_handler.setFormatter(formatter)
+        file_handler.setLevel(log_level)
+        root_logger.addHandler(file_handler)
+    except OSError as e:
+        app.logger.warning("No se pudo crear el handler de archivo de logs %s: %s. Continúa solo con consola.", log_file, e)
 
     # Logger específico de la app
     app.logger.setLevel(log_level)

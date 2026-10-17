@@ -1,12 +1,13 @@
 
 from flask import Flask
-from flask  import render_template, redirect, url_for
+from flask import render_template, redirect, url_for
 from flask_session import Session
 from src.core import database
 from src.core.bcrypt import bcrypt
 
-from src.web.config import config
+from src.web.config import config, configure_logging
 from src.web.handlers import error
+from src.web.middleware.mantenimiento import registrar_mantenimiento_middleware
 
 
 
@@ -54,16 +55,19 @@ from src.web.handlers.swagger_api import swagger_api_bp
 
 
 
-session = Session()
+server_session = Session()
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
     app.config.from_object(config[env])
+
+    # Logging primero
+    configure_logging(app)
 
     #Inicializo base de datos
     database.init_app(app)
     
     #Inicializo sesión
-    session.init_app(app)
+    server_session.init_app(app)
 
     #Inicializo Bcrypt
     bcrypt.init_app(app)
@@ -100,17 +104,46 @@ def create_app(env="development", static_folder="../../static"):
     app.register_blueprint(swaggerui_blueprint)
     # ---------------------------------------
 
+    # Middleware de mantenimiento y revalidación de sesión
+    registrar_mantenimiento_middleware(app)
+
+    from flask import session as flask_session
+    from src.core.Repository.usuarios_repository import obtener_usuario_por_id
+
+    @app.before_request
+    def validar_sesion_activa():
+        """Revalida que el usuario de la sesión web siga activo en la BD."""
+        from flask import request
+        path = request.path
+        # Rutas exceptuadas
+        if path.startswith('/static/') or path.startswith('/api/') or path.startswith('/docs'):
+            return None
+        if path.startswith('/auth/'):
+            return None
+        if path == '/':
+            return None
+        if not flask_session.get('user_id'):
+            return None
+        usuario = obtener_usuario_por_id(flask_session.get('user_id'))
+        if usuario is None or not usuario.activo:
+            # Invalidar sesión
+            flask_session.clear()
+            return redirect(url_for('auth.login'))
+
     @app.route("/")
     def home():
+        """Página de inicio, redirige a login si no está autenticado."""
         return redirect(url_for('auth.login'))
 
     #Register commands
     @app.cli.command("reset-db")
     def reset_db():
+        """Resetea la base de datos."""
         database.reset_db()
-   
+    
     @app.cli.command("seed-db")
     def seed_db():
+        """Siembra la base de datos con datos iniciales."""
         from src.core import Seeds
         print("Seeding database...")
         Seeds.run()
@@ -119,6 +152,7 @@ def create_app(env="development", static_folder="../../static"):
 
     @app.route("/about")
     def about():
+        """Página de información sobre la aplicación."""
         return render_template ('about.html')
 
     # Register global functions for templates
