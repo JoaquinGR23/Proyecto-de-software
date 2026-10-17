@@ -51,8 +51,8 @@ def listar_sectores_api():
     estado, errores = validar_estado_api(request.args.get('estado'))
     if errores:
         return jsonify({
-            "error": "Error de validación",
-            "mensaje": errores["estado"]
+            "status": "error",
+            "message": errores["estado"]
         }), 400
 
     # --- Paginación (el tamaño sale de Ajustes, con tope de 25 por el enunciado) ---
@@ -94,8 +94,8 @@ def obtener_sector_api(sector_id):
     sector = obtener_sector_por_id(sector_id)
     if not sector:
         return jsonify({
-            "error": "Recurso no encontrado",
-            "mensaje": f"No existe un sector con ID {sector_id}."
+            "status": "error",
+            "message": f"No existe un sector con ID {sector_id}."
         }), 404
 
     return jsonify({"data": _sector_a_dict(sector, completo=True)}), 200

@@ -32,7 +32,7 @@ def authenticate():
         logger.warning("Login web fallo email=%s motivo=usuario_inactivo", email)
         flash('Usuario inactivo', 'error')
         return redirect(url_for('auth.login'))
-    elif user.rol_id != 1:
+    elif user.rol.nombre != 'Administrador':
         logger.warning("Login web fallo email=%s motivo=no_es_admin", email)
         flash('Este sitio está disponible solo para Administradores', 'error')
         return redirect(url_for('auth.login'))
