@@ -1,0 +1,100 @@
+from src.core.models.detalle_pedido import DetallePedido
+from src.core.models.enums import TipoComida, Condicion
+from src.core.Repository.cupo_repository import obtener_cupo
+from src.core.Repository.personal_repository import obtener_personal_por_id
+from datetime import date, timedelta
+import calendar
+TIPO_PERSONAL_FIJO = 2   # id de "Personal Fijo" en tipos_personal
+# Cantidad máxima de días que puede cubrir cada tipo de carga
+PERIODICIDADES = ("diaria", "semanal", "mensual")
+
+
+def _fecha_fin_pedido(desde, periodicidad):
+    """Calcula el último día que cubre una carga según su periodicidad.
+
+    Diaria: solo el día de inicio. Semanal: 7 días contando el de inicio.
+    Mensual: hasta el día anterior al mismo día del mes siguiente (si ese
+    día no existe, se usa el último del mes).
+    """
+    if periodicidad == "diaria":
+        return desde
+    if periodicidad == "semanal":
+        return desde + timedelta(days=6)
+    anio = desde.year + desde.month // 12
+    mes = desde.month % 12 + 1
+    dia = min(desde.day, calendar.monthrange(anio, mes)[1])
+    return date(anio, mes, dia) - timedelta(days=1)
+
+
+def armar_fechas_pedido(datos):
+    """Obtiene la lista de fechas que cubre una carga según su periodicidad.
+
+    Recibe "periodicidad" (diaria por defecto) y "fecha", el día de inicio.
+    El fin se calcula a partir de la periodicidad; si el cliente envía
+    "fecha_hasta", debe coincidir con el calculado. No admite fechas pasadas.
+    Devuelve (fechas, None) si está todo bien, o (None, mensaje_de_error).
+    """
+    periodicidad = datos.get("periodicidad", "diaria")
+    if periodicidad not in PERIODICIDADES:
+        return None, "La periodicidad debe ser diaria, semanal o mensual"
+
+    try:
+        desde = date.fromisoformat(datos.get("fecha") or "")
+    except (ValueError, TypeError):
+        return None, "La fecha de inicio es obligatoria con formato AAAA-MM-DD"
+
+    if desde < date.today():
+        return None, "No se pueden crear pedidos para fechas pasadas"
+
+    hasta = _fecha_fin_pedido(desde, periodicidad)
+    if datos.get("fecha_hasta") and datos["fecha_hasta"] != hasta.isoformat():
+        return None, (f"Una carga {periodicidad} que empieza el {desde.isoformat()} "
+                      f"termina el {hasta.isoformat()}")
+
+    dias = (hasta - desde).days + 1
+    return [desde + timedelta(days=i) for i in range(dias)], None
+
+
+def armar_filas_pedido(comidas, usuario):
+    """Valida las comidas y personas de un pedido y arma los DetallePedido.
+
+    La condición (Regular / Excepción) se define según el cupo del sector:
+    las primeras personas hasta llenar el cupo son Regular, el resto Excepción.
+    Devuelve (filas, None) si está todo bien, o (None, mensaje_de_error).
+    """
+    if not isinstance(comidas, dict):
+        return None, "El detalle de comidas es inválido"
+
+    tipos_validos = [t.value for t in TipoComida]
+    filas = []
+
+    for tipo_comida, ids in comidas.items():
+        if tipo_comida not in tipos_validos:
+            return None, f"Tipo de comida inválido: {tipo_comida}"
+        if not isinstance(ids, list) or len(set(ids)) != len(ids):
+            return None, f"La lista de {tipo_comida} es inválida o tiene personas repetidas"
+
+        cupo = obtener_cupo(usuario.sector_id, tipo_comida)
+        cantidad_cupo = cupo.cantidad if cupo else 0
+
+        for posicion, persona_id in enumerate(ids):
+            persona = obtener_personal_por_id(persona_id)
+            if persona is None:
+                return None, f"La persona {persona_id} no existe"
+            if not persona.activo:
+                return None, f"La persona {persona.nombre} {persona.apellido} está inactiva"
+            if persona.tipo_personal_id == TIPO_PERSONAL_FIJO and persona.sector_id != usuario.sector_id:
+                return None, f"El empleado {persona.nombre} {persona.apellido} no pertenece a tu sector"
+
+            condicion = Condicion.regular.value if posicion < cantidad_cupo else Condicion.excepcion.value
+            filas.append(DetallePedido(
+                persona_id=persona.id,
+                tipo_comida=tipo_comida,
+                tipo_menu_id=persona.tipo_menu_id,
+                condicion=condicion,
+                autorizado=False,
+            ))
+    if not filas:
+        return None, "El pedido debe incluir al menos una persona"
+    return filas, None
+

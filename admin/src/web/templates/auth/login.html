@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar sesión · Sistema de Alimentación</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#email">Saltar al formulario</a>
+
+  <div class="login-shell">
+
+    <!-- Panel izquierdo -->
+    <div class="login-panel">
+      <div class="login-panel__decor login-panel__decor--top" aria-hidden="true"></div>
+      <div class="login-panel__decor login-panel__decor--bottom" aria-hidden="true"></div>
+
+      <div class="login-panel__brand">
+        <div class="sidebar__brand-icon" aria-hidden="true">SA</div>
+        <div class="sidebar__brand-text">
+          <span class="sidebar__brand-name">Servicio de Alimentación</span>
+          <span class="sidebar__brand-sub">Hospital · Panel interno</span>
+        </div>
+      </div>
+
+      <div class="login-panel__title">
+        <h1>Sistema de Alimentación</h1>
+        <p>Gestión de usuarios, sectores, personal, cupos y pedidos de comida para todo el hospital, en un solo lugar.</p>
+      </div>
+
+      <span class="login-panel__footer"></span>
+    </div>
+
+    <!-- Panel derecho: formulario -->
+    <div class="login-form-side">
+      <form class="login-form" method="post" action="{{ url_for('auth.authenticate') }}" aria-labelledby="login-heading">
+
+        <div class="login-form__header">
+          <h2 id="login-heading">Iniciar sesión</h2>
+          <p>Ingresá con tu cuenta institucional para continuar.</p>
+        </div>
+
+        {% with mensajes = get_flashed_messages(with_categories=true) %}
+          {% if mensajes %}
+            {% set categoria, mensaje = mensajes[0] %}
+            <div class="badge {{ 'badge--danger' if categoria == 'error' else 'badge--success' }} login-form__alert"
+                 role="{{ 'alert' if categoria == 'error' else 'status' }}">
+              {{ mensaje }}
+            </div>
+          {% endif %}
+        {% endwith %}
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="nombre.apellido@hospital.gob.ar" autocomplete="username" required autofocus>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Contraseña</label>
+          <input type="password" id="password" name="password" placeholder="••••••••••" autocomplete="current-password" required>
+        </div>
+
+       
+
+        <button type="submit" class="btn btn-primary btn-block">
+          Ingresar
+        </button>
+
+        <span class="login-form__note">Acceso solo para Administradores</span>
+      </form>
+    </div>
+
+  </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const alerta = document.querySelector('.login-form__alert');
+      if (!alerta) return;
+      setTimeout(function() {
+        alerta.style.transition = 'opacity 0.5s ease';
+        alerta.style.opacity = '0';
+        setTimeout(function() { alerta.remove(); }, 500);
+      }, 4000);
+    });
+  </script>
+</body>
+</html>

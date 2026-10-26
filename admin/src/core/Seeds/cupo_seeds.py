@@ -2,6 +2,7 @@ from src.core.models.cupo import Cupo
 from src.core.Repository.cupo_repository import crear_cupo, obtener_cupo
 
 def run():
+    """Crea cupos iniciales para el sector 1 si no existen."""
     cupos = [
         {"sector_id": 1, "tipo_comida": "desayuno", "cantidad": 15},
         {"sector_id": 1, "tipo_comida": "almuerzo", "cantidad": 10},

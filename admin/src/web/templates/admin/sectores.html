@@ -1,0 +1,135 @@
+{% extends "layout.html" %}
+
+{% block title %}Sectores · Sistema de Alimentación{% endblock %}
+{% block page_title %}Sectores{% endblock %}
+{% block page_subtitle %}Gestión de los sectores del hospital{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="toolbar" style="padding: 18px 20px; border-bottom: 1px solid var(--border); width: 100%; display: flex; justify-content: space-between; align-items: center;">
+    <span style="font-size: 15px; font-weight: 600; color: var(--text-primary);">Listado de sectores</span>
+    {# Botón de alta, en la barra superior #}
+    {% if tiene_permiso('sectores', 'crear') %}
+      <a href="{{ url_for('sectores.nuevo') }}" class="btn btn-primary">+ Registrar sector</a>
+    {% endif %}
+  </div>
+
+  {# Filtros de búsqueda y orden (GET: los valores viajan en la URL) #}
+  <form method="get" action="{{ url_for('sectores.listado') }}"
+        style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; padding: 16px 20px; border-bottom: 1px solid var(--border);">
+    <div class="form-group" style="margin: 0;">
+      <label for="nombre">Nombre</label>
+      <input type="text" id="nombre" name="nombre" maxlength="100" value="{{ filtros.nombre or '' }}">
+    </div>
+    <div class="form-group" style="margin: 0;">
+      <label for="estado">Estado</label>
+      <select id="estado" name="estado">
+        <option value="">Todos</option>
+        <option value="activo" {{ 'selected' if filtros.activo is true }}>Activo</option>
+        <option value="inactivo" {{ 'selected' if filtros.activo is false }}>Inactivo</option>
+      </select>
+    </div>
+    <div class="form-group" style="margin: 0;">
+      <label for="jefe">Jefe de Servicio</label>
+      <select id="jefe" name="jefe">
+        <option value="">Todos</option>
+        {% for j in jefes %}
+        <option value="{{ j.id }}" {{ 'selected' if filtros.jefe_id == j.id }}>{{ j.apellido }}, {{ j.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="margin: 0;">
+      <label for="orden">Ordenar por</label>
+      <select id="orden" name="orden">
+        <option value="nombre" {{ 'selected' if filtros.orden == 'nombre' }}>Nombre</option>
+        <option value="fecha" {{ 'selected' if filtros.orden == 'fecha' }}>Fecha de creación</option>
+      </select>
+    </div>
+    <div class="form-group" style="margin: 0;">
+      <label for="dir">Sentido</label>
+      <select id="dir" name="dir">
+        <option value="asc" {{ 'selected' if filtros.direccion == 'asc' }}>Ascendente</option>
+        <option value="desc" {{ 'selected' if filtros.direccion == 'desc' }}>Descendente</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Buscar</button>
+    <a href="{{ url_for('sectores.listado') }}" class="btn btn-secondary">Limpiar</a>
+  </form>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Descripción</th>
+          <th>Creado</th>
+          <th>Estado</th>
+          <th>Modificado</th>
+          <th>Jefes de Servicio</th>
+          <th><span class="sr-only">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sector in sectores %}
+        <tr>
+          <td style="font-weight: 600;">{{ sector.nombre }}</td>
+          <td class="is-muted" style="max-width: 320px;">{{ sector.descripcion }}</td>
+          <td class="is-muted">{{ sector.created_at.strftime('%d/%m/%Y') }}</td>
+          <td>
+            {% if sector.activo %}
+              <span class="badge badge--success">Activo</span>
+            {% else %}
+              <span class="badge badge--neutral">Inactivo</span>
+            {% endif %}
+          </td>
+          <td class="is-muted">{{ sector.updated_at.strftime('%d/%m/%Y') }}</td>
+          <td class="is-muted">
+            {# Solo usuarios con rol Jefe de Servicio (otros roles pueden tener sector_id cargado) #}
+            {# Se llama jefes_sector para no pisar la lista "jefes" que usa el filtro #}
+            {% set jefes_sector = sector.usuarios | selectattr('rol.nombre', 'equalto', 'Jefe de Servicio') | list %}
+            {% if jefes_sector %}
+              {% for j in jefes_sector %}{{ j.apellido }}, {{ j.nombre }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td class="is-actions">
+            {% if tiene_permiso('sectores', 'editar') %}
+              <a href="{{ url_for('sectores.editar', sector_id=sector.id) }}" class="btn btn-secondary">Editar</a>
+            {% endif %}
+
+            {% if tiene_permiso('sectores', 'eliminar') %}
+              <form method="post" action="{{ url_for('sectores.eliminar', sector_id=sector.id) }}"
+                    style="display: inline-block; margin: 0;"
+                    onsubmit="return confirm('¿Estás seguro de que querés eliminar este sector?');">
+                <button type="submit" class="btn btn-danger"
+                        style="color: var(--danger-fg); border: 1px solid var(--danger-fg); background: transparent; padding: 0 16px; height: 38px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 13.5px;">
+                  Eliminar
+                </button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="is-muted" style="text-align: center;">No hay sectores que coincidan con la búsqueda.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {# Paginador: mantiene los filtros en cada link #}
+  <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-top: 1px solid var(--border);">
+    <span class="is-muted">Página {{ pagina_actual }} de {{ total_paginas }} · {{ total }} sector{{ '' if total == 1 else 'es' }}</span>
+    <div style="display: flex; gap: 8px;">
+      {% if pagina_actual > 1 %}
+        <a href="{{ url_for('sectores.listado', page=pagina_actual - 1, **filtros_url) }}" class="btn btn-secondary">« Anterior</a>
+      {% endif %}
+      {% if pagina_actual < total_paginas %}
+        <a href="{{ url_for('sectores.listado', page=pagina_actual + 1, **filtros_url) }}" class="btn btn-secondary">Siguiente »</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

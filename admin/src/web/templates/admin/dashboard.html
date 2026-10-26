@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+
+{% block title %}Panel · Sistema de Alimentación{% endblock %}
+{% block page_title %}Panel Principal{% endblock %}
+{% block page_subtitle %}Resumen general del sistema{% endblock %}
+
+{% block content %}
+  <div class="card" style="padding: 30px; text-align: center;">
+    <h2 style="color: var(--text-primary); margin-bottom: 10px;">¡Bienvenido/a {{ session.get('nombre_completo') }}, al Panel de Administración!</h2>
+  </div>
+{% endblock %}
