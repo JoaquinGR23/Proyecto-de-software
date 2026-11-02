@@ -1,6 +1,7 @@
 from datetime import date
 from flask import Blueprint, jsonify, request
 from .autenticacion_api import token_requerido, api_permission_required
+from .errores_api import api_error
 from src.core.models.enums import EstadoPedido, TipoComida
 from src.core.services.autorizacion_service import (
     autorizar_pedido,
@@ -23,18 +24,18 @@ def api_listar_autorizaciones():
         if request.args.get("fecha_hasta"):
             filtros["fecha_hasta"] = date.fromisoformat(request.args["fecha_hasta"])
     except ValueError:
-        return jsonify({"status": "error", "message": "Las fechas deben tener formato AAAA-MM-DD"}), 400
+        return api_error(400, "Las fechas deben tener formato AAAA-MM-DD")
 
     tipo_comida = request.args.get("tipo_comida")
     if tipo_comida:
         if tipo_comida not in {t.value for t in TipoComida}:
-            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
+            return api_error(400, f"Tipo de comida inválido: {tipo_comida}")
         filtros["tipo_comida"] = tipo_comida
 
     estado = request.args.get("estado")
     if estado:
         if estado not in {e.value for e in EstadoPedido}:
-            return jsonify({"status": "error", "message": f"Estado inválido: {estado}"}), 400
+            return api_error(400, f"Estado inválido: {estado}")
         filtros["estado"] = estado
 
     tipo_menu_id = request.args.get("tipo_menu_id", type=int)
@@ -49,7 +50,7 @@ def api_listar_autorizaciones():
 
     data, errores = listar_autorizaciones(filtros, pagina)
     if errores:
-        return jsonify({"status": "error", "message": errores[0]}), 400
+        return api_error(400, errores[0])
 
     return jsonify(data), 200
 
@@ -62,8 +63,8 @@ def api_obtener_autorizacion(auth_id):
     data, errores = obtener_detalle_autorizacion(auth_id)
     if errores:
         if "no existe" in errores[0].lower():
-            return jsonify({"status": "error", "message": errores[0]}), 404
-        return jsonify({"status": "error", "message": errores[0]}), 400
+            return api_error(404, errores[0])
+        return api_error(400, errores[0])
     return jsonify(data), 200
 
 
@@ -74,21 +75,21 @@ def api_autorizar_pedido(auth_id):
     """Autoriza un pedido completo (Servicio de Alimentación)."""
     datos = request.get_json()
     if datos is None:
-        return jsonify({"status": "error", "message": "Body JSON obligatorio"}), 400
+        return api_error(400, "Body JSON obligatorio")
 
     solicitudes = datos.get("solicitudes")
     if not isinstance(solicitudes, list):
-        return jsonify({"status": "error", "message": "El campo 'solicitudes' debe ser una lista"}), 400
+        return api_error(400, "El campo 'solicitudes' debe ser una lista")
 
     usuario_id = request.usuario_actual["user_id"]
     data, errores = autorizar_pedido(auth_id, solicitudes, usuario_id)
     if errores:
         msg = errores[0]
         if "no existe" in msg.lower():
-            return jsonify({"status": "error", "message": msg}), 404
+            return api_error(404, msg)
         if "confirmado" in msg.lower() or "conflicto" in msg.lower():
-            return jsonify({"status": "error", "message": msg}), 409
-        return jsonify({"status": "error", "message": msg}), 400
+            return api_error(409, msg)
+        return api_error(400, msg)
 
     return jsonify({"status": "success", "data": data}), 200
 
@@ -106,9 +107,9 @@ def api_rechazar_pedido(auth_id):
     if errores:
         msg = errores[0]
         if "no existe" in msg.lower():
-            return jsonify({"status": "error", "message": msg}), 404
+            return api_error(404, msg)
         if "confirmado" in msg.lower():
-            return jsonify({"status": "error", "message": msg}), 409
-        return jsonify({"status": "error", "message": msg}), 400
+            return api_error(409, msg)
+        return api_error(400, msg)
 
     return jsonify({"status": "success", "data": data}), 200
