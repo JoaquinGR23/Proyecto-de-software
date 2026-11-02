@@ -3,6 +3,7 @@ import math
 from flask import Blueprint, jsonify, request
 
 from .autenticacion_api import token_requerido, api_permission_required
+from .errores_api import api_error
 from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.Repository.usuarios_repository import (
     listar_usuarios_busqueda,
@@ -52,7 +53,7 @@ def api_crear_usuario():
     """Crea un usuario (solo Administrador)."""
     datos = request.get_json(silent=True)
     if not isinstance(datos, dict):
-        return jsonify({"status": "error", "message": "El cuerpo debe ser un JSON con los datos del usuario"}), 400
+        return api_error(400, "El cuerpo debe ser un JSON con los datos del usuario")
 
     nuevo, errores = service_crear_usuario(datos)
     if errores:
@@ -78,11 +79,11 @@ def api_editar_usuario(user_id):
     # 2. Obtención de datos del cuerpo de la petición (JSON)
     datos = request.get_json(silent=True)
     if not isinstance(datos, dict):
-        return jsonify({"status": "error", "message": "El cuerpo debe ser un JSON con los datos del usuario"}), 400
+        return api_error(400, "El cuerpo debe ser un JSON con los datos del usuario")
 
     #si el usuario no existe, el service devuelve None y un error de validación
     if obtener_usuario_por_id(user_id) is None:
-        return jsonify({"status": "error", "message": "Usuario no encontrado."}), 404
+        return api_error(404, "Usuario no encontrado.")
 
     # 3. Llamada al servicio que ya maneja las validaciones y la lógica del sector/NULL
     usuario_actualizado, errores = service_editar_usuario(user_id, datos)
