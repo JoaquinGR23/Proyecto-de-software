@@ -3,6 +3,7 @@ import math
 from flask import Blueprint, jsonify, request
 
 from .autenticacion_api import token_requerido, api_permission_required
+from .errores_api import api_error
 from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.services.sectores_service import (
     POR_PAGINA_MAX,
