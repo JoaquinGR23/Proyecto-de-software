@@ -1,6 +1,7 @@
 from datetime import date
 from flask import Blueprint, jsonify, request
 from .autenticacion_api import token_requerido, api_permission_required
+from .errores_api import api_error
 
 from src.core.services.entrega_service import (
     registrar_entrega_multiple,
@@ -23,7 +24,7 @@ def api_listar_entregas():
     try:
         entregas, total, page, total_paginas = listar_entregas_service(filtros)
     except ValueError as e:
-        return jsonify({"status": "error", "message": str(e)}), 400
+        return api_error(400, str(e))
 
     resultado = []
     for e in entregas:
