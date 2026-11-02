@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from flask import render_template, request
 import logging
 
+from src.web.handlers.api.errores_api import api_error
+
 
 @dataclass
 class HTTPError:
@@ -13,9 +15,8 @@ class HTTPError:
 
 def not_found(e):
     """Manejador de error para páginas no encontradas (404)."""
-    from flask import jsonify
     if request.path.startswith('/api/'):
-        return jsonify({"status": "error", "message": "Página no encontrada"}), 404
+        return api_error(404, "Página no encontrada")
     error = HTTPError(
         code=404,
         message="Página no encontrada",
@@ -26,9 +27,8 @@ def not_found(e):
 
 def method_not_allowed(e):
     """Manejador de error para método no permitido (405)."""
-    from flask import jsonify
     if request.path.startswith('/api/'):
-        return jsonify({"status": "error", "message": "Método no permitido"}), 405
+        return api_error(405, "Método no permitido")
     error = HTTPError(
         code=405,
         message="Método no permitido",
@@ -39,9 +39,8 @@ def method_not_allowed(e):
 
 def unauthorized(e):
     """Manejador de error para acceso no autorizado (401)."""
-    from flask import jsonify
     if request.path.startswith('/api/'):
-        return jsonify({"status": "error", "message": "Acceso no autorizado"}), 401
+        return api_error(401, "Acceso no autorizado")
     error = HTTPError(
         code=401,
         message="Acceso no autorizado",
@@ -56,7 +55,6 @@ def internal_server_error(e):
     Loguea el traceback completo con método, ruta y IP del cliente.
     NUNCA loguea body, headers de Authorization ni cookies.
     """
-    from flask import jsonify
     logger = logging.getLogger("error.internal_server_error")
     logger.exception(
         "Error 500: method=%s path=%s remote_addr=%s",
@@ -65,7 +63,7 @@ def internal_server_error(e):
         request.remote_addr
     )
     if request.path.startswith('/api/'):
-        return jsonify({"status": "error", "message": "Error interno del servidor"}), 500
+        return api_error(500, "Error interno del servidor")
     error = HTTPError(
         code=500,
         message="Error interno del servidor",
@@ -76,9 +74,8 @@ def internal_server_error(e):
 
 def forbidden(e):
     """Manejador de error para acceso prohibido (403)."""
-    from flask import jsonify
     if request.path.startswith('/api/'):
-        return jsonify({"status": "error", "message": "Acceso prohibido"}), 403
+        return api_error(403, "Acceso prohibido")
     error = HTTPError(
         code=403,
         message="Acceso prohibido",
