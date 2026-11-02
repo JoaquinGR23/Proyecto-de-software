@@ -2,6 +2,7 @@ import math
 from flask import Blueprint, jsonify, request
 from datetime import date, datetime
 from .autenticacion_api import token_requerido, api_permission_required
+from .errores_api import api_error
 
 from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.services.personal_service import (
@@ -56,10 +57,10 @@ def listar_personal_api():
     tipo_personal_id = request.args.get('tipo_personal', type=int)
 
     if raw_sector is not None and sector_id is None:
-        return jsonify({"error": "El filtro 'sector' debe ser un número entero válido."}), 400
+        return api_error(400, "El filtro 'sector' debe ser un número entero válido.")
 
     if raw_tipo_personal is not None and tipo_personal_id is None:
-        return jsonify({"error": "El filtro 'tipo_personal' debe ser un número entero válido."}), 400
+        return api_error(400, "El filtro 'tipo_personal' debe ser un número entero válido.")
 
     dni = request.args.get('dni', type=str)
     nombre = request.args.get('nombre', type=str)
@@ -67,7 +68,7 @@ def listar_personal_api():
     order_dir = request.args.get('order_dir', 'asc')   # 'asc' o 'desc'
 
     if dni is not None and not dni.isdigit():
-        return jsonify({"error": "El filtro 'dni' debe contener solo números."}), 400
+        return api_error(400, "El filtro 'dni' debe contener solo números.")
 
     # --- Manejo del filtro 'activo' por defecto ---
     raw_activo = request.args.get('activo')
@@ -147,7 +148,7 @@ def obtener_persona_api(person_id):
     persona, error = obtener_por_id(person_id, request.usuario_actual)
 
     if error == "not_found":
-        return jsonify({"error": "Persona no encontrada"}), 404
+        return api_error(404, "Persona no encontrada")
 
     if error == "forbidden":
         return jsonify({
@@ -262,7 +263,7 @@ def editar_persona_api(person_id):
     if not exito:
         # 1. No encontrada
         if "not_found" in errores:
-            return jsonify({"error": errores["not_found"]}), 404
+            return api_error(404, errores["not_found"])
 
         # 2. Permisos insuficientes (intentó editar residente, persona ajena o modificar sector)
         if "permisos" in errores:
