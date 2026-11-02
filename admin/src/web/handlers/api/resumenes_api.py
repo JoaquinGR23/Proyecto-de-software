@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, request
 
 from .autenticacion_api import token_requerido, api_permission_required
+from .errores_api import api_error
 
 from src.core.Repository.usuarios_repository import (
     obtener_usuario_por_id,
@@ -20,17 +21,17 @@ def api_resumen_pedidos():
     """Resumen de comidas pedidas. Jefe de Servicio: limitado a su propio sector."""
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None:
-        return jsonify({"status": "error", "message": "Usuario no encontrado"}), 401
+        return api_error(401, "Usuario no encontrado")
 
     sector_forzado = None
     if request.usuario_actual.get("rol") == "Jefe de Servicio":
         if usuario.sector_id is None:
-            return jsonify({"status": "error", "message": "Ud. debe tener un sector asignado para consultar resúmenes"}), 400
+            return api_error(400, "Ud. debe tener un sector asignado para consultar resúmenes")
         sector_forzado = usuario.sector_id
 
     resultado, errores = resumen_de_pedidos(request.args, sector_forzado)
     if errores:
-        return jsonify({"status": "error", "message": "Parámetros inválidos", "errors": errores}), 400
+        return api_error(400, "Parámetros inválidos", errors=errores)
     return jsonify(resultado), 200
 
 
@@ -41,7 +42,7 @@ def api_resumen_autorizaciones():
     """Resumen de comidas pedidas vs. autorizadas, con la diferencia (Servicio de Alimentación)."""
     resultado, errores = resumen_de_autorizaciones(request.args)
     if errores:
-        return jsonify({"status": "error", "message": "Parámetros inválidos", "errors": errores}), 400
+        return api_error(400, "Parámetros inválidos", errors=errores)
     return jsonify(resultado), 200
 
 
@@ -55,5 +56,5 @@ def api_resumen_entregas():
     logger.info(f"Resumen entregas consultado por usuario {request.usuario_actual.get('user_id')}")
     resultado, errores = resumen_de_entregas(request.args)
     if errores:
-        return jsonify({"status": "error", "message": "Parámetros inválidos", "errors": errores}), 400
+        return api_error(400, "Parámetros inválidos", errors=errores)
     return jsonify(resultado), 200
