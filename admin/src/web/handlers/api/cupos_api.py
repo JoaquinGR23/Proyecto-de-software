@@ -1,6 +1,7 @@
 import logging
 from flask import Blueprint, jsonify, request
 from .autenticacion_api import token_requerido, api_permission_required
+from .errores_api import api_error
 
 from src.core.models.enums import TipoComida
 
@@ -61,7 +62,7 @@ def listar_quotas():
         "page": page_raw
     })
     if errores:
-        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
+        return api_error(400, errores[0].mensaje)
 
     page, _ = validar_page(page_raw)
 
@@ -71,11 +72,11 @@ def listar_quotas():
         try:
             sector_id = int(sector_id_raw)
         except (TypeError, ValueError):
-            return jsonify({"status": "error", "message": "El parámetro sector_id debe ser un entero."}), 400
+            return api_error(400, "El parámetro sector_id debe ser un entero.")
         filtros['sector_id'] = sector_id
     if tipo_comida:
         if tipo_comida not in {t.value for t in TipoComida}:
-            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
+            return api_error(400, f"Tipo de comida inválido: {tipo_comida}")
         filtros['tipo_comida'] = tipo_comida
     filtros['sort'] = sort
     filtros['order'] = order
@@ -88,7 +89,7 @@ def listar_quotas():
         sector_solicitado = filtros.get('sector_id')
         if sector_solicitado is not None:
             if sector_usuario is None or sector_solicitado != sector_usuario:
-                return jsonify({"status": "error", "message": "No tiene permiso para consultar cupos de otro sector."}), 403
+                return api_error(403, "No tiene permiso para consultar cupos de otro sector.")
         # Si no manda sector_id, _aplicar_filtro_sector pondrá el suyo (o -1 si no tiene)
 
     # Aplicar filtro por rol (incluye lógica de Jefe de Servicio)
