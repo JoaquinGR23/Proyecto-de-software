@@ -1,6 +1,7 @@
 import logging
 from flask import Blueprint, jsonify, request
 from .autenticacion_api import token_requerido, api_permission_required
+from .errores_api import api_error
 
 from src.core.models.enums import TipoComida
 
@@ -25,6 +26,26 @@ def _serializar_cupo(cupo):
         "created_at": cupo.created_at.isoformat() if cupo.created_at else None,
         "updated_at": cupo.updated_at.isoformat() if cupo.updated_at else None,
     }
+
+def _errores_por_campo(errores):
+    """Mapea mensajes de ErrorDetalle a campos de cupo."""
+    campo_mapa = {
+        "El sector es obligatorio.": "sector_id",
+        "El sector seleccionado no es válido.": "sector_id",
+        "El sector seleccionado no existe.": "sector_id",
+        "No se puede crear un cupo para un sector inactivo.": "sector_id",
+        "El tipo de comida es obligatorio.": "tipo_comida",
+        "El tipo de comida es inválido.": "tipo_comida",
+        "La cantidad es obligatoria.": "cantidad",
+        "La cantidad debe ser un número entero.": "cantidad",
+        "La cantidad debe ser mayor a cero.": "cantidad",
+    }
+    errors_dict = {}
+    for e in errores:
+        campo = campo_mapa.get(e.mensaje)
+        if campo:
+            errors_dict.setdefault(campo, []).append(e.mensaje)
+    return errors_dict
 
 def _aplicar_filtro_sector(filtros: dict, usuario_actual: dict) -> dict:
     """Aplica filtro de sector según rol. Jefe de Servicio: solo su sector (o lista vacía si no tiene)."""
@@ -61,7 +82,7 @@ def listar_quotas():
         "page": page_raw
     })
     if errores:
-        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
+        return api_error(400, errores[0].mensaje)
 
     page, _ = validar_page(page_raw)
 
@@ -71,11 +92,11 @@ def listar_quotas():
         try:
             sector_id = int(sector_id_raw)
         except (TypeError, ValueError):
-            return jsonify({"status": "error", "message": "El parámetro sector_id debe ser un entero."}), 400
+            return api_error(400, "El parámetro sector_id debe ser un entero.")
         filtros['sector_id'] = sector_id
     if tipo_comida:
         if tipo_comida not in {t.value for t in TipoComida}:
-            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
+            return api_error(400, f"Tipo de comida inválido: {tipo_comida}")
         filtros['tipo_comida'] = tipo_comida
     filtros['sort'] = sort
     filtros['order'] = order
@@ -88,7 +109,7 @@ def listar_quotas():
         sector_solicitado = filtros.get('sector_id')
         if sector_solicitado is not None:
             if sector_usuario is None or sector_solicitado != sector_usuario:
-                return jsonify({"status": "error", "message": "No tiene permiso para consultar cupos de otro sector."}), 403
+                return api_error(403, "No tiene permiso para consultar cupos de otro sector.")
         # Si no manda sector_id, _aplicar_filtro_sector pondrá el suyo (o -1 si no tiene)
 
     # Aplicar filtro por rol (incluye lógica de Jefe de Servicio)
@@ -117,13 +138,13 @@ def obtener_quota(cupo_id):
     from src.core.Repository.cupo_repository import obtener_cupo_por_id
     cupo = obtener_cupo_por_id(cupo_id)
     if cupo is None:
-        return jsonify({"status": "error", "message": "Cupo no encontrado"}), 404
+        return api_error(404, "Cupo no encontrado")
 
     # Jefe de Servicio: solo su sector
     if request.usuario_actual.get("rol") == "Jefe de Servicio":
         sector_id = request.usuario_actual.get("sector_id")
         if sector_id is None or cupo.sector_id != sector_id:
-            return jsonify({"status": "error", "message": "No tiene permiso para ver este cupo"}), 403
+            return api_error(403, "No tiene permiso para ver este cupo")
 
     return jsonify({"data": _serializar_cupo(cupo)}), 200
 
@@ -140,9 +161,10 @@ def crear_quota():
     datos = request.get_json() or {}
 
     # Validaciones básicas de campos requeridos
-    for campo in ("sector_id", "tipo_comida", "cantidad"):
-        if campo not in datos:
-            return jsonify({"status": "error", "message": f"Campo requerido: {campo}"}), 400
+    faltantes = [c for c in ("sector_id", "tipo_comida", "cantidad") if c not in datos]
+    if faltantes:
+        errors = {c: ["Campo requerido."] for c in faltantes}
+        return api_error(400, "Campos requeridos faltantes", errors=errors)
 
     # Delegar validaciones al servicio (usa módulo de validaciones aparte)
     cupo_creado, errores = service_crear_cupo(datos)
@@ -150,9 +172,12 @@ def crear_quota():
     if errores:
         # Detectar error de unicidad -> 409
         if any(e.codigo == "unicidad" for e in errores):
-            return jsonify({"status": "error", "message": errores[0].mensaje}), 409
-        # Sector inexistente o inactivo -> 400
-        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
+            return api_error(409, errores[0].mensaje)
+        # Mapear errores de validación a campos
+        errors_dict = _errores_por_campo(errores)
+        if errors_dict:
+            return api_error(400, "Datos de cupo inválidos", errors=errors_dict)
+        return api_error(400, errores[0].mensaje)
 
     logger.info(
         "Crear cupo API actor_id=%s actor_email=%s cupo_id=%d sector_id=%d tipo_comida=%s cantidad=%d",
@@ -175,31 +200,34 @@ def actualizar_quota(cupo_id):
 
     cupo = obtener_cupo_por_id(cupo_id)
     if cupo is None:
-        return jsonify({"status": "error", "message": "Cupo no encontrado"}), 404
+        return api_error(404, "Cupo no encontrado")
 
     # Jefe de Servicio: no puede editar
     if request.usuario_actual.get("rol") == "Jefe de Servicio":
-        return jsonify({"status": "error", "message": "No tiene permiso para editar cupos"}), 403
+        return api_error(403, "No tiene permiso para editar cupos")
 
     datos = request.get_json() or {}
     if not datos:
-        return jsonify({"status": "error", "message": "Sin datos para actualizar"}), 400
+        return api_error(400, "Sin datos para actualizar")
 
     # Exigir los mismos campos que la creación
-    for campo in ("sector_id", "tipo_comida", "cantidad"):
-        if campo not in datos:
-            return jsonify({"status": "error", "message": f"Campo requerido: {campo}"}), 400
+    faltantes = [c for c in ("sector_id", "tipo_comida", "cantidad") if c not in datos]
+    if faltantes:
+        errors = {c: ["Campo requerido."] for c in faltantes}
+        return api_error(400, "Campos requeridos faltantes", errors=errors)
 
     # Delegar validaciones al servicio (usa módulo de validaciones aparte)
     cupo_actualizado, errores = service_editar_cupo(cupo_id, datos)
 
     if errores:
         if any(e.codigo == "unicidad" for e in errores):
-            return jsonify({"status": "error", "message": errores[0].mensaje}), 409
+            return api_error(409, errores[0].mensaje)
         if any(e.codigo == "no_encontrado" for e in errores):
-            return jsonify({"status": "error", "message": errores[0].mensaje}), 404
-        # Sector inexistente o inactivo -> 400
-        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
+            return api_error(404, errores[0].mensaje)
+        errors_dict = _errores_por_campo(errores)
+        if errors_dict:
+            return api_error(400, "Datos de cupo inválidos", errors=errors_dict)
+        return api_error(400, errores[0].mensaje)
 
     logger.info(
         "Actualizar cupo API actor_id=%s actor_email=%s cupo_id=%d",
@@ -222,14 +250,14 @@ def eliminar_quota(cupo_id):
 
     cupo = obtener_cupo_por_id(cupo_id)
     if cupo is None:
-        return jsonify({"status": "error", "message": "Cupo no encontrado"}), 404
+        return api_error(404, "Cupo no encontrado")
 
     ok, errores = service_eliminar_cupo(cupo_id)
 
     if not ok:
         if any(e.codigo == "no_encontrado" for e in errores):
-            return jsonify({"status": "error", "message": errores[0].mensaje}), 404
-        return jsonify({"status": "error", "message": errores[0].mensaje}), 400
+            return api_error(404, errores[0].mensaje)
+        return api_error(400, errores[0].mensaje)
 
     logger.info(
         "Eliminar cupo API actor_id=%s actor_email=%s cupo_id=%d",

@@ -1,6 +1,7 @@
 from datetime import date
 from flask import Blueprint, jsonify, request
 from .autenticacion_api import token_requerido, api_permission_required
+from .errores_api import api_error
 
 from src.core.Repository.pedido_repository import (
     obtener_comidas_autorizadas,
@@ -43,7 +44,7 @@ def consultar_comidas_autorizadas_api():
             from datetime import datetime
             datetime.strptime(fecha, '%Y-%m-%d')
         except ValueError:
-            return jsonify({"status": "error", "message": "Formato de fecha inválido. Use YYYY-MM-DD"}), 400
+            return api_error(400, "Formato de fecha inválido. Use YYYY-MM-DD")
 
     # 2. Delegación a la capa de negocio/repositorio
     exito, mensaje_error, resultados = obtener_comidas_autorizadas(
@@ -55,7 +56,7 @@ def consultar_comidas_autorizadas_api():
     )
 
     if not exito:
-        return jsonify({"status": "error", "message": mensaje_error}), 400
+        return api_error(400, mensaje_error)
 
     # 3. Formateo de respuesta JSON
     respuesta = [
@@ -103,9 +104,9 @@ def consultar_comidas_autorizadas_persona_api(person_id):
     # 1. Validar que la persona existe
     persona, error = obtener_personal_por_id(person_id, request.usuario_actual)
     if error == "forbidden":
-        return jsonify({"status": "error", "message": "No tiene permisos sobre esta persona"}), 403
+        return api_error(403, "No tiene permisos sobre esta persona")
     if not persona:
-        return jsonify({"status": "error", "message": f"Persona con ID {person_id} no encontrada"}), 404
+        return api_error(404, f"Persona con ID {person_id} no encontrada")
 
     # 2. Fecha por defecto: Hoy (YYYY-MM-DD)
     fecha_param = request.args.get('fecha', type=str)
@@ -116,7 +117,7 @@ def consultar_comidas_autorizadas_persona_api(person_id):
             from datetime import datetime
             datetime.strptime(fecha_param, '%Y-%m-%d')
         except ValueError:
-            return jsonify({"status": "error", "message": "Formato de fecha inválido. Use YYYY-MM-DD"}), 400
+            return api_error(400, "Formato de fecha inválido. Use YYYY-MM-DD")
 
     # 3. Reutilizamos la función del repositorio pasando person_id y fecha
     exito, mensaje_error, resultados = obtener_comidas_autorizadas(
@@ -125,7 +126,7 @@ def consultar_comidas_autorizadas_persona_api(person_id):
     )
 
     if not exito:
-        return jsonify({"status": "error", "message": mensaje_error}), 400
+        return api_error(400, mensaje_error)
 
     # 4. Estructurar respuesta para la persona en esa fecha
     comidas = []

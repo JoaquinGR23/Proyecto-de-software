@@ -8,6 +8,7 @@ from src.core.Repository.usuarios_repository import (
     obtener_usuario_por_id,
 )
 from src.core.services.login_service import autenticar_usuario
+from src.web.handlers.api.errores_api import api_error
 
 autenticacion_api_bp = Blueprint('autenticacion_api', __name__, url_prefix='/api/v1')
 
@@ -35,24 +36,24 @@ def token_requerido(f):
                 # Se queda solo con la cadena del token después de "Bearer "
                 token = auth_header.split(" ")[1]
             except IndexError:
-                return jsonify({"status": "error", "message": "Formato inválido. Debe ser Bearer <token>"}), 401
+                return api_error(401, "Formato inválido. Debe ser Bearer <token>")
 
         if not token:
-            return jsonify({"status": "error", "message": "Falta el token de acceso"}), 401
+            return api_error(401, "Falta el token de acceso")
 
         try:
             datos = jwt.decode(token, _get_secret_key(), algorithms=["HS256"])
         except jwt.ExpiredSignatureError:
-            return jsonify({"status": "error", "message": "El token ha expirado"}), 401
+            return api_error(401, "El token ha expirado")
         except jwt.InvalidTokenError:
-            return jsonify({"status": "error", "message": "Token inválido"}), 401
+            return api_error(401, "Token inválido")
 
         if datos.get("user_id") is None:
-            return jsonify({"status": "error", "message": "Token inválido"}), 401
+            return api_error(401, "Token inválido")
 
         usuario = obtener_usuario_por_id(datos["user_id"])
         if usuario is None or not usuario.activo:
-            return jsonify({"status": "error", "message": "Usuario inexistente o bloqueado"}), 401
+            return api_error(401, "Usuario inexistente o bloqueado")
 
         # Datos vigentes en la base: un cambio de rol o de sector se aplica sin volver a iniciar sesión
         datos["rol"] = usuario.rol.nombre
@@ -64,10 +65,7 @@ def token_requerido(f):
         from src.core.Repository.ajuste_repository import obtener_ajustes
         ajustes = obtener_ajustes()
         if ajustes and ajustes.sitio_deshabilitado:
-            return jsonify({
-                "status": "error",
-                "message": ajustes.mensaje_mantenimiento
-            }), 503
+            return api_error(503, ajustes.mensaje_mantenimiento)
 
         return f(*args, **kwargs)
     return decorada
@@ -81,9 +79,9 @@ def api_permission_required(modulo: str, accion: str):
             from src.core.Repository.roles_repository import rol_tiene_permiso
             rol_id = request.usuario_actual.get("rol_id")
             if rol_id is None:
-                return jsonify({"status": "error", "message": "Rol no encontrado en token"}), 403
+                return api_error(403, "Rol no encontrado en token")
             if not rol_tiene_permiso(rol_id, modulo, accion):
-                return jsonify({"status": "error", "message": f"Sin permiso {accion} en {modulo}"}), 403
+                return api_error(403, f"Sin permiso {accion} en {modulo}")
             return f(*args, **kwargs)
         return decorada
     return decorator
@@ -109,25 +107,22 @@ def api_login():
     from src.core.Repository.ajuste_repository import obtener_ajustes
     ajustes = obtener_ajustes()
     if ajustes and ajustes.sitio_deshabilitado:
-        return jsonify({
-            "status": "error",
-            "message": ajustes.mensaje_mantenimiento
-        }), 503
+        return api_error(503, ajustes.mensaje_mantenimiento)
 
     datos = request.get_json(silent=True)
     if not isinstance(datos, dict):
-        return jsonify({"status": "error", "message": "El cuerpo debe ser un JSON con email y password"}), 400
+        return api_error(400, "El cuerpo debe ser un JSON con email y password")
     email = datos.get("email")
     password = datos.get("password")
     if not isinstance(email, str) or not isinstance(password, str):
-        return jsonify({"status": "error", "message": "email y password son obligatorios y deben ser texto"}), 400
+        return api_error(400, "email y password son obligatorios y deben ser texto")
 
     user = autenticar_usuario(email, password)
     if user is None:
         logger.warning("Login API fallo email=%s motivo=credenciales_invalidas", email)
-        return jsonify({"status": "error", "message": "Usuario o contraseña incorrectos"}), 401
+        return api_error(401, "Usuario o contraseña incorrectos")
     if not user.activo:
-        return jsonify({"status": "error", "message": "Usuario inactivo"}), 401
+        return api_error(401, "Usuario inactivo")
     # La API no usa session. Genera un Token JWT y lo devuelve
     token = jwt.encode({
         "user_id": user.id,
@@ -166,7 +161,7 @@ def api_me():
     """Devuelve los datos del usuario autenticado (401 si fue bloqueado o no existe)."""
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or not usuario.activo:
-        return jsonify({"status": "error", "message": "Usuario inexistente o bloqueado"}), 401
+        return api_error(401, "Usuario inexistente o bloqueado")
 
     sector_data = None
     if usuario.sector:
