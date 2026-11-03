@@ -1,12 +1,16 @@
-import re
 from sqlalchemy.exc import IntegrityError
-from src.core.database import db
 from src.core.models.tipo_menu import TipoMenu
 from src.core.Repository import menu_repository as repo
+from src.core.services.validaciones import (
+    PATRON_NOMBRE_ALFANUMERICO,
+    leer_pagina,
+    limpiar_texto,
+    validar_texto,
+    
+)
+
 
 NOMBRE_MAX = 50
-PATRON_NOMBRE = re.compile(r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 \-]*$")
-
 ERROR_GUARDADO = {"general": "No se pudo guardar el tipo de menú. Intentá nuevamente."}
 ERROR_NOMBRE_DUPLICADO = {"nombre": "Ya existe un tipo de menú con ese nombre."}
 
@@ -17,15 +21,12 @@ ERROR_NOMBRE_DUPLICADO = {"nombre": "Ya existe un tipo de menú con ese nombre."
 def validar_datos_tipo_menu(datos, tipo_id=None):
     """Valida los datos del formulario. Devuelve un dict {campo: mensaje} (vacío si es válido)."""
     errores = {}
-    nombre = (datos.get("nombre") or "").strip()
-
-    if not nombre:
-        errores["nombre"] = "El nombre es obligatorio."
-    elif len(nombre) > NOMBRE_MAX:
-        errores["nombre"] = f"El nombre no puede superar los {NOMBRE_MAX} caracteres."
-    elif not PATRON_NOMBRE.match(nombre):
-        errores["nombre"] = "El nombre solo puede contener letras, números, espacios y guiones."
-    elif repo.nombre_en_uso_por_otro(nombre, tipo_id):
+    nombre = validar_texto(
+        errores, "nombre", datos.get("nombre"), "El nombre", maximo=NOMBRE_MAX,
+        patron=PATRON_NOMBRE_ALFANUMERICO,
+        msg_patron="El nombre solo puede contener letras, números, espacios y guiones.",
+    )
+    if nombre and repo.nombre_en_uso_por_otro(nombre, tipo_id):
         errores["nombre"] = ERROR_NOMBRE_DUPLICADO["nombre"]
 
     return errores
@@ -49,10 +50,9 @@ def validar_eliminacion(tipo):
 
 def normalizar_filtros(args):
     """Sanea los parámetros de búsqueda y paginación recibidos por query string."""
-    pagina = args.get("page", 1, type=int)
     return {
-        "nombre": (args.get("nombre") or "").strip()[:NOMBRE_MAX] or None,
-        "pagina": max(pagina or 1, 1),
+        "nombre": limpiar_texto(args.get("nombre"))[:NOMBRE_MAX] or None,
+        "pagina": leer_pagina(args.get("page")),
     }
 
 
@@ -67,7 +67,6 @@ def registrar_tipo_menu(datos):
     try:
         tipo = repo.crear_tipo_menu(TipoMenu(nombre=datos["nombre"].strip()))
     except IntegrityError:
-        db.session.rollback()
         return None, ERROR_NOMBRE_DUPLICADO
     return tipo, {}
 
@@ -80,7 +79,6 @@ def editar_tipo_menu(tipo, datos):
     try:
         actualizado = repo.actualizar_tipo_menu(tipo.id, nombre=datos["nombre"].strip())
     except IntegrityError:
-        db.session.rollback()
         return None, ERROR_NOMBRE_DUPLICADO
     if actualizado is None:
         return None, ERROR_GUARDADO
@@ -96,6 +94,5 @@ def eliminar_tipo_menu(tipo):
     try:
         repo.eliminar_tipo_menu(tipo)
     except IntegrityError:
-        db.session.rollback()
         return False, "No se pudo eliminar el tipo de menú porque está en uso."
     return True, f"Tipo de menú \"{nombre}\" eliminado correctamente."

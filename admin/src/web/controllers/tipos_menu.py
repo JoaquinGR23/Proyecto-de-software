@@ -1,10 +1,10 @@
-import math
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from src.core.Repository import menu_repository as repo
 from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.services import tipo_menu_service as service
 from src.core.services.permisos_service import admin_permission_required
 from src.core.services.session_service import login_required
+from src.core.services.validaciones import calcular_total_paginas
 
 tipos_menu_bp = Blueprint("tipos_menu", __name__, url_prefix="/admin/tipos-menu")
 
@@ -27,7 +27,7 @@ def listado():
         filtros=filtros,
         filtros_url={k: v for k, v in request.args.items() if k != "page"},
         pagina_actual=filtros["pagina"],
-        total_paginas=max(math.ceil(total / por_pagina), 1),
+        total_paginas= calcular_total_paginas(total, por_pagina),
         total=total,
     )
 
