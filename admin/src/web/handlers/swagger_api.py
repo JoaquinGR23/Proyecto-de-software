@@ -37,6 +37,17 @@ def swagger_spec():
                     "scheme": "bearer",
                     "bearerFormat": "JWT"
                 }
+            },
+            "schemas": {
+                "ApiError": {
+                    "type": "object",
+                    "properties": {
+                        "status": {"type": "integer", "example": 400},
+                        "message": {"type": "string", "example": "Error de validación"},
+                        "errors": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}, "nullable": True}
+                    },
+                    "required": ["status", "message"]
+                }
             }
         },
         "security": [
@@ -723,12 +734,7 @@ def swagger_spec():
                             "description": "Parámetros inválidos o filtros no permitidos",
                             "content": {
                                 "application/json": {
-                                    "schema": {
-                                        "type": "object",
-                                        "properties": {
-                                            "error": {"type": "string", "example": "Filtros no permitidos o inválidos: parametro_invalido"}
-                                        }
-                                    }
+                                    "schema": {"$ref": "#/components/schemas/ApiError"}
                                 }
                             }
                         },
@@ -787,13 +793,7 @@ def swagger_spec():
                                             "description": "Error de validación en los datos ingresados",
                                             "content": {
                                                 "application/json": {
-                                                    "schema": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "error": {"type": "string", "example": "Error de validación"},
-                                                            "detalles": {"type": "object"}
-                                                        }
-                                                    }
+                                                    "schema": {"$ref": "#/components/schemas/ApiError"}
                                                 }
                                             }
                                         },
@@ -802,13 +802,7 @@ def swagger_spec():
                                             "description": "Permisos insuficientes (p. ej. Jefe de Servicio creando un Residente o intentando crear en otro sector)",
                                             "content": {
                                                 "application/json": {
-                                                    "schema": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "error": {"type": "string", "example": "Permisos insuficientes"},
-                                                            "mensaje": {"type": "string", "example": "Solo puede registrar personal en su propio sector (Sector ID: 3)."}
-                                                        }
-                                                    }
+                                                    "schema": {"$ref": "#/components/schemas/ApiError"}
                                                 }
                                             }
                                         },
@@ -816,18 +810,7 @@ def swagger_spec():
                                             "description": "Conflicto de datos (DNI ya registrado)",
                                             "content": {
                                                 "application/json": {
-                                                    "schema": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "error": {"type": "string", "example": "Conflicto de datos"},
-                                                            "detalles": {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "dni": {"type": "string", "example": "El DNI ya se encuentra registrado."}
-                                                                }
-                                                            }
-                                                        }
-                                                    }
+                                                    "schema": {"$ref": "#/components/schemas/ApiError"}
                                                 }
                                             }
                                         }
