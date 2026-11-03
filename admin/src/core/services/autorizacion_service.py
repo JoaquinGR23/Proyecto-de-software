@@ -1,4 +1,3 @@
-from datetime import date
 from src.core.Repository.pedido_repository import (
     listar_pedidos_filtrados_todos_sectores as repo_listar_todos,
     obtener_pedido_por_id as repo_obtener_por_id,
@@ -10,43 +9,19 @@ from src.core.Repository.detalle_pedido_repository import (
     listar_detalles_de_pedido as repo_listar_detalles,
     listar_detalles_con_persona as repo_listar_detalles_con_persona,
 )
-from src.core.models.enums import EstadoPedido, TipoComida, Condicion
+from src.core.models.enums import EstadoPedido, TipoComida
 from src.core.services.ajuste_service import obtener_items_por_pagina
-
-
-def _validar_estado(estado: str | None) -> str | None:
-    """Valida que el estado sea uno de los permitidos. Devuelve mensaje de error o None."""
-    if estado is None:
-        return None
-    estados_validos = {e.value for e in EstadoPedido}
-    if estado not in estados_validos:
-        return f"Estado inválido: {estado}. Valores permitidos: {', '.join(sorted(estados_validos))}"
-    return None
-
-
-def _validar_tipo_comida(tipo_comida: str | None) -> str | None:
-    """Valida que el tipo de comida sea uno de los permitidos. Devuelve mensaje de error o None."""
-    if tipo_comida is None:
-        return None
-    if tipo_comida not in {t.value for t in TipoComida}:
-        return f"Tipo de comida inválido: {tipo_comida}"
-    return None
+from src.core.services.validaciones import validar_opcion
 
 
 def listar_autorizaciones(filtros: dict, pagina: int):
     """Lista pedidos de todos los sectores para autorización. Devuelve (data, errores)."""
-    errores = []
-
-    err = _validar_estado(filtros.get("estado"))
-    if err:
-        errores.append(err)
-
-    err = _validar_tipo_comida(filtros.get("tipo_comida"))
-    if err:
-        errores.append(err)
-
-    if errores:
-        return None, errores
+        
+    errs = {}
+    validar_opcion(errs, "estado", filtros.get("estado"), {e.value for e in EstadoPedido}, "Estado")
+    validar_opcion(errs, "tipo_comida", filtros.get("tipo_comida"), {t.value for t in TipoComida}, "Tipo de comida")
+    if errs:
+        return None, list(errs.values())
 
     por_pagina = obtener_items_por_pagina()
 
