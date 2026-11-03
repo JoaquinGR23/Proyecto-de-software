@@ -1,9 +1,9 @@
-import math
 import logging
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask import session
 
+from src.core.services.validaciones import calcular_total_paginas
 from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.Repository.sectores_repository import (
     buscar_sectores,
@@ -27,7 +27,7 @@ def listado():
     por_pagina = obtener_items_por_pagina()
 
     sectores, total = buscar_sectores(por_pagina=por_pagina, **filtros)
-    total_paginas = max(math.ceil(total / por_pagina), 1)
+    total_paginas = calcular_total_paginas(total, por_pagina)
 
     return render_template(
         "admin/sectores.html",

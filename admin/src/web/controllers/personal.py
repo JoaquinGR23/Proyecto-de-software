@@ -1,4 +1,3 @@
-import math
 from datetime import date
 import logging
 
@@ -28,6 +27,7 @@ from src.core.services.personal_service import (
     obtener_personal_por_id,
 )
 from src.core.services.session_service import login_required
+from src.core.services.validaciones import calcular_total_paginas, leer_pagina
 
 bp = Blueprint("personal", __name__, url_prefix="/personal")
 
@@ -40,12 +40,7 @@ def index():
 
     filtros_activos = request.args.to_dict()
 
-    try:
-        page = int(request.args.get("page", 1))
-        if page < 1:
-            page = 1
-    except ValueError:
-        page = 1
+    page = leer_pagina(request.args.get("page"))
 
     POR_PAGINA = obtener_items_por_pagina()
 
@@ -78,7 +73,7 @@ def index():
         order_dir=order_dir,
     )
 
-    total_paginas = math.ceil(total / POR_PAGINA) if total > 0 else 1
+    total_paginas = calcular_total_paginas(total, POR_PAGINA)
 
     sectores = listar_sectores()
     tipos_personal = listar_tipos_personal()

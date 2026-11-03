@@ -4,10 +4,18 @@ from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.personal import Personal
 from src.core.models.tipo_menu import TipoMenu
 
+def _confirmar() -> None:
+    """Confirma la transacción; si falla, la deshace y vuelve a lanzar el error."""
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+
 def crear_tipo_menu(tipo: TipoMenu) -> TipoMenu:
     """ Crea un nuevo tipo de menú en la base de datos. """
     db.session.add(tipo)
-    db.session.commit()
+    _confirmar()
     return tipo
 
 def listar_tipos_menu():
@@ -27,7 +35,7 @@ def actualizar_tipo_menu(id: int, **campos) -> TipoMenu | None:
     for campo, valor in campos.items():
         setattr(tipo, campo, valor)
         
-    db.session.commit()
+    _confirmar()
     return tipo
 
 # Parte opcional para operaciones CRUD
@@ -84,4 +92,4 @@ def contar_usos(tipo_id: int) -> tuple[int, int]:
 def eliminar_tipo_menu(tipo: TipoMenu) -> None:
     """Elimina el tipo de menú y confirma el cambio."""
     db.session.delete(tipo)
-    db.session.commit()
+    _confirmar()

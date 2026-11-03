@@ -1,3 +1,4 @@
+from src.core.services.validaciones import leer_pagina, limpiar_texto, validar_texto
 from sqlalchemy.exc import IntegrityError
 
 from src.core.models.sectores import Sectores
@@ -26,23 +27,19 @@ def validar_datos_sector(datos: dict, sector_id: int | None = None) -> tuple[dic
     Devuelve (errores, datos_limpios).
     """
     errores, limpio = {}, {}
-
-    nombre = (datos.get("nombre") or "").strip()
-    if not nombre:
-        errores["nombre"] = "El nombre es obligatorio."
-    elif len(nombre) > NOMBRE_MAX:
-        errores["nombre"] = f"El nombre no puede superar los {NOMBRE_MAX} caracteres."
-    elif repo.nombre_en_uso_por_otro(nombre, sector_id):
+    nombre = validar_texto(
+        errores, "nombre", datos.get("nombre"), "El nombre", maximo=NOMBRE_MAX
+    )
+    if nombre and repo.nombre_en_uso_por_otro(nombre, sector_id):
         errores["nombre"] = "Ya existe un sector con ese nombre."
-    else:
+    elif nombre:
         limpio["nombre"] = nombre
 
-    descripcion = (datos.get("descripcion") or "").strip()
-    if not descripcion:
-        errores["descripcion"] = "La descripción es obligatoria."
-    elif len(descripcion) > DESCRIPCION_MAX:
-        errores["descripcion"] = f"La descripción no puede superar los {DESCRIPCION_MAX} caracteres."
-    else:
+    descripcion = validar_texto(
+        errores, "descripcion", datos.get("descripcion"), "La descripción",
+        maximo=DESCRIPCION_MAX,
+    )
+    if descripcion:
         limpio["descripcion"] = descripcion
 
     if "activo" in datos:
@@ -156,14 +153,13 @@ def normalizar_filtros(args):
     if direccion not in ("asc", "desc"):
         direccion = "asc"
 
-    pagina = args.get("page", 1, type=int)
     return {
-        "nombre": (args.get("nombre") or "").strip()[:NOMBRE_MAX] or None,
+        "nombre": limpiar_texto(args.get("nombre"))[:NOMBRE_MAX] or None,
         "activo": activo,
         "jefe_id": args.get("jefe", type=int),
         "orden": orden,
         "direccion": direccion,
-        "pagina": max(pagina or 1, 1),
+        "pagina": leer_pagina(args.get("page")),
     }
 
 

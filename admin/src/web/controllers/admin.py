@@ -24,11 +24,7 @@ from src.core.services.cupo_service import (
     listar_cupos as service_listar_cupos,
     eliminar_cupo as service_eliminar_cupo,
 )
-from src.core.services.usuario_service import (
-    crear_usuario as service_crear_usuario,
-    editar_usuario as service_editar_usuario,
-)
-import re, math
+from src.core.services.validaciones import calcular_total_paginas, leer_pagina
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
@@ -46,20 +42,14 @@ def lista_usuarios():
     # Capturamos todos los argumentos opcionales que viajen en la URL (?email=...&sort=...)
     filtros = request.args.to_dict()
     
-    # 1. Capturamos la página actual de la URL (por defecto la 1)
-    try:
-        pagina = int(request.args.get('page', 1))
-        if pagina < 1: pagina = 1
-    except ValueError:
-        pagina = 1
-        
+    pagina = leer_pagina(request.args.get('page', 1))
     POR_PAGINA = obtener_items_por_pagina()
     
     # 2. Llamamos al repositorio que ahora devuelve dos valores
     lista_usuarios, total_usuarios = listar_usuarios_busqueda(filtros, pagina_actual=pagina, por_pagina=POR_PAGINA)
     
     # 3. Calculamos matemáticamente el total de páginas necesarias
-    total_paginas = math.ceil(total_usuarios / POR_PAGINA) if total_usuarios > 0 else 1
+    total_paginas = calcular_total_paginas(total_usuarios, POR_PAGINA)
     
     roles = listar_roles()
     sectores = listar_sectores()
@@ -169,24 +159,7 @@ def admin_actualizar_usuario(user_id):
     datos = request.form.to_dict()
     roles = listar_roles()
     sectores = listar_sectores()
-    errores = {}
-
-    # Validaciones básicas de edición
-    if not datos.get('nombre', '').strip():
-        errores['nombre'] = "El nombre es obligatorio."
-    if not datos.get('apellido', '').strip():
-        errores['apellido'] = "El apellido es obligatorio."
-    if '@' not in datos.get('email', ''):
-        errores['email'] = "El correo electrónico debe contener @."
-    if not re.match(r'^\d{7,8}$', datos.get('dni', '')):
-        errores['dni'] = "El DNI debe tener 7 u 8 números."
-
     contrasena = datos.get('contrasena', '')
-    if contrasena and contrasena != datos.get('confirmar_contrasena', ''):
-        errores['contrasena'] = "Las contraseñas nuevas no coinciden."
-
-    if errores:
-        return render_template('admin/form_usuario.html', usuario=usuario, roles=roles, sectores=sectores, errores=errores), 400
 
     # Determinar campos que realmente cambiaron (comparando valor anterior vs nuevo)
     campos_cambiados = []
