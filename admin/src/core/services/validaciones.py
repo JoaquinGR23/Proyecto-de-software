@@ -68,6 +68,11 @@ def calcular_total_paginas(total: int, por_pagina: int) -> int:
     return max(1, math.ceil(total / por_pagina))
 
 
+def leer_pagina(valor) -> int:
+    """Devuelve el número de página (mínimo 1); si no es válido, devuelve 1."""
+    return max(1, a_entero(valor) or 1)
+
+
 # ---------------------------------------------------------------------------
 # Validaciones (registran el error en el diccionario ``errores``)
 # ---------------------------------------------------------------------------
@@ -201,3 +206,5 @@ def validar_opcion(errores: dict, campo: str, valor, permitidos,
             f"Valores permitidos: {opciones}.")
         return None
     return texto
+
+

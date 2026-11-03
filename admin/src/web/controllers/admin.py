@@ -1,5 +1,4 @@
 import logging
-import math
 
 from flask import Blueprint, render_template, redirect, url_for, request, flash, abort, session
 #decoradores
@@ -25,7 +24,7 @@ from src.core.services.cupo_service import (
     listar_cupos as service_listar_cupos,
     eliminar_cupo as service_eliminar_cupo,
 )
-
+from src.core.services.validaciones import calcular_total_paginas, leer_pagina
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
@@ -43,20 +42,14 @@ def lista_usuarios():
     # Capturamos todos los argumentos opcionales que viajen en la URL (?email=...&sort=...)
     filtros = request.args.to_dict()
     
-    # 1. Capturamos la página actual de la URL (por defecto la 1)
-    try:
-        pagina = int(request.args.get('page', 1))
-        if pagina < 1: pagina = 1
-    except ValueError:
-        pagina = 1
-        
+    pagina = leer_pagina(request.args.get('page', 1))
     POR_PAGINA = obtener_items_por_pagina()
     
     # 2. Llamamos al repositorio que ahora devuelve dos valores
     lista_usuarios, total_usuarios = listar_usuarios_busqueda(filtros, pagina_actual=pagina, por_pagina=POR_PAGINA)
     
     # 3. Calculamos matemáticamente el total de páginas necesarias
-    total_paginas = math.ceil(total_usuarios / POR_PAGINA) if total_usuarios > 0 else 1
+    total_paginas = calcular_total_paginas(total_usuarios, POR_PAGINA)
     
     roles = listar_roles()
     sectores = listar_sectores()
