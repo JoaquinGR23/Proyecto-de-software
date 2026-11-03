@@ -1,19 +1,18 @@
 import logging
 
 from flask import Blueprint, render_template, redirect, url_for, request, flash, abort, session
-from src.core.database import db
-from src.core.models.usuarios import Usuarios 
 #decoradores
 from src.core.services.session_service import login_required
 from src.core.services.permisos_service import admin_permission_required
-#se importa la función obtener_todos_los_usuarios 
-from src.core.Repository.usuarios_repository import (  
-    listar_usuarios_busqueda, 
-)
-from src.core.Repository.usuarios_repository import (   
+from src.core.Repository.usuarios_repository import (
     listar_usuarios_busqueda,
-    crear_usuario,
-    obtener_usuario_por_id
+    obtener_usuario_por_id,
+)
+from src.core.services.usuario_service import (
+    crear_usuario as service_crear_usuario,
+    editar_usuario as service_editar_usuario,
+    cambiar_estado as service_cambiar_estado,
+    eliminar_usuario as service_eliminar_usuario,
 )
 from src.core.Repository.ajuste_repository import obtener_ajustes
 from src.core.services.ajuste_service import editar_ajustes, obtener_items_por_pagina
@@ -129,23 +128,16 @@ def toggle_usuario(user_id):
     actor_id = session.get('user_id')
     actor_email = session.get('email', 'desconocido')
 
-    usuario = db.session.query(Usuarios).get(user_id)
-    if usuario:
-        # REGLA DE NEGOCIO: Si el usuario es Administrador (rol_id == 1), no se puede bloquear
-        if usuario.rol_id == 1 and usuario.activo:
-            flash('Por cuestiones de seguridad, los usuarios con rol Administrador no pueden ser bloqueados.', 'error')
-        else:
-            nuevo_estado = not usuario.activo
-            usuario.activo = nuevo_estado
-            db.session.commit()
-            estado = "desbloqueado" if nuevo_estado else "bloqueado"
-            flash(f'Usuario {usuario.nombre} {estado} correctamente.', 'success')
-            logger.info(
-                "Toggle usuario actor_id=%s actor_email=%s target_user_id=%d nuevo_estado=%s",
-                actor_id, actor_email, user_id, estado
-            )
+    usuario, error = service_cambiar_estado(user_id)
+    if error:
+        flash(error, 'error')
     else:
-        flash('El usuario no existe.', 'error')
+        estado = "desbloqueado" if usuario.activo else "bloqueado"
+        flash(f'Usuario {usuario.nombre} {estado} correctamente.', 'success')
+        logger.info(
+            "Toggle usuario actor_id=%s actor_email=%s target_user_id=%d nuevo_estado=%s",
+            actor_id, actor_email, user_id, estado
+        )
     return redirect(url_for('admin.lista_usuarios'))
 
 @admin_bp.route('/usuarios/editar/<int:user_id>', methods=['GET'])
@@ -245,22 +237,15 @@ def eliminar_usuario(user_id):
     actor_id = session.get('user_id')
     actor_email = session.get('email', 'desconocido')
 
-    usuario = db.session.query(Usuarios).get(user_id)
-    if usuario:
-        try:
-            db.session.delete(usuario)
-            db.session.commit()
-            flash('Usuario eliminado definitivamente.', 'success')
-            logger.info(
-                "Eliminar usuario actor_id=%s actor_email=%s target_user_id=%d",
-                actor_id, actor_email, user_id
-            )
-        except Exception as e:
-            db.session.rollback()
-            flash('No se puede eliminar el usuario porque tiene registros asociados.', 'error')
+    error = service_eliminar_usuario(user_id)
+    if error:
+        flash(error, 'error')
     else:
-        flash('El usuario no existe.', 'error')
-        
+        flash('Usuario eliminado definitivamente.', 'success')
+        logger.info(
+            "Eliminar usuario actor_id=%s actor_email=%s target_user_id=%d",
+            actor_id, actor_email, user_id
+        )
     return redirect(url_for('admin.lista_usuarios'))
 
 
