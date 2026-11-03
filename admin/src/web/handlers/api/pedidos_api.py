@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from datetime import date
 
 from .autenticacion_api import token_requerido, api_permission_required
+from .errores_api import api_error
 from src.core.Repository.usuarios_repository import (
     obtener_usuario_por_id,
 )
@@ -41,38 +42,34 @@ def api_crear_pedido():
     """
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or usuario.sector_id is None:
-        return jsonify({"status": "error", "message": "Ud. debe tener un sector asignado para realizar pedidos"}), 400
+        return api_error(400, "Ud. debe tener un sector asignado para realizar pedidos")
 
     sector = obtener_sector_por_id(usuario.sector_id)
     if sector is None or not sector.activo:
-        return jsonify({"status": "error", "message": "El sector asignado está inactivo y no admite nuevos pedidos"}), 400
+        return api_error(400, "El sector asignado está inactivo y no admite nuevos pedidos")
 
     datos = request.get_json() or {}
 
     fechas, mensaje = armar_fechas_pedido(datos)
     if mensaje:
-        return jsonify({"status": "error", "message": mensaje}), 400
+        return api_error(400, mensaje)
 
     comidas = datos.get("comidas")
     if not comidas:
-        return jsonify({"status": "error", "message": "Falta el detalle de comidas"}), 400
+        return api_error(400, "Falta el detalle de comidas")
 
     ocupadas = fechas_con_pedido(usuario.sector_id, fechas)
     libres = [f for f in fechas if f not in ocupadas]
     omitidos = [f.isoformat() for f in fechas if f in ocupadas]
     if not libres:
-        return jsonify({
-            "status": "error",
-            "message": "Su sector ya tiene un pedido para todas las fechas indicadas",
-            "omitidos": omitidos,
-        }), 409
+        return api_error(409, "Su sector ya tiene un pedido para todas las fechas indicadas", errors={"omitidos": omitidos})
 
     lotes = []
     for fecha in libres:
         # Cada pedido necesita sus propias filas de detalle
         filas, mensaje = armar_filas_pedido(comidas, usuario)
         if mensaje:
-            return jsonify({"status": "error", "message": mensaje}), 400
+            return api_error(400, mensaje)
         pedido = Pedido(
             sector_id=usuario.sector_id,
             fecha=fecha,
@@ -84,7 +81,7 @@ def api_crear_pedido():
     try:
         crear_pedidos_con_detalles(lotes)
     except IntegrityError:
-        return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para alguna de las fechas indicadas"}), 409
+        return api_error(409, "Ya existe un pedido de su sector para alguna de las fechas indicadas")
 
     return jsonify({
         "status": "success",
@@ -105,9 +102,9 @@ def api_obtener_pedido(request_id):
 
     pedido = obtener_pedido_por_id(request_id)
     if pedido is None:
-        return jsonify({"status": "error", "message": "El pedido no existe"}), 404
+        return api_error(404, "El pedido no existe")
     if pedido.sector_id != usuario.sector_id:
-        return jsonify({"status": "error", "message": "El pedido no pertenece a su sector"}), 403
+        return api_error(403, "El pedido no pertenece a su sector")
 
     comidas = {}                 # personas por comida (lo pedido)
     totales_pedidos = {}         # cantidad por comida y tipo de menú
@@ -156,31 +153,31 @@ def api_modificar_pedido(request_id):
     pedido = obtener_pedido_por_id(request_id)
 
     if pedido is None:
-        return jsonify({"status": "error", "message": "El pedido no existe"}), 404
+        return api_error(404, "El pedido no existe")
     if pedido.sector_id != usuario.sector_id:
-        return jsonify({"status": "error", "message": "El pedido no pertenece a tu sector"}), 403
+        return api_error(403, "El pedido no pertenece a tu sector")
     if pedido.estado != EstadoPedido.confirmado.value:
-        return jsonify({"status": "error", "message": "Solo se puede modificar un pedido pendiente de revisión"}), 409
+        return api_error(409, "Solo se puede modificar un pedido pendiente de revisión")
 
     datos = request.get_json() or {}
     comidas = datos.get("comidas")
     if not comidas:
-        return jsonify({"status": "error", "message": "Falta el detalle de comidas"}), 400
+        return api_error(400, "Falta el detalle de comidas")
     nueva_fecha = pedido.fecha
 
     if datos.get("fecha"):
         try:
             nueva_fecha = date.fromisoformat(datos["fecha"])
         except (ValueError, TypeError):
-            return jsonify({"status": "error", "message": "La fecha debe tener formato AAAA-MM-DD"}), 400
+            return api_error(400, "La fecha debe tener formato AAAA-MM-DD")
         if nueva_fecha != pedido.fecha and nueva_fecha < date.today():
-            return jsonify({"status": "error", "message": "No se puede mover un pedido a una fecha pasada"}), 400
+            return api_error(400, "No se puede mover un pedido a una fecha pasada")
         existente = obtener_pedido(usuario.sector_id, nueva_fecha)
         if existente and existente.id != pedido.id:
-            return jsonify({"status": "error", "message": "Ya existe un pedido de su sector para esa fecha"}), 409
+            return api_error(409, "Ya existe un pedido de su sector para esa fecha")
     filas, mensaje = armar_filas_pedido(comidas, usuario)
     if mensaje:
-        return jsonify({"status": "error", "message": mensaje}), 400
+        return api_error(400, mensaje)
     pedido.fecha = nueva_fecha
     reemplazar_detalles_de_pedido(pedido, filas)
 
@@ -203,11 +200,11 @@ def api_eliminar_pedido(request_id):
 
     pedido = obtener_pedido_por_id(request_id)
     if pedido is None:
-        return jsonify({"status": "error", "message": "El pedido no existe"}), 404
+        return api_error(404, "El pedido no existe")
     if pedido.sector_id != usuario.sector_id:
-        return jsonify({"status": "error", "message": "El pedido no pertenece a su sector"}), 403
+        return api_error(403, "El pedido no pertenece a su sector")
     if pedido.estado != EstadoPedido.confirmado.value:
-        return jsonify({"status": "error", "message": "Solo se puede eliminar un pedido pendiente de revisión"}), 409
+        return api_error(409, "Solo se puede eliminar un pedido pendiente de revisión")
 
     eliminar_pedido_con_detalles(pedido)
     return "", 204
@@ -220,7 +217,7 @@ def api_listar_pedidos():
     """Lista los pedidos del sector del Jefe de Servicio con filtros y paginación."""
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or usuario.sector_id is None:
-        return jsonify({"status": "error", "message": "Ud. debe tener un sector asignado para consultar pedidos"}), 400
+        return api_error(400, "Ud. debe tener un sector asignado para consultar pedidos")
 
     filtros = {}
     try:
@@ -229,18 +226,18 @@ def api_listar_pedidos():
         if request.args.get("fecha_hasta"):
             filtros["fecha_hasta"] = date.fromisoformat(request.args["fecha_hasta"])
     except ValueError:
-        return jsonify({"status": "error", "message": "Las fechas deben tener formato AAAA-MM-DD"}), 400
+        return api_error(400, "Las fechas deben tener formato AAAA-MM-DD")
 
     tipo_comida = request.args.get("tipo_comida")
     if tipo_comida:
         if tipo_comida not in {t.value for t in TipoComida}:
-            return jsonify({"status": "error", "message": f"Tipo de comida inválido: {tipo_comida}"}), 400
+            return api_error(400, f"Tipo de comida inválido: {tipo_comida}")
         filtros["tipo_comida"] = tipo_comida
 
     estado = request.args.get("estado")
     if estado:
         if estado not in {e.value for e in EstadoPedido}:
-            return jsonify({"status": "error", "message": f"Estado inválido: {estado}"}), 400
+            return api_error(400, f"Estado inválido: {estado}")
         filtros["estado"] = estado
 
     tipo_menu_id = request.args.get("tipo_menu_id", type=int)
