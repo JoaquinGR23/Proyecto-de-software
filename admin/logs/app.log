@@ -1173,3 +1173,173 @@ WHERE cupos.id = %(pk_1)s::INTEGER]
 2026-11-03 00:22:21 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:22:21] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
 2026-11-03 00:22:28 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:22:28] "GET /admin/sectores/nuevo?page=999 HTTP/1.1" 200 -
 2026-11-03 00:22:28 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:22:28] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:31:51 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\personal_service.py', reloading
+2026-11-03 00:31:52 INFO werkzeug:  * Restarting with stat
+2026-11-03 00:31:53 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 00:31:53 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 00:31:53 WARNING werkzeug:  * Debugger is active!
+2026-11-03 00:31:53 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 00:34:16 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\personal_service.py', reloading
+2026-11-03 00:34:16 INFO werkzeug:  * Restarting with stat
+2026-11-03 00:34:17 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 00:34:17 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 00:34:18 WARNING werkzeug:  * Debugger is active!
+2026-11-03 00:34:18 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 00:35:07 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\personal_service.py', reloading
+2026-11-03 00:35:07 INFO werkzeug:  * Restarting with stat
+2026-11-03 00:35:08 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 00:35:08 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 00:35:08 WARNING werkzeug:  * Debugger is active!
+2026-11-03 00:35:08 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 00:39:23 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\personal_service.py', reloading
+2026-11-03 00:39:23 INFO werkzeug:  * Restarting with stat
+2026-11-03 00:39:24 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 00:39:24 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 00:39:24 WARNING werkzeug:  * Debugger is active!
+2026-11-03 00:39:24 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 00:42:38 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:42:38] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 00:42:38 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:42:38] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:42:55 WARNING src.web.controllers.personal: Importar CSV fallo actor_id=2 motivo=codificacion_invalida
+2026-11-03 00:42:55 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:42:55] "[32mPOST /personal/importar-csv HTTP/1.1[0m" 302 -
+2026-11-03 00:42:55 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:42:55] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 00:42:55 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:42:55] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:43:01 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:43:01] "GET /personal/nuevo HTTP/1.1" 200 -
+2026-11-03 00:43:01 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:43:01] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:43:15 INFO src.web.controllers.personal: Crear personal actor_id=2 persona_id=6 sector_id=1 tipo_personal_id=1
+2026-11-03 00:43:16 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:43:16] "[32mPOST /personal/nuevo HTTP/1.1[0m" 302 -
+2026-11-03 00:43:16 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:43:16] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 00:43:16 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:43:16] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:43:21 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:43:21] "GET /personal/nuevo HTTP/1.1" 200 -
+2026-11-03 00:43:21 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:43:21] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:43:30 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:43:30] "POST /personal/nuevo HTTP/1.1" 200 -
+2026-11-03 00:43:30 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:43:30] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:44:01 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:01] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 00:44:01 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:01] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:44:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:04] "GET /personal/6/editar HTTP/1.1" 200 -
+2026-11-03 00:44:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:04] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:44:08 INFO src.web.controllers.personal: Editar personal actor_id=2 actor_email=user2@example.com persona_id=6 campos_cambiados=['nombre']
+2026-11-03 00:44:08 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:08] "[32mPOST /personal/6/editar HTTP/1.1[0m" 302 -
+2026-11-03 00:44:08 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:08] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 00:44:08 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:08] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:44:14 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:14] "GET /personal/6/editar HTTP/1.1" 200 -
+2026-11-03 00:44:14 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:14] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:44:17 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:17] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 00:44:17 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:17] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:44:47 INFO src.web.controllers.personal: Eliminar/Desactivar personal actor_id=2 persona_id=6 accion=eliminado
+2026-11-03 00:44:47 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:47] "[32mPOST /personal/6/eliminar HTTP/1.1[0m" 302 -
+2026-11-03 00:44:47 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:47] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 00:44:47 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:47] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:44:57 INFO src.web.controllers.personal: Eliminar/Desactivar personal actor_id=2 persona_id=3 accion=desactivado
+2026-11-03 00:44:57 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:57] "[32mPOST /personal/3/eliminar HTTP/1.1[0m" 302 -
+2026-11-03 00:44:57 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:57] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 00:44:57 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:44:57] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:45:10 INFO src.web.controllers.personal: Activar personal actor_id=2 persona_id=3
+2026-11-03 00:45:10 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:45:10] "[32mPOST /personal/3/activar HTTP/1.1[0m" 302 -
+2026-11-03 00:45:10 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:45:10] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 00:45:10 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 00:45:10] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 00:47:29 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\web\\controllers\\personal.py', reloading
+2026-11-03 00:47:30 INFO werkzeug:  * Restarting with stat
+2026-11-03 00:47:31 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 00:47:31 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 00:47:31 WARNING werkzeug:  * Debugger is active!
+2026-11-03 00:47:31 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 00:52:44 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\personal_service.py', reloading
+2026-11-03 00:52:44 INFO werkzeug:  * Restarting with stat
+2026-11-03 00:52:45 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 00:52:45 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 00:52:46 WARNING werkzeug:  * Debugger is active!
+2026-11-03 00:52:46 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 00:55:16 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\personal_service.py', reloading
+2026-11-03 00:55:16 INFO werkzeug:  * Restarting with stat
+2026-11-03 00:55:18 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 00:55:18 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 00:55:18 WARNING werkzeug:  * Debugger is active!
+2026-11-03 00:55:18 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 00:59:54 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\Repository\\personal_repository.py', reloading
+2026-11-03 00:59:54 INFO werkzeug:  * Restarting with stat
+2026-11-03 00:59:55 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 00:59:55 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 00:59:56 WARNING werkzeug:  * Debugger is active!
+2026-11-03 00:59:56 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 01:01:39 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\personal_service.py', reloading
+2026-11-03 01:01:40 INFO werkzeug:  * Restarting with stat
+2026-11-03 01:01:41 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 01:01:41 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 01:01:41 WARNING werkzeug:  * Debugger is active!
+2026-11-03 01:01:41 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 01:02:21 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\personal_service.py', reloading
+2026-11-03 01:02:22 INFO werkzeug:  * Restarting with stat
+2026-11-03 01:02:22 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 01:02:22 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 01:02:23 WARNING werkzeug:  * Debugger is active!
+2026-11-03 01:02:23 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 01:02:59 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\personal_service.py', reloading
+2026-11-03 01:02:59 INFO werkzeug:  * Restarting with stat
+2026-11-03 01:03:32 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 01:03:32 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 01:03:33 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-03 01:03:33 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-03 01:03:33 INFO werkzeug:  * Restarting with stat
+2026-11-03 01:03:33 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 01:03:33 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 01:03:34 WARNING werkzeug:  * Debugger is active!
+2026-11-03 01:03:34 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 01:04:18 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:18] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 01:04:18 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:18] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:04:23 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:23] "GET /personal/nuevo HTTP/1.1" 200 -
+2026-11-03 01:04:23 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:23] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:04:33 INFO src.web.controllers.personal: Crear personal actor_id=2 persona_id=7 sector_id=1 tipo_personal_id=2
+2026-11-03 01:04:33 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:33] "[32mPOST /personal/nuevo HTTP/1.1[0m" 302 -
+2026-11-03 01:04:33 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:33] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 01:04:33 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:33] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:04:35 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:35] "GET /personal/nuevo HTTP/1.1" 200 -
+2026-11-03 01:04:35 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:35] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:04:45 INFO src.web.controllers.personal: Crear personal actor_id=2 persona_id=8 sector_id=2 tipo_personal_id=2
+2026-11-03 01:04:45 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:45] "[32mPOST /personal/nuevo HTTP/1.1[0m" 302 -
+2026-11-03 01:04:45 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:45] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 01:04:45 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:45] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:04:53 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:53] "GET /personal/?nombre=&dni=&estado=&tipo_personal=&sector=2&sort=apellido_nombre&order=asc HTTP/1.1" 200 -
+2026-11-03 01:04:54 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:54] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:04:55 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:55] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 01:04:55 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:55] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:04:57 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:57] "GET /personal/?nombre=&dni=&estado=&tipo_personal=&sector=1&sort=apellido_nombre&order=asc HTTP/1.1" 200 -
+2026-11-03 01:04:57 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:04:57] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:05:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:04] "GET /personal/nuevo HTTP/1.1" 200 -
+2026-11-03 01:05:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:04] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:05:12 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:12] "POST /personal/nuevo HTTP/1.1" 200 -
+2026-11-03 01:05:12 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:12] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:05:21 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:21] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 01:05:21 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:21] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:05:24 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:24] "GET /personal/7/editar HTTP/1.1" 200 -
+2026-11-03 01:05:24 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:24] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:05:28 INFO src.web.controllers.personal: Editar personal actor_id=2 actor_email=user2@example.com persona_id=7 campos_cambiados=['tipo_menu_id', 'sector_id']
+2026-11-03 01:05:28 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:28] "[32mPOST /personal/7/editar HTTP/1.1[0m" 302 -
+2026-11-03 01:05:28 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:28] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 01:05:28 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:28] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:05:32 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:32] "GET /personal/?nombre=&dni=&estado=&tipo_personal=&sector=2&sort=apellido_nombre&order=asc HTTP/1.1" 200 -
+2026-11-03 01:05:32 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:05:32] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:08:17 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:08:17] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 01:08:17 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:08:17] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:08:40 INFO src.web.controllers.personal: Importar CSV personal actor_id=2 procesados=3 importados=3 rechazados=0
+2026-11-03 01:08:40 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:08:40] "[32mPOST /personal/importar-csv HTTP/1.1[0m" 302 -
+2026-11-03 01:08:40 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:08:40] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 01:08:40 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:08:40] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:08:50 INFO src.web.controllers.personal: Importar CSV personal actor_id=2 procesados=11 importados=1 rechazados=10
+2026-11-03 01:08:51 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:08:51] "[32mPOST /personal/importar-csv HTTP/1.1[0m" 302 -
+2026-11-03 01:08:51 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:08:51] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 01:08:51 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:08:51] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:09:05 INFO src.web.controllers.personal: Importar CSV personal actor_id=2 procesados=11 importados=0 rechazados=11
+2026-11-03 01:09:05 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:09:05] "[32mPOST /personal/importar-csv HTTP/1.1[0m" 302 -
+2026-11-03 01:09:05 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:09:05] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 01:09:05 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:09:05] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:09:18 INFO src.web.controllers.personal: Importar CSV personal actor_id=2 procesados=3 importados=0 rechazados=3
+2026-11-03 01:09:18 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:09:18] "[32mPOST /personal/importar-csv HTTP/1.1[0m" 302 -
+2026-11-03 01:09:18 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:09:18] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 01:09:18 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:09:18] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:09:52 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:09:52] "GET /personal/?nombre=&dni=&estado=&tipo_personal=&sector=1&sort=apellido_nombre&order=asc HTTP/1.1" 200 -
+2026-11-03 01:09:52 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:09:52] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:09:56 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:09:56] "GET /personal/?nombre=&dni=&estado=&tipo_personal=&sector=2&sort=apellido_nombre&order=asc HTTP/1.1" 200 -
+2026-11-03 01:09:56 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:09:56] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 01:10:23 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:10:23] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 01:10:23 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:10:23] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -

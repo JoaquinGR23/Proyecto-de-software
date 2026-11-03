@@ -133,3 +133,7 @@ def listar_personal_busqueda(
     items = query.limit(por_pagina).offset(offset_calculado).all()
 
     return items, total
+
+def listar_dnis() -> set[str]:
+    """Devuelve el conjunto de DNI de todo el personal registrado."""
+    return {str(dni).strip() for (dni,) in db.session.query(Personal.dni).all()}

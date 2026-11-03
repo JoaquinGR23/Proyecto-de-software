@@ -1,18 +1,23 @@
 import csv
 from datetime import date
 import io
-import re
 
-
-from src.core.database import db
 from src.core.models.personal import Personal
-from src.core.models.tipo_personal import TipoPersonal
-from src.core.models.tipo_menu import TipoMenu
-from src.core.models.sectores import Sectores
+
 from src.core.Repository import personal_repository
 from src.core.Repository.usuarios_repository import obtener_usuario_por_id
+from src.core.Repository.sectores_repository import listar_sectores, obtener_sector_por_id
+from src.core.Repository.menu_repository import listar_tipos_menu, obtener_tipo_menu_por_id
+from src.core.Repository.tipos_personal_repository import listar_tipos_personal
 
-
+from src.core.services.validaciones import (
+    limpiar_texto,
+    parsear_bool,
+    validar_dni,
+    validar_texto,
+)
+from src.core.Repository.menu_repository import obtener_tipo_menu_por_id
+from src.core.Repository.sectores_repository import obtener_sector_por_id
 
 # ---------------------------------------------------------------------------
 # Constantes
@@ -21,17 +26,11 @@ ROL_JEFE_SERVICIO = "Jefe de Servicio"
 NOMBRES_RESIDENTE = {"residente", "residentes"}
 NOMBRES_FIJO = {"personal fijo", "fijo"}
 
-_VALORES_TRUE = {"true", "1", "si", "sí", "yes", "on"}
-_VALORES_FALSE = {"false", "0", "no", "off"}
 MAX_LONGITUD_NOMBRE = 100 
 
 # ---------------------------------------------------------------------------
-# Helpers de normalización (a nivel módulo, sin duplicar)
+# Helpers
 # ---------------------------------------------------------------------------
-def _clean_str(val) -> str:
-    """Elimina espacios al inicio y final de un valor, o retorna cadena vacía si es None."""
-    return str(val).strip() if val is not None else ""
-
 
 def _safe_int(val):
     """Convierte un valor a entero o retorna None si no es válido o está vacío."""
@@ -39,27 +38,6 @@ def _safe_int(val):
         return int(val) if val is not None and str(val).strip() != "" else None
     except (ValueError, TypeError):
         return None
-
-
-def _parse_bool(val, default: bool = True) -> bool:
-    """Interpreta un valor como booleano admitiendo cadenas, números o bool."""
-    if val is None:
-        return default
-    if isinstance(val, bool):
-        return val
-    if isinstance(val, (int, float)):
-        return bool(val)
-    texto = str(val).strip().lower()
-    if texto in _VALORES_TRUE:
-        return True
-    if texto in _VALORES_FALSE:
-        return False
-    return default
-
-
-def _normalizar_dni(dni: str) -> str:
-    """Quita puntos y espacios de una cadena de DNI."""
-    return re.sub(r"[.\s]", "", dni)
 
 
 def _nombre_tipo(tipo) -> str:
@@ -94,7 +72,6 @@ def _sector_del_usuario(usuario_actual: dict = None):
 # ---------------------------------------------------------------------------
 def _validate_person_payload(
     payload: dict,
-    session,
     existing_person: Personal = None,
     dnis_conocidos: set = None,
 ):
@@ -108,22 +85,15 @@ def _validate_person_payload(
 
     if not isinstance(payload, dict):
         payload = {}
-
+    
     # --- 1. Extraer campos ---
-    dni = _normalizar_dni(_clean_str(payload.get("dni")))
-    nombre = _clean_str(payload.get("nombre"))
-    apellido = _clean_str(payload.get("apellido"))
-
     tipo_personal_id = _safe_int(payload.get("tipo_personal_id"))
     tipo_menu_id = _safe_int(payload.get("tipo_menu_id"))
     sector_id = _safe_int(payload.get("sector_id"))
 
     # --- 2. DNI ---
-    if not dni:
-        errors["dni"] = "El DNI es un campo obligatorio."
-    elif not re.fullmatch(r"[0-9]{7,8}", dni):
-        errors["dni"] = "El DNI debe contener entre 7 y 8 dígitos numéricos."
-    else:
+    dni = validar_dni(errors, "dni", payload.get("dni"))
+    if dni:
         if dnis_conocidos is not None:
             duplicado = dni in dnis_conocidos
         else:
@@ -138,19 +108,12 @@ def _validate_person_payload(
             cleaned_data["dni"] = dni
 
     # --- 3. Nombre y apellido ---
-    if not nombre:
-        errors["nombre"] = "El nombre es un campo obligatorio."
-    elif len(nombre) > MAX_LONGITUD_NOMBRE:
-        errors["nombre"] = f"El nombre no puede superar los {MAX_LONGITUD_NOMBRE} caracteres."
-    else:
-        cleaned_data["nombre"] = nombre
-
-    if not apellido:
-        errors["apellido"] = "El apellido es un campo obligatorio."
-    elif len(apellido) > MAX_LONGITUD_NOMBRE:
-        errors["apellido"] = f"El apellido no puede superar los {MAX_LONGITUD_NOMBRE} caracteres."
-    else:
-        cleaned_data["apellido"] = apellido
+    for campo, etiqueta in (("nombre", "El nombre"), ("apellido", "El apellido")):
+        valor = validar_texto(
+            errors, campo, payload.get(campo), etiqueta, maximo=MAX_LONGITUD_NOMBRE
+        )
+        if valor:
+            cleaned_data[campo] = valor
 
     # --- 4. Tipo de personal ---
     tipo_personal = None
@@ -167,7 +130,7 @@ def _validate_person_payload(
     if tipo_menu_id is None:
         errors["tipo_menu"] = "Debe seleccionar un tipo de menú."
     else:
-        tipo_menu = session.get(TipoMenu, tipo_menu_id)
+        tipo_menu = obtener_tipo_menu_por_id(tipo_menu_id)
         if not tipo_menu:
             errors["tipo_menu"] = "El tipo de menú seleccionado no existe."
         else:
@@ -184,7 +147,7 @@ def _validate_person_payload(
             else:
                 cleaned_data["sector_id"] = None
         else:
-            sector = session.get(Sectores, sector_id)
+            sector = obtener_sector_por_id(sector_id)
             if not sector:
                 errors["sector"] = "El sector seleccionado no existe."
             elif not sector.activo and (
@@ -194,7 +157,7 @@ def _validate_person_payload(
             else:
                 cleaned_data["sector_id"] = sector.id
 
-    cleaned_data["is_active"] = _parse_bool(payload.get("is_active"), default=True)
+    cleaned_data["is_active"] = parsear_bool(payload.get("is_active"), default=True)
 
     return len(errors) == 0, errors, cleaned_data
 
@@ -270,7 +233,7 @@ def crear_personal(payload: dict, usuario_actual: dict = None):
         payload["sector_id"] = sector_jefe_id
 
     # 3. Validación de campos
-    is_valid, errors, cleaned_data = _validate_person_payload(payload, db.session)
+    is_valid, errors, cleaned_data = _validate_person_payload(payload)
     if not is_valid:
         return False, None, errors
 
@@ -324,7 +287,7 @@ def actualizar_personal(person_id: int, payload: dict, usuario_actual: dict = No
     }
 
     is_valid, errors, cleaned_data = _validate_person_payload(
-        payload_completo, db.session, existing_person=persona
+        payload_completo, existing_person=persona
     )
     if not is_valid:
         return False, None, errors
@@ -411,7 +374,7 @@ def listar_personal_por_sector(
 
     Devuelve (exito, tipo_error, resultado).
     """
-    sector = db.session.get(Sectores, sector_id)
+    sector = obtener_sector_por_id(sector_id)
     if not sector:
         return False, "not_found", f"El sector con ID {sector_id} no existe."
 
@@ -511,13 +474,13 @@ def importar_personal_csv(file_stream):
         reporte["rechazados_cant"] += 1
         reporte["errores_detalle"].append({"fila": fila_nro, "dni": dni, "error": mensaje})
 
-    mapa_sectores = {s.nombre.strip().lower(): s.id for s in db.session.query(Sectores).all()}
-    mapa_tipos_personal = {tp.nombre.strip().lower(): tp.id for tp in db.session.query(TipoPersonal).all()}
-    mapa_tipos_menu = {tm.nombre.strip().lower(): tm.id for tm in db.session.query(TipoMenu).all()}
+    mapa_sectores = {s.nombre.strip().lower(): s.id for s in listar_sectores()}
+    mapa_tipos_personal = {tp.nombre.strip().lower(): tp.id for tp in listar_tipos_personal()}
+    mapa_tipos_menu = {tm.nombre.strip().lower(): tm.id for tm in listar_tipos_menu()}
 
     # Una sola consulta con todos los DNIs existentes; se va completando con
     # los que se aceptan del archivo para detectar duplicados dentro del CSV.
-    dnis_conocidos = {str(d).strip() for (d,) in db.session.query(Personal.dni).all()}
+    dnis_conocidos = personal_repository.listar_dnis()
 
     contenido = _leer_contenido_csv(file_stream)
     reader = csv.DictReader(io.StringIO(contenido), delimiter=_detectar_delimitador(contenido))
@@ -530,12 +493,12 @@ def importar_personal_csv(file_stream):
         # Normalizar encabezados (espacios/mayúsculas) y valores None
         fila = {(k or "").strip().lower(): v for k, v in fila_cruda.items()}
 
-        dni = _clean_str(fila.get("dni"))
-        nombre = _clean_str(fila.get("nombre"))
-        apellido = _clean_str(fila.get("apellido"))
-        txt_tipo_personal = _clean_str(fila.get("tipo_personal"))
-        txt_sector = _clean_str(fila.get("sector"))
-        txt_tipo_menu = _clean_str(fila.get("tipo_menu"))
+        dni = limpiar_texto(fila.get("dni"))
+        nombre = limpiar_texto(fila.get("nombre"))
+        apellido = limpiar_texto(fila.get("apellido"))
+        txt_tipo_personal = limpiar_texto(fila.get("tipo_personal"))
+        txt_sector = limpiar_texto(fila.get("sector"))
+        txt_tipo_menu = limpiar_texto(fila.get("tipo_menu"))
 
         tipo_personal_id = mapa_tipos_personal.get(txt_tipo_personal.lower())
         sector_id = mapa_sectores.get(txt_sector.lower()) if txt_sector else None
@@ -564,7 +527,7 @@ def importar_personal_csv(file_stream):
         }
 
         es_valido, errores_dict, cleaned_data = _validate_person_payload(
-            payload, db.session, dnis_conocidos=dnis_conocidos
+            payload, dnis_conocidos=dnis_conocidos
         )
         if not es_valido:
             rechazar(i, dni, " | ".join(f"{campo}: {msj}" for campo, msj in errores_dict.items()))
@@ -588,7 +551,6 @@ def importar_personal_csv(file_stream):
         try:
             personal_repository.guardar_varios_personal(nuevas_personas)
         except Exception:
-            db.session.rollback()
             reporte["importados"] = 0
             reporte["rechazados_cant"] = reporte["procesados"]
             reporte["errores_detalle"].append({
