@@ -1,39 +1,25 @@
 import re
+from sqlalchemy.exc import SQLAlchemyError
 
-from src.core.Repository.usuarios_repository import (
-    obtener_usuario_por_id,
-    email_en_uso_por_otro,
-    crear_usuario as repo_crear_usuario,
-    editar_usuario as repo_editar_usuario
+from src.core.services.validaciones import (
+    PATRON_NOMBRE_PERSONA,
+    a_entero,
+    validar_dni,
+    validar_email,
+    validar_texto,
 )
+from src.core.Repository import usuarios_repository as repo
 from src.core.Repository.roles_repository import obtener_rol_por_id
 from src.core.Repository.sectores_repository import obtener_sector_por_id
 from src.core.models.usuarios import Usuarios
 
 ROL_JEFE = "Jefe de Servicio"
+ROL_ADMIN_ID = 1
 NOMBRE_MAX = 50
 EMAIL_MAX = 100
 MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_BYTES = 72  # bcrypt solo considera los primeros 72 bytes
 
-PATRON_NOMBRE = re.compile(r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:[ '\-][A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*$")
-PATRON_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-PATRON_DNI = re.compile(r"^\d{7,8}$")
-
-
-def _texto(valor) -> str:
-    """Devuelve el valor sin espacios en los bordes si es texto; si no, cadena vacía."""
-    return valor.strip() if isinstance(valor, str) else ""
-
-
-def _entero(valor) -> int | None:
-    """Convierte a entero un número o un texto numérico; devuelve None si no se puede."""
-    if isinstance(valor, bool) or not isinstance(valor, (int, str)):
-        return None
-    try:
-        return int(valor)
-    except ValueError:
-        return None
 
 
 def validar_datos_usuario(datos: dict, usuario_id: int | None = None) -> tuple[dict, dict]:
@@ -49,36 +35,26 @@ def validar_datos_usuario(datos: dict, usuario_id: int | None = None) -> tuple[d
     errores, limpio = {}, {}
 
     for campo, etiqueta in (("nombre", "El nombre"), ("apellido", "El apellido")):
-        valor = _texto(datos.get(campo))
-        if not valor:
-            errores[campo] = f"{etiqueta} es obligatorio."
-        elif len(valor) > NOMBRE_MAX:
-            errores[campo] = f"{etiqueta} no puede superar los {NOMBRE_MAX} caracteres."
-        elif not PATRON_NOMBRE.match(valor):
-            errores[campo] = f"{etiqueta} solo puede contener letras, espacios, guiones y apóstrofes."
-        else:
+        valor = validar_texto(
+            errores, campo, datos.get(campo), etiqueta, maximo=NOMBRE_MAX,
+            patron=PATRON_NOMBRE_PERSONA,
+            msg_patron=f"{etiqueta} solo puede contener letras, espacios, guiones y apóstrofes.",
+        )
+        if valor:
             limpio[campo] = valor
 
-    email = _texto(datos.get("email"))
-    if not email:
-        errores["email"] = "El email es obligatorio."
-    elif len(email) > EMAIL_MAX or not PATRON_EMAIL.match(email):
-        errores["email"] = "El email no tiene un formato válido."
-    elif email_en_uso_por_otro(email, usuario_id or 0):
+    email = validar_email(errores, "email", datos.get("email"))
+    if email and repo.email_en_uso_por_otro(email, usuario_id or 0):
         errores["email"] = "El email ya está en uso por otro usuario."
-    else:
+    elif email:
         limpio["email"] = email
-
-    dni = _texto(datos.get("dni"))
-    if not dni:
-        errores["dni"] = "El DNI es obligatorio."
-    elif not PATRON_DNI.match(dni):
-        errores["dni"] = "El DNI debe tener 7 u 8 dígitos."
-    else:
+   
+    dni = validar_dni(errores, "dni", datos.get("dni"))
+    if dni:
         limpio["dni"] = dni
 
     rol = None
-    rol_id = _entero(datos.get("rol_id"))
+    rol_id = a_entero(datos.get("rol_id"))
     if rol_id is None:
         errores["rol_id"] = "El rol es obligatorio."
     else:
@@ -92,7 +68,7 @@ def validar_datos_usuario(datos: dict, usuario_id: int | None = None) -> tuple[d
     limpio["sector_id"] = None
     sector_raw = datos.get("sector_id")
     if rol and rol.nombre == ROL_JEFE and sector_raw not in (None, ""):
-        sector_id = _entero(sector_raw)
+        sector_id = a_entero(sector_raw)
         sector = obtener_sector_por_id(sector_id) if sector_id is not None else None
         if sector is None:
             errores["sector_id"] = "El sector seleccionado no existe."
@@ -124,7 +100,7 @@ def editar_usuario(usuario_id: int, datos: dict) -> tuple[Usuarios | None, dict]
 
     Devuelve (usuario_actualizado, errores).
     """
-    usuario = obtener_usuario_por_id(usuario_id)
+    usuario = repo.obtener_usuario_por_id(usuario_id)
     if usuario is None:
         return None, {"usuario": "Usuario no encontrado."}
 
@@ -132,7 +108,8 @@ def editar_usuario(usuario_id: int, datos: dict) -> tuple[Usuarios | None, dict]
     if errores:
         return usuario, errores
 
-    return repo_editar_usuario(usuario_id, **limpio), {}
+    return repo.editar_usuario(usuario_id, **limpio), {}
+
 
 def crear_usuario(datos: dict) -> tuple[Usuarios | None, dict]:
     """Crea un usuario nuevo con los datos proporcionados. Valida los datos antes de guardar.
@@ -144,4 +121,32 @@ def crear_usuario(datos: dict) -> tuple[Usuarios | None, dict]:
         return None, errores
 
     contrasena = limpio.pop("contrasena")
-    return repo_crear_usuario(Usuarios(**limpio, contrasena_hash=contrasena, activo=True)), {}
+    return repo.crear_usuario(Usuarios(**limpio, contrasena_hash=contrasena, activo=True)), {}
+
+
+
+def cambiar_estado(usuario_id: int) -> tuple[Usuarios | None, str | None]:
+    """Bloquea o desbloquea un usuario según su estado actual.
+
+    Un Administrador activo no se puede bloquear.
+
+    Devuelve (usuario, error). Si hay error, el usuario no se modificó.
+    """
+    usuario = repo.obtener_usuario_por_id(usuario_id)
+    if usuario is None:
+        return None, "El usuario no existe."
+
+    if usuario.rol_id == ROL_ADMIN_ID and usuario.activo:
+        return usuario, "Por cuestiones de seguridad, los usuarios con rol Administrador no pueden ser bloqueados."
+
+    return repo.cambiar_estado_usuario(usuario_id, not usuario.activo), None
+
+
+def eliminar_usuario(usuario_id: int) -> str | None:
+    """Elimina un usuario. Devuelve el mensaje de error, o None si se eliminó."""
+    try:
+        existia = repo.eliminar_usuario(usuario_id)
+    except SQLAlchemyError:
+        return "No se puede eliminar el usuario porque tiene registros asociados."
+
+    return None if existia else "El usuario no existe."

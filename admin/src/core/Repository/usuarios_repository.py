@@ -105,3 +105,35 @@ def editar_usuario(id: int, **campos) -> Usuarios | None:
     db.session.commit()
     return usuario
 
+
+def cambiar_estado_usuario(id: int, activo: bool) -> Usuarios | None:
+    """Activa o bloquea un usuario. Devuelve None si no existe."""
+    usuario = db.session.query(Usuarios).get(id)
+    if usuario is None:
+        return None
+
+    usuario.activo = activo
+    db.session.commit()
+    return usuario
+
+
+def eliminar_usuario(id: int) -> bool:
+    """Elimina un usuario. Devuelve False si no existe.
+
+    Si la base rechaza el borrado (por ejemplo, porque tiene registros
+    asociados) deshace la operación y vuelve a lanzar el error para que
+    lo maneje el service.
+    """
+    usuario = db.session.query(Usuarios).get(id)
+    if usuario is None:
+        return False
+
+    try:
+        db.session.delete(usuario)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    return True
+
+

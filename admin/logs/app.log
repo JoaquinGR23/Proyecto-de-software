@@ -785,3 +785,106 @@ WHERE cupos.id = %(pk_1)s::INTEGER]
 2026-10-18 01:56:05 INFO werkzeug: 127.0.0.1 - - [18/Oct/2026 01:56:05] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
 2026-10-18 01:56:12 INFO werkzeug: 127.0.0.1 - - [18/Oct/2026 01:56:12] "GET /admin/perfil HTTP/1.1" 200 -
 2026-10-18 01:56:12 INFO werkzeug: 127.0.0.1 - - [18/Oct/2026 01:56:12] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 22:32:27 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-02 22:32:27 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-02 22:32:28 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-02 22:32:28 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-02 22:32:28 INFO werkzeug:  * Restarting with stat
+2026-11-02 22:32:29 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-02 22:32:29 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-02 22:32:29 WARNING werkzeug:  * Debugger is active!
+2026-11-02 22:32:29 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-02 22:32:44 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:32:44] "GET /docs/ HTTP/1.1" 200 -
+2026-11-02 22:32:44 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:32:44] "GET /docs/index.css HTTP/1.1" 200 -
+2026-11-02 22:32:44 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:32:44] "GET /docs/swagger-ui.css HTTP/1.1" 200 -
+2026-11-02 22:32:44 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:32:44] "GET /docs/swagger-ui-standalone-preset.js HTTP/1.1" 200 -
+2026-11-02 22:32:44 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:32:44] "GET /docs/swagger-ui-bundle.js HTTP/1.1" 200 -
+2026-11-02 22:32:45 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:32:45] "GET /api/v1/swagger.json HTTP/1.1" 200 -
+2026-11-02 22:32:45 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:32:45] "GET /docs/favicon-32x32.png HTTP/1.1" 200 -
+2026-11-02 22:32:53 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:32:53] "GET /auth/ HTTP/1.1" 200 -
+2026-11-02 22:32:53 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:32:53] "GET /static/styles.css HTTP/1.1" 200 -
+2026-11-02 22:32:54 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:32:54] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+2026-11-02 22:34:11 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\usuario_service.py', reloading
+2026-11-02 22:34:12 INFO werkzeug:  * Restarting with stat
+2026-11-02 22:34:13 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-02 22:34:13 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-02 22:34:13 WARNING werkzeug:  * Debugger is active!
+2026-11-02 22:34:13 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-02 22:34:18 INFO src.web.controllers.auth: Login web éxito actor_id=2 email=user2@example.com rol=Administrador
+2026-11-02 22:34:18 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:34:18] "[32mPOST /auth/authenticate HTTP/1.1[0m" 302 -
+2026-11-02 22:34:18 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:34:18] "GET /admin/dashboard HTTP/1.1" 200 -
+2026-11-02 22:34:18 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:34:18] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 22:34:22 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:34:22] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-11-02 22:34:22 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:34:22] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 22:34:24 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:34:24] "GET /admin/usuarios/crear HTTP/1.1" 200 -
+2026-11-02 22:34:24 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:34:24] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 22:34:55 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:34:55] "[31m[1mPOST /admin/usuarios/crear HTTP/1.1[0m" 400 -
+2026-11-02 22:34:55 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:34:55] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 22:35:57 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:35:57] "[31m[1mPOST /admin/usuarios/crear HTTP/1.1[0m" 400 -
+2026-11-02 22:35:57 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:35:57] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 22:36:10 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:36:10] "[31m[1mPOST /admin/usuarios/crear HTTP/1.1[0m" 400 -
+2026-11-02 22:36:10 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:36:10] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 22:37:56 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\usuario_service.py', reloading
+2026-11-02 22:37:57 INFO werkzeug:  * Restarting with stat
+2026-11-02 22:37:58 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-02 22:37:58 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-02 22:37:58 WARNING werkzeug:  * Debugger is active!
+2026-11-02 22:37:58 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-02 22:38:17 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:38:17] "[31m[1mPOST /admin/usuarios/crear HTTP/1.1[0m" 400 -
+2026-11-02 22:38:17 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 22:38:17] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 22:42:06 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\Repository\\usuarios_repository.py', reloading
+2026-11-02 22:42:06 INFO werkzeug:  * Restarting with stat
+2026-11-02 23:04:33 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-02 23:04:33 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-02 23:04:34 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-02 23:04:34 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-02 23:04:34 INFO werkzeug:  * Restarting with stat
+2026-11-02 23:04:34 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-02 23:04:34 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-02 23:04:35 WARNING werkzeug:  * Debugger is active!
+2026-11-02 23:04:35 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-02 23:04:35 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:35] "GET /admin/dashboard HTTP/1.1" 200 -
+2026-11-02 23:04:35 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:35] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:04:38 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:38] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-11-02 23:04:38 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:38] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:04:39 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:39] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-11-02 23:04:39 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:39] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:04:42 INFO src.web.controllers.admin: Toggle usuario actor_id=2 actor_email=user2@example.com target_user_id=8 nuevo_estado=bloqueado
+2026-11-02 23:04:42 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:42] "[32mPOST /admin/usuarios/toggle/8 HTTP/1.1[0m" 302 -
+2026-11-02 23:04:42 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:42] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-11-02 23:04:42 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:42] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:04:46 INFO src.web.controllers.admin: Toggle usuario actor_id=2 actor_email=user2@example.com target_user_id=6 nuevo_estado=bloqueado
+2026-11-02 23:04:46 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:46] "[32mPOST /admin/usuarios/toggle/6 HTTP/1.1[0m" 302 -
+2026-11-02 23:04:46 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:46] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-11-02 23:04:46 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:46] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:04:49 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:49] "GET /admin/usuarios/editar/8 HTTP/1.1" 200 -
+2026-11-02 23:04:49 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:49] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:04:52 INFO src.web.controllers.admin: Editar usuario actor_id=2 actor_email=user2@example.com target_user_id=8 campos_cambiados=['nombre']
+2026-11-02 23:04:52 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:52] "[32mPOST /admin/usuarios/editar/8 HTTP/1.1[0m" 302 -
+2026-11-02 23:04:52 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:52] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-11-02 23:04:52 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:04:52] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:05:00 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:05:00] "GET /admin/usuarios/editar/7 HTTP/1.1" 200 -
+2026-11-02 23:05:00 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:05:00] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:05:04 INFO src.web.controllers.admin: Editar usuario actor_id=2 actor_email=user2@example.com target_user_id=7 campos_cambiados=['dni']
+2026-11-02 23:05:04 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:05:04] "[32mPOST /admin/usuarios/editar/7 HTTP/1.1[0m" 302 -
+2026-11-02 23:05:04 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:05:04] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-11-02 23:05:04 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:05:04] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:05:06 INFO src.web.controllers.admin: Toggle usuario actor_id=2 actor_email=user2@example.com target_user_id=6 nuevo_estado=desbloqueado
+2026-11-02 23:05:06 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:05:06] "[32mPOST /admin/usuarios/toggle/6 HTTP/1.1[0m" 302 -
+2026-11-02 23:05:06 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:05:06] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-11-02 23:05:06 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:05:06] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:05:21 INFO src.web.controllers.admin: Eliminar usuario actor_id=2 actor_email=user2@example.com target_user_id=8
+2026-11-02 23:05:21 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:05:21] "[32mPOST /admin/usuarios/eliminar/8 HTTP/1.1[0m" 302 -
+2026-11-02 23:05:21 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:05:21] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-11-02 23:05:21 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:05:21] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:07:03 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:07:03] "GET /admin/sectores/ HTTP/1.1" 200 -
+2026-11-02 23:07:03 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:07:03] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:07:08 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:07:08] "GET /admin/dashboard HTTP/1.1" 200 -
+2026-11-02 23:07:08 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:07:08] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:07:11 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:07:11] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-11-02 23:07:11 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:07:11] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-02 23:07:18 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:07:18] "[32mPOST /admin/usuarios/eliminar/4 HTTP/1.1[0m" 302 -
+2026-11-02 23:07:18 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:07:18] "GET /admin/dashboard/usuarios HTTP/1.1" 200 -
+2026-11-02 23:07:18 INFO werkzeug: 127.0.0.1 - - [02/Nov/2026 23:07:18] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
