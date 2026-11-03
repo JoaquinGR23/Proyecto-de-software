@@ -8,7 +8,7 @@ from src.core.bcrypt import bcrypt
 from src.web.config import config, configure_logging
 from src.web.handlers import error
 from src.web.middleware.mantenimiento import registrar_mantenimiento_middleware
-
+from werkzeug.exceptions import HTTPException
 
 
 #funciones globales para vistas
@@ -91,6 +91,7 @@ def create_app(env="development", static_folder="../../static"):
     app.register_blueprint(personal_bp)
     app.register_blueprint(tipos_menu_bp)
     app.register_blueprint(usuarios_api_bp)
+    app.register_error_handler(HTTPException, error.http_exception)
 
     # --- CONFIGURACIÓN GLOBAL DE SWAGGER ---
     SWAGGER_URL = '/docs'  # URL donde vas a entrar a ver los botones

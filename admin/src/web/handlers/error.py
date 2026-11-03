@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from flask import render_template, request
+from werkzeug.exceptions import HTTPException
 import logging
 
 from src.web.handlers.api.errores_api import api_error
@@ -82,3 +83,21 @@ def forbidden(e):
         description="No tienes permiso para acceder a esta página. Por favor, verifica tus credenciales o contacta al administrador si crees que esto es un error."
     )
     return render_template('error.html', error=error), 403
+
+MENSAJES_HTTP = {
+    400: "Solicitud inválida. Verifique que el cuerpo sea un JSON válido.",
+    415: "Tipo de contenido no soportado. Use application/json.",
+}
+
+
+def http_exception(e: HTTPException):
+    """Manejador genérico para errores HTTP sin handler específico (400, 415, 413, etc.).
+
+    En rutas /api/ devuelve el formato unificado; en el resto de las rutas
+    devuelve la respuesta por defecto de Flask.
+    """
+    if request.path.startswith('/api/'):
+        codigo = e.code or 500
+        mensaje = MENSAJES_HTTP.get(codigo, e.description or e.name)
+        return api_error(codigo, mensaje)
+    return e
