@@ -57,11 +57,7 @@ def api_crear_usuario():
 
     nuevo, errores = service_crear_usuario(datos)
     if errores:
-        return jsonify({
-            "status": "error",
-            "message": "Error de validación en los datos proporcionados.",
-            "errors": errores
-        }), 400
+        return api_error(400, "Error de validación en los datos proporcionados.", errors=errores)
 
     return jsonify({
         "status": "success",
@@ -90,11 +86,7 @@ def api_editar_usuario(user_id):
 
     # 4. Si el servicio devuelve errores de validación, respondemos con un Bad Request (400)
     if errores:
-        return jsonify({
-            "status": "error",
-            "message": "Error de validación en los datos proporcionados.",
-            "errors": errores
-        }), 400
+        return api_error(400, "Error de validación en los datos proporcionados.", errors=errores)
 
     # 5. Respuesta exitosa con el estado del usuario modificado
     return jsonify({

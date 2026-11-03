@@ -107,25 +107,22 @@ def api_login():
     from src.core.Repository.ajuste_repository import obtener_ajustes
     ajustes = obtener_ajustes()
     if ajustes and ajustes.sitio_deshabilitado:
-        return jsonify({
-            "status": "error",
-            "message": ajustes.mensaje_mantenimiento
-        }), 503
+        return api_error(503, ajustes.mensaje_mantenimiento)
 
     datos = request.get_json(silent=True)
     if not isinstance(datos, dict):
-        return jsonify({"status": "error", "message": "El cuerpo debe ser un JSON con email y password"}), 400
+        return api_error(400, "El cuerpo debe ser un JSON con email y password")
     email = datos.get("email")
     password = datos.get("password")
     if not isinstance(email, str) or not isinstance(password, str):
-        return jsonify({"status": "error", "message": "email y password son obligatorios y deben ser texto"}), 400
+        return api_error(400, "email y password son obligatorios y deben ser texto")
 
     user = autenticar_usuario(email, password)
     if user is None:
         logger.warning("Login API fallo email=%s motivo=credenciales_invalidas", email)
-        return jsonify({"status": "error", "message": "Usuario o contraseña incorrectos"}), 401
+        return api_error(401, "Usuario o contraseña incorrectos")
     if not user.activo:
-        return jsonify({"status": "error", "message": "Usuario inactivo"}), 401
+        return api_error(401, "Usuario inactivo")
     # La API no usa session. Genera un Token JWT y lo devuelve
     token = jwt.encode({
         "user_id": user.id,
@@ -164,7 +161,7 @@ def api_me():
     """Devuelve los datos del usuario autenticado (401 si fue bloqueado o no existe)."""
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or not usuario.activo:
-        return jsonify({"status": "error", "message": "Usuario inexistente o bloqueado"}), 401
+        return api_error(401, "Usuario inexistente o bloqueado")
 
     sector_data = None
     if usuario.sector:

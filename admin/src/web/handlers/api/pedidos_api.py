@@ -62,11 +62,7 @@ def api_crear_pedido():
     libres = [f for f in fechas if f not in ocupadas]
     omitidos = [f.isoformat() for f in fechas if f in ocupadas]
     if not libres:
-        return jsonify({
-            "status": "error",
-            "message": "Su sector ya tiene un pedido para todas las fechas indicadas",
-            "omitidos": omitidos,
-        }), 409
+        return api_error(409, "Su sector ya tiene un pedido para todas las fechas indicadas", errors={"omitidos": omitidos})
 
     lotes = []
     for fecha in libres:

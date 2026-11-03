@@ -78,16 +78,10 @@ def api_registrar_entrega():
         }), 201
 
     except ValueError as e:
-        return jsonify({
-            "status": "error",
-            "message": str(e)
-        }), 400
+        return api_error(400, str(e))
         
     except KeyError as e:
-        return jsonify({
-            "status": "error",
-            "message": str(e)
-        }), 409
+        return api_error(409, str(e))
 
     except Exception:
         # El manejador global de 500 para /api/ devolverá JSON
@@ -105,10 +99,7 @@ def api_obtener_detalle_entrega(delivery_id):
     entrega = obtener_detalle_entrega(delivery_id)
     
     if entrega is None:
-        return jsonify({
-            "status": "error",
-            "message": f"La entrega con ID {delivery_id} no existe."
-        }), 404
+        return api_error(404, f"La entrega con ID {delivery_id} no existe.")
         
     return jsonify({
         "status": "success",

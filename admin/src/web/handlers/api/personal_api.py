@@ -45,9 +45,7 @@ def listar_personal_api():
     parametros_invalidos = parametros_recibidos - FILTROS_PERMITIDOS
 
     if parametros_invalidos:
-        return jsonify({
-            "error": f"Filtros no permitidos o inválidos: {', '.join(parametros_invalidos)}"
-        }), 400
+        return api_error(400, f"Filtros no permitidos o inválidos: {', '.join(parametros_invalidos)}")
 
     # 1. Validar tipos de datos de los parámetros recibidos
     raw_sector = request.args.get('sector')
@@ -151,9 +149,7 @@ def obtener_persona_api(person_id):
         return api_error(404, "Persona no encontrada")
 
     if error == "forbidden":
-        return jsonify({
-            "error": "No tiene permisos para acceder a la información de personal de otro sector."
-        }), 403
+        return api_error(403, "No tiene permisos para acceder a la información de personal de otro sector.")
 
     resultado = {
         "id": persona.id,
@@ -198,23 +194,14 @@ def crear_persona_api():
     if not exito:
         # 1. Permisos insuficientes (Jefe de Servicio intentando crear Residentes o en otro sector)
         if "permisos" in errores:
-            return jsonify({
-                "error": "Permisos insuficientes",
-                "mensaje": errores["permisos"]
-            }), 403
+            return api_error(403, errores["permisos"])
 
         # 2. Conflicto por DNI existente
         if "dni_existente" in errores:
-            return jsonify({
-                "error": "Conflicto de datos",
-                "detalles": errores
-            }), 409
+            return api_error(409, "Conflicto de datos", errors=errores)
 
         # 3. Errores de validación de campos
-        return jsonify({
-            "error": "Error de validación",
-            "detalles": errores
-        }), 400
+        return api_error(400, "Error de validación", errors=errores)
 
     # Respuesta exitosa
     resultado = {
@@ -267,23 +254,14 @@ def editar_persona_api(person_id):
 
         # 2. Permisos insuficientes (intentó editar residente, persona ajena o modificar sector)
         if "permisos" in errores:
-            return jsonify({
-                "error": "Permisos insuficientes",
-                "mensaje": errores["permisos"]
-            }), 403
+            return api_error(403, errores["permisos"])
 
         # 3. Conflicto por DNI existente
         if "dni_existente" in errores:
-            return jsonify({
-                "error": "Conflicto de datos",
-                "detalles": errores
-            }), 409
+            return api_error(409, "Conflicto de datos", errors=errores)
 
         # 4. Datos de entrada inválidos
-        return jsonify({
-            "error": "Datos de entrada inválidos",
-            "detalles": errores
-        }), 400
+        return api_error(400, "Datos de entrada inválidos", errors=errores)
 
     # Respuesta exitosa
     resultado = {
@@ -329,16 +307,10 @@ def eliminar_persona_api(person_id):
 
     if not exito:
         if accion == "not_found":
-            return jsonify({
-                "error": "Recurso no encontrado",
-                "mensaje": mensaje
-            }), 404
+            return api_error(404, mensaje)
 
         if accion == "forbidden":
-            return jsonify({
-                "error": "Permisos insuficientes",
-                "mensaje": mensaje
-            }), 403
+            return api_error(403, mensaje)
 
     return jsonify({"mensaje": mensaje, "accion": accion}), 200
 
@@ -368,10 +340,7 @@ def listar_personal_por_sector_api(sector_id):
         try:
             fecha_consulta = datetime.strptime(fecha_str, "%Y-%m-%d").date()
         except ValueError:
-            return jsonify({
-                "error": "Error de validación",
-                "mensaje": "El formato de la fecha debe ser YYYY-MM-DD."
-            }), 400
+            return api_error(400, "El formato de la fecha debe ser YYYY-MM-DD.")
     else:
         fecha_consulta = date.today()
 
@@ -391,16 +360,10 @@ def listar_personal_por_sector_api(sector_id):
 
     if not exito:
         if tipo_error == "not_found":
-            return jsonify({
-                "error": "Recurso no encontrado",
-                "mensaje": resultado
-            }), 404
+            return api_error(404, resultado)
 
         if tipo_error == "forbidden":
-            return jsonify({
-                "error": "Permisos insuficientes",
-                "mensaje": resultado
-            }), 403
+            return api_error(403, resultado)
 
     # 3. Formatear la respuesta
     sector = resultado["sector"]

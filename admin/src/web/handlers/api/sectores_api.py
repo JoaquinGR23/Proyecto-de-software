@@ -51,10 +51,7 @@ def listar_sectores_api():
     # 1. Validar el parámetro 'estado'
     estado, errores = validar_estado_api(request.args.get('estado'))
     if errores:
-        return jsonify({
-            "status": "error",
-            "message": errores["estado"]
-        }), 400
+        return api_error(400, errores.get("estado", "Parámetro estado inválido"))
 
     # --- Paginación (el tamaño sale de Ajustes, con tope de 25 por el enunciado) ---
     pagina = max(request.args.get('page', 1, type=int) or 1, 1)
@@ -94,9 +91,6 @@ def obtener_sector_api(sector_id):
 
     sector = obtener_sector_por_id(sector_id)
     if not sector:
-        return jsonify({
-            "status": "error",
-            "message": f"No existe un sector con ID {sector_id}."
-        }), 404
+        return api_error(404, f"No existe un sector con ID {sector_id}.")
 
     return jsonify({"data": _sector_a_dict(sector, completo=True)}), 200
