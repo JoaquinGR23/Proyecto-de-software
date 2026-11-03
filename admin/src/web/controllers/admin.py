@@ -1,4 +1,5 @@
 import logging
+import math
 
 from flask import Blueprint, render_template, redirect, url_for, request, flash, abort, session
 #decoradores
@@ -24,11 +25,7 @@ from src.core.services.cupo_service import (
     listar_cupos as service_listar_cupos,
     eliminar_cupo as service_eliminar_cupo,
 )
-from src.core.services.usuario_service import (
-    crear_usuario as service_crear_usuario,
-    editar_usuario as service_editar_usuario,
-)
-import re, math
+
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
@@ -169,24 +166,7 @@ def admin_actualizar_usuario(user_id):
     datos = request.form.to_dict()
     roles = listar_roles()
     sectores = listar_sectores()
-    errores = {}
-
-    # Validaciones básicas de edición
-    if not datos.get('nombre', '').strip():
-        errores['nombre'] = "El nombre es obligatorio."
-    if not datos.get('apellido', '').strip():
-        errores['apellido'] = "El apellido es obligatorio."
-    if '@' not in datos.get('email', ''):
-        errores['email'] = "El correo electrónico debe contener @."
-    if not re.match(r'^\d{7,8}$', datos.get('dni', '')):
-        errores['dni'] = "El DNI debe tener 7 u 8 números."
-
     contrasena = datos.get('contrasena', '')
-    if contrasena and contrasena != datos.get('confirmar_contrasena', ''):
-        errores['contrasena'] = "Las contraseñas nuevas no coinciden."
-
-    if errores:
-        return render_template('admin/form_usuario.html', usuario=usuario, roles=roles, sectores=sectores, errores=errores), 400
 
     # Determinar campos que realmente cambiaron (comparando valor anterior vs nuevo)
     campos_cambiados = []
