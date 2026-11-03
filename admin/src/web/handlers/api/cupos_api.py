@@ -27,6 +27,26 @@ def _serializar_cupo(cupo):
         "updated_at": cupo.updated_at.isoformat() if cupo.updated_at else None,
     }
 
+def _errores_por_campo(errores):
+    """Mapea mensajes de ErrorDetalle a campos de cupo."""
+    campo_mapa = {
+        "El sector es obligatorio.": "sector_id",
+        "El sector seleccionado no es válido.": "sector_id",
+        "El sector seleccionado no existe.": "sector_id",
+        "No se puede crear un cupo para un sector inactivo.": "sector_id",
+        "El tipo de comida es obligatorio.": "tipo_comida",
+        "El tipo de comida es inválido.": "tipo_comida",
+        "La cantidad es obligatoria.": "cantidad",
+        "La cantidad debe ser un número entero.": "cantidad",
+        "La cantidad debe ser mayor a cero.": "cantidad",
+    }
+    errors_dict = {}
+    for e in errores:
+        campo = campo_mapa.get(e.mensaje)
+        if campo:
+            errors_dict.setdefault(campo, []).append(e.mensaje)
+    return errors_dict
+
 def _aplicar_filtro_sector(filtros: dict, usuario_actual: dict) -> dict:
     """Aplica filtro de sector según rol. Jefe de Servicio: solo su sector (o lista vacía si no tiene)."""
     rol = usuario_actual.get("rol")
@@ -141,9 +161,10 @@ def crear_quota():
     datos = request.get_json() or {}
 
     # Validaciones básicas de campos requeridos
-    for campo in ("sector_id", "tipo_comida", "cantidad"):
-        if campo not in datos:
-            return api_error(400, f"Campo requerido: {campo}")
+    faltantes = [c for c in ("sector_id", "tipo_comida", "cantidad") if c not in datos]
+    if faltantes:
+        errors = {c: ["Campo requerido."] for c in faltantes}
+        return api_error(400, "Campos requeridos faltantes", errors=errors)
 
     # Delegar validaciones al servicio (usa módulo de validaciones aparte)
     cupo_creado, errores = service_crear_cupo(datos)
@@ -153,22 +174,7 @@ def crear_quota():
         if any(e.codigo == "unicidad" for e in errores):
             return api_error(409, errores[0].mensaje)
         # Mapear errores de validación a campos
-        campo_mapa = {
-            "El sector es obligatorio.": "sector_id",
-            "El sector seleccionado no es válido.": "sector_id",
-            "El sector seleccionado no existe.": "sector_id",
-            "No se puede crear un cupo para un sector inactivo.": "sector_id",
-            "El tipo de comida es obligatorio.": "tipo_comida",
-            "El tipo de comida es inválido.": "tipo_comida",
-            "La cantidad es obligatoria.": "cantidad",
-            "La cantidad debe ser un número entero.": "cantidad",
-            "La cantidad debe ser mayor a cero.": "cantidad",
-        }
-        errors_dict = {}
-        for e in errores:
-            campo = campo_mapa.get(e.mensaje)
-            if campo:
-                errors_dict.setdefault(campo, []).append(e.mensaje)
+        errors_dict = _errores_por_campo(errores)
         if errors_dict:
             return api_error(400, "Datos de cupo inválidos", errors=errors_dict)
         return api_error(400, errores[0].mensaje)
@@ -205,9 +211,10 @@ def actualizar_quota(cupo_id):
         return api_error(400, "Sin datos para actualizar")
 
     # Exigir los mismos campos que la creación
-    for campo in ("sector_id", "tipo_comida", "cantidad"):
-        if campo not in datos:
-            return api_error(400, f"Campo requerido: {campo}")
+    faltantes = [c for c in ("sector_id", "tipo_comida", "cantidad") if c not in datos]
+    if faltantes:
+        errors = {c: ["Campo requerido."] for c in faltantes}
+        return api_error(400, "Campos requeridos faltantes", errors=errors)
 
     # Delegar validaciones al servicio (usa módulo de validaciones aparte)
     cupo_actualizado, errores = service_editar_cupo(cupo_id, datos)
@@ -217,22 +224,7 @@ def actualizar_quota(cupo_id):
             return api_error(409, errores[0].mensaje)
         if any(e.codigo == "no_encontrado" for e in errores):
             return api_error(404, errores[0].mensaje)
-        campo_mapa = {
-            "El sector es obligatorio.": "sector_id",
-            "El sector seleccionado no es válido.": "sector_id",
-            "El sector seleccionado no existe.": "sector_id",
-            "No se puede crear un cupo para un sector inactivo.": "sector_id",
-            "El tipo de comida es obligatorio.": "tipo_comida",
-            "El tipo de comida es inválido.": "tipo_comida",
-            "La cantidad es obligatoria.": "cantidad",
-            "La cantidad debe ser un número entero.": "cantidad",
-            "La cantidad debe ser mayor a cero.": "cantidad",
-        }
-        errors_dict = {}
-        for e in errores:
-            campo = campo_mapa.get(e.mensaje)
-            if campo:
-                errors_dict.setdefault(campo, []).append(e.mensaje)
+        errors_dict = _errores_por_campo(errores)
         if errors_dict:
             return api_error(400, "Datos de cupo inválidos", errors=errors_dict)
         return api_error(400, errores[0].mensaje)
