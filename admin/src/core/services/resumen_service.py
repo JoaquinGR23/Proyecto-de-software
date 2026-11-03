@@ -4,26 +4,14 @@ from src.core.models.enums import TipoComida
 from src.core.Repository import pedido_repository as repo
 from src.core.Repository.menu_repository import obtener_tipo_menu_por_id
 from src.core.Repository.sectores_repository import obtener_sector_por_id
+from src.core.services.validaciones import (
+    validar_entero,
+    validar_fecha_iso,
+    validar_opcion,
+)
 
 PERIODOS = ("dia", "semana", "mes")
 AGRUPACIONES = PERIODOS + ("sector", "comida", "tipo_menu")
-
-
-def _fecha(valor: str, campo: str, errores: dict):
-    """Convierte 'AAAA-MM-DD' a date; si falla, registra el error y devuelve None."""
-    try:
-        return date.fromisoformat(valor)
-    except ValueError:
-        errores[campo] = "Debe tener formato AAAA-MM-DD."
-        return None
-
-
-def _entero(valor: str, campo: str, errores: dict):
-    """Convierte a entero positivo; si falla, registra el error y devuelve None."""
-    if not valor.isdigit() or int(valor) <= 0:
-        errores[campo] = "Debe ser un número entero positivo."
-        return None
-    return int(valor)
 
 
 def validar_filtros_resumen(args, sector_forzado=None):
@@ -36,9 +24,13 @@ def validar_filtros_resumen(args, sector_forzado=None):
     errores, filtros = {}, {}
 
     if args.get("fecha_desde"):
-        filtros["fecha_desde"] = _fecha(args["fecha_desde"], "fecha_desde", errores)
+        filtros["fecha_desde"] = validar_fecha_iso(
+            errores, "fecha_desde", args["fecha_desde"], "El parámetro fecha_desde"
+        )
     if args.get("fecha_hasta"):
-        filtros["fecha_hasta"] = _fecha(args["fecha_hasta"], "fecha_hasta", errores)
+        filtros["fecha_hasta"] = validar_fecha_iso(
+            errores, "fecha_hasta", args["fecha_hasta"], "El parámetro fecha_hasta"
+        )
     if filtros.get("fecha_desde") and filtros.get("fecha_hasta") \
             and filtros["fecha_desde"] > filtros["fecha_hasta"]:
         errores["rango_fechas"] = "fecha_desde no puede ser posterior a fecha_hasta."
@@ -46,18 +38,23 @@ def validar_filtros_resumen(args, sector_forzado=None):
     if sector_forzado is not None:
         filtros["sector_id"] = sector_forzado
     elif args.get("sector_id"):
-        sector_id = _entero(args["sector_id"], "sector_id", errores)
+        sector_id = validar_entero(
+            errores, "sector_id", args["sector_id"], "El parámetro sector_id", minimo=1
+        )
         if sector_id is not None and obtener_sector_por_id(sector_id) is None:
             errores["sector_id"] = "El sector no existe."
         filtros["sector_id"] = sector_id
 
     if args.get("tipo_comida"):
-        if args["tipo_comida"] not in {t.value for t in TipoComida}:
-            errores["tipo_comida"] = "Tipo de comida inválido."
-        filtros["tipo_comida"] = args["tipo_comida"]
+        filtros["tipo_comida"] = validar_opcion(
+            errores, "tipo_comida", args["tipo_comida"],
+            {t.value for t in TipoComida}, "Tipo de comida",
+        )
 
     if args.get("tipo_menu_id"):
-        menu_id = _entero(args["tipo_menu_id"], "tipo_menu_id", errores)
+        menu_id = validar_entero(
+            errores, "tipo_menu_id", args["tipo_menu_id"], "El parámetro tipo_menu_id", minimo=1
+        )
         if menu_id is not None and obtener_tipo_menu_por_id(menu_id) is None:
             errores["tipo_menu_id"] = "El tipo de menú no existe."
         filtros["tipo_menu_id"] = menu_id
