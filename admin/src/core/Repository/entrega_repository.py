@@ -134,3 +134,21 @@ def buscar_autorizacion_hoy(person_id, tipo_comida) -> DetallePedido:
         )
     )
     return db.session.scalar(stmt)
+
+def guardar_entrega_con_detalles(entregado_por: int, responsable_id: int,
+                                 detalle_pedido_ids: list[int]) -> Entrega:
+    """Crea la entrega y sus detalles en una sola transacción.
+    Si algo falla hace rollback y vuelve a lanzar la excepción.
+    """
+    try:
+        entrega = Entrega(entregado_por=entregado_por, responsable_id=responsable_id)
+        db.session.add(entrega)
+        db.session.flush()
+        for detalle_pedido_id in detalle_pedido_ids:
+            db.session.add(DetalleEntrega(entrega_id=entrega.id,
+                                          detalle_pedido_id=detalle_pedido_id))
+        db.session.commit()
+        return entrega
+    except Exception:
+        db.session.rollback()
+        raise
