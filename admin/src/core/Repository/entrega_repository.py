@@ -32,13 +32,6 @@ def listar_entregas_con_filtros(fecha=None, tipo_comida=None, page=1, per_page=2
     stmt = select(Entrega).distinct()
 
     if fecha:
-        # 1. Si la fecha viene como string desde Flask, la convertimos a un objeto date nativo de Python
-        if isinstance(fecha, str):
-            try:
-                fecha = date.fromisoformat(fecha)
-            except ValueError:
-                pass  # Si el formato es inválido, evitamos romper el flujo
-
         stmt = stmt.where(func.date(Entrega.entregado_en) == fecha)
 
     if tipo_comida:

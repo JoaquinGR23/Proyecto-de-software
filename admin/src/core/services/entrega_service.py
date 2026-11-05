@@ -3,25 +3,27 @@ from src.core.Repository import entrega_repository
 from src.core.Repository.menu_repository import obtener_tipo_menu_por_id
 from src.core.Repository.personal_repository import obtener_personal_por_id
 from src.core.models.enums import TipoComida
-from src.core.services.validaciones import a_entero, validar_entero, validar_opcion
+from src.core.services.validaciones import (
+    a_entero, calcular_total_paginas, validar_entero, validar_fecha_iso,
+    validar_opcion, validar_pagina,
+)
 from sqlalchemy.exc import IntegrityError
 import logging
 from src.core.services.ajuste_service import obtener_items_por_pagina
 
 def listar_entregas_service(filtros):
     """Lista entregas con filtros y paginación. Devuelve (entregas, total, page, total_paginas)."""
-    from src.core.services.cupo_validaciones import validar_page
-
-    fecha = filtros.get('fecha')
-    tipo_comida = filtros.get('tipo_comida')
-    page, err_page = validar_page(filtros.get('page'))
-    if err_page:
-        raise ValueError(err_page.mensaje)
+    errores = {}
+    page = validar_pagina(errores, filtros.get('page'))
+    fecha = validar_fecha_iso(errores, "fecha", filtros.get('fecha'),
+                              "El parámetro fecha", obligatorio=False)
+    if errores:
+        raise ValueError(" ".join(errores.values()))
     per_page = obtener_items_por_pagina()
 
-    entregas, total = entrega_repository.listar_entregas_con_filtros(fecha, tipo_comida, page, per_page)
-    total_paginas = (total + per_page - 1) // per_page if total > 0 else 1
-    return entregas, total, page, total_paginas
+    entregas, total = entrega_repository.listar_entregas_con_filtros(
+        fecha, filtros.get('tipo_comida'), page, per_page)
+    return entregas, total, page, calcular_total_paginas(total, per_page)
 
 def registrar_entrega_multiple(data, usuario_actual_id):
     """Registra una entrega múltiple de forma atómica con validaciones completas.
@@ -90,12 +92,18 @@ def registrar_entrega_multiple(data, usuario_actual_id):
 
 
 def obtener_detalle_entrega(delivery_id):
+    '''Obtiene el detalle de una entrega por su ID. Devuelve None si no existe.'''
     return entrega_repository.obtener_entrega_por_id(delivery_id)
 
 
 def obtener_resumen_service(filtros):
-    fecha_str = filtros.get('fecha', str(date.today()))
-    tipo_comida = filtros.get('tipo_comida')
-    # Convertir string de query param a objeto date si es necesario
-    fecha = date.fromisoformat(fecha_str) if isinstance(fecha_str, str) else fecha_str
-    return entrega_repository.obtener_resumen_totales(fecha, tipo_comida)
+    '''
+    Obtiene un resumen de entregas para una fecha y tipo de comida específicos.
+    '''
+    errores = {}
+    fecha = validar_fecha_iso(errores, "fecha", filtros.get('fecha'),
+                              "El parámetro fecha", obligatorio=False)
+    if errores:
+        raise ValueError(errores["fecha"])
+    return entrega_repository.obtener_resumen_totales(
+        fecha or date.today(), filtros.get('tipo_comida'))
