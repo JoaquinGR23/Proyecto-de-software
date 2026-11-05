@@ -1655,6 +1655,7 @@ def swagger_spec():
                     ],
                     "responses": {
                         "200": {"description": "Listado obtenido de forma exitosa"},
+                        "400": {"description": "Parámetros inválidos (page o fecha)"},
                         "401": {"description": "Token inválido o expirado"},
                         "403": {"description": "Sin permisos suficientes"}
                     }
@@ -1723,6 +1724,7 @@ def swagger_spec():
                     ],
                     "responses": {
                         "200": {"description": "Resumen consolidado generado exitosamente"},
+                        "400": {"description": "Fecha inválida (formato AAAA-MM-DD)"},            
                         "401": {"description": "Token inválido o ausente"},
                         "403": {"description": "Permisos insuficientes para acceder a reportes"}
                     }

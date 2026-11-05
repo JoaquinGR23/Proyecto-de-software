@@ -1,4 +1,3 @@
-import math
 from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import IntegrityError
 from datetime import date
@@ -27,6 +26,7 @@ from src.core.models.pedido import Pedido
 from src.core.models.enums import EstadoPedido, TipoComida
 
 from src.core.services.ajuste_service import obtener_items_por_pagina
+from src.core.services.validaciones import calcular_total_paginas, leer_pagina
 from src.core.services.pedido_service import armar_filas_pedido, armar_fechas_pedido
 
 pedidos_api_bp = Blueprint('pedidos_api', __name__, url_prefix='/api/v1')
@@ -244,7 +244,7 @@ def api_listar_pedidos():
     if tipo_menu_id:
         filtros["tipo_menu_id"] = tipo_menu_id
 
-    pagina = max(request.args.get("page", 1, type=int), 1)
+    pagina = leer_pagina(request.args.get("page"))
     por_pagina = obtener_items_por_pagina()
 
     pedidos, total = listar_pedidos_filtrados(usuario.sector_id, filtros, pagina, por_pagina)
@@ -265,6 +265,6 @@ def api_listar_pedidos():
             "page": pagina,
             "per_page": por_pagina,
             "total": total,
-            "total_pages": math.ceil(total / por_pagina) if total else 1
+            "total_pages": calcular_total_paginas(total, por_pagina)
         }
     }), 200

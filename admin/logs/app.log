@@ -1343,3 +1343,316 @@ WHERE cupos.id = %(pk_1)s::INTEGER]
 2026-11-03 01:09:56 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:09:56] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
 2026-11-03 01:10:23 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:10:23] "GET /personal/ HTTP/1.1" 200 -
 2026-11-03 01:10:23 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 01:10:23] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:18:40 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 15:18:40 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 15:18:41 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-03 15:18:41 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-03 15:18:41 INFO werkzeug:  * Restarting with stat
+2026-11-03 15:18:42 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 15:18:42 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 15:18:42 WARNING werkzeug:  * Debugger is active!
+2026-11-03 15:18:42 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 15:19:18 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:18] "GET /auth/ HTTP/1.1" 200 -
+2026-11-03 15:19:18 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:18] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:19:19 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:19] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+2026-11-03 15:19:25 INFO src.web.controllers.auth: Login web éxito actor_id=2 email=user2@example.com rol=Administrador
+2026-11-03 15:19:25 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:25] "[32mPOST /auth/authenticate HTTP/1.1[0m" 302 -
+2026-11-03 15:19:25 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:25] "GET /admin/dashboard HTTP/1.1" 200 -
+2026-11-03 15:19:25 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:25] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:19:27 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:27] "GET /admin/ajustes HTTP/1.1" 200 -
+2026-11-03 15:19:27 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:27] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:19:32 INFO src.web.controllers.admin: Guardar ajustes actor_id=2 actor_email=user2@example.com sitio_deshabilitado_antes=False sitio_deshabilitado_despues=False items_por_pagina_antes=5 items_por_pagina_despues=10 mensaje_mantenimiento_cambiado=False
+2026-11-03 15:19:32 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:32] "[32mPOST /admin/ajustes HTTP/1.1[0m" 302 -
+2026-11-03 15:19:32 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:32] "GET /admin/ajustes HTTP/1.1" 200 -
+2026-11-03 15:19:32 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:32] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:19:34 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:34] "GET /admin/sectores/ HTTP/1.1" 200 -
+2026-11-03 15:19:34 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:34] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:19:36 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:36] "GET /personal/ HTTP/1.1" 200 -
+2026-11-03 15:19:36 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:36] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:19:43 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:43] "GET /admin/ajustes HTTP/1.1" 200 -
+2026-11-03 15:19:43 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:43] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:19:51 INFO src.web.controllers.admin: Guardar ajustes actor_id=2 actor_email=user2@example.com sitio_deshabilitado_antes=False sitio_deshabilitado_despues=True items_por_pagina_antes=10 items_por_pagina_despues=10 mensaje_mantenimiento_cambiado=False
+2026-11-03 15:19:51 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:51] "[32mPOST /admin/ajustes HTTP/1.1[0m" 302 -
+2026-11-03 15:19:51 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:51] "GET /admin/ajustes HTTP/1.1" 200 -
+2026-11-03 15:19:51 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:51] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:19:55 INFO src.web.controllers.auth: Logout web actor_id=2 email=user2@example.com
+2026-11-03 15:19:55 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:55] "[32mPOST /auth/logout HTTP/1.1[0m" 302 -
+2026-11-03 15:19:55 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:55] "GET /auth/ HTTP/1.1" 200 -
+2026-11-03 15:19:55 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:19:55] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:20:01 INFO src.web.controllers.auth: Login web éxito actor_id=2 email=user2@example.com rol=Administrador
+2026-11-03 15:20:01 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:01] "[32mPOST /auth/authenticate HTTP/1.1[0m" 302 -
+2026-11-03 15:20:01 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:01] "[32mGET /admin/dashboard HTTP/1.1[0m" 302 -
+2026-11-03 15:20:01 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:01] "GET /admin/ajustes HTTP/1.1" 200 -
+2026-11-03 15:20:01 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:01] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:20:03 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:03] "[32mGET /admin/dashboard HTTP/1.1[0m" 302 -
+2026-11-03 15:20:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:04] "GET /admin/ajustes HTTP/1.1" 200 -
+2026-11-03 15:20:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:04] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:20:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:04] "[32mGET /admin/sectores/ HTTP/1.1[0m" 302 -
+2026-11-03 15:20:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:04] "GET /admin/ajustes HTTP/1.1" 200 -
+2026-11-03 15:20:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:04] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:20:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:04] "[32mGET /personal/ HTTP/1.1[0m" 302 -
+2026-11-03 15:20:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:04] "GET /admin/ajustes HTTP/1.1" 200 -
+2026-11-03 15:20:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:04] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:20:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:04] "[32mGET /admin/tipos-menu/ HTTP/1.1[0m" 302 -
+2026-11-03 15:20:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:04] "GET /admin/ajustes HTTP/1.1" 200 -
+2026-11-03 15:20:04 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:04] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:20:12 INFO src.web.controllers.admin: Guardar ajustes actor_id=2 actor_email=user2@example.com sitio_deshabilitado_antes=True sitio_deshabilitado_despues=False items_por_pagina_antes=10 items_por_pagina_despues=10 mensaje_mantenimiento_cambiado=False
+2026-11-03 15:20:12 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:12] "[32mPOST /admin/ajustes HTTP/1.1[0m" 302 -
+2026-11-03 15:20:12 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:12] "GET /admin/ajustes HTTP/1.1" 200 -
+2026-11-03 15:20:12 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:20:12] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:21:44 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:21:44] "[31m[1mPOST /admin/ajustes HTTP/1.1[0m" 400 -
+2026-11-03 15:21:44 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:21:44] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:21:52 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:21:52] "[31m[1mPOST /admin/ajustes HTTP/1.1[0m" 400 -
+2026-11-03 15:21:52 INFO werkzeug: 127.0.0.1 - - [03/Nov/2026 15:21:52] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-03 15:25:05 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\autorizacion_service.py', reloading
+2026-11-03 15:25:05 INFO werkzeug:  * Restarting with stat
+2026-11-03 15:25:07 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 15:25:07 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 15:25:07 WARNING werkzeug:  * Debugger is active!
+2026-11-03 15:25:07 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 15:25:49 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\autorizacion_service.py', reloading
+2026-11-03 15:25:49 INFO werkzeug:  * Restarting with stat
+2026-11-03 15:25:50 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 15:25:50 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 15:25:50 WARNING werkzeug:  * Debugger is active!
+2026-11-03 15:25:50 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 15:26:06 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\autorizacion_service.py', reloading
+2026-11-03 15:26:06 INFO werkzeug:  * Restarting with stat
+2026-11-03 15:26:07 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 15:26:07 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 15:26:08 WARNING werkzeug:  * Debugger is active!
+2026-11-03 15:26:08 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-03 15:27:13 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\autorizacion_service.py', reloading
+2026-11-03 15:27:13 INFO werkzeug:  * Restarting with stat
+2026-11-03 15:27:14 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-03 15:27:14 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-03 15:27:15 WARNING werkzeug:  * Debugger is active!
+2026-11-03 15:27:15 INFO werkzeug:  * Debugger PIN: 144-806-073
+2026-11-04 23:52:26 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-04 23:52:26 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-04 23:52:27 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-04 23:52:27 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-04 23:52:27 INFO werkzeug:  * Restarting with stat
+2026-11-04 23:52:28 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-04 23:52:28 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-04 23:52:28 WARNING werkzeug:  * Debugger is active!
+2026-11-04 23:52:28 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-04 23:52:52 INFO werkzeug: 127.0.0.1 - - [04/Nov/2026 23:52:52] "GET /auth/ HTTP/1.1" 200 -
+2026-11-04 23:52:52 INFO werkzeug: 127.0.0.1 - - [04/Nov/2026 23:52:52] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-04 23:52:53 INFO werkzeug: 127.0.0.1 - - [04/Nov/2026 23:52:53] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+2026-11-04 23:56:18 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\pedido_service.py', reloading
+2026-11-04 23:56:18 INFO werkzeug:  * Restarting with stat
+2026-11-04 23:57:11 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-04 23:57:11 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-04 23:57:12 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-04 23:57:12 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-04 23:57:12 INFO werkzeug:  * Restarting with stat
+2026-11-04 23:57:13 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-04 23:57:13 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-04 23:57:13 WARNING werkzeug:  * Debugger is active!
+2026-11-04 23:57:13 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-04 23:57:56 INFO werkzeug: 127.0.0.1 - - [04/Nov/2026 23:57:56] "GET /auth/ HTTP/1.1" 200 -
+2026-11-04 23:57:56 INFO werkzeug: 127.0.0.1 - - [04/Nov/2026 23:57:56] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-05 00:01:55 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\entrega_service.py', reloading
+2026-11-05 00:01:56 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:01:57 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:01:57 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:01:58 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:01:58 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:02:50 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\entrega_service.py', reloading
+2026-11-05 00:02:50 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:02:51 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:02:51 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:02:52 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:02:52 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:04:28 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\entrega_service.py', reloading
+2026-11-05 00:04:28 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:04:29 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:04:29 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:04:30 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:04:30 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:05:57 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\Repository\\entrega_repository.py', reloading
+2026-11-05 00:05:57 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:05:58 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:05:58 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:05:58 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:05:58 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:07:02 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\entrega_service.py', reloading
+2026-11-05 00:07:02 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:07:03 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:07:03 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:07:04 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:07:04 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:08:40 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\entrega_service.py', reloading
+2026-11-05 00:08:40 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:08:41 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:08:41 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:08:41 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:08:42 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:11:14 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\entrega_service.py', reloading
+2026-11-05 00:11:14 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:11:16 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:11:16 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:11:16 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:11:16 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:13:04 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\entrega_service.py', reloading
+2026-11-05 00:13:04 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:13:05 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:13:05 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:13:05 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:13:05 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:13:25 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\entrega_service.py', reloading
+2026-11-05 00:13:25 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:13:26 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:13:26 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:13:26 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:13:26 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:13:44 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\entrega_service.py', reloading
+2026-11-05 00:13:44 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:13:45 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:13:45 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:13:45 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:13:46 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:14:23 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\services\\entrega_service.py', reloading
+2026-11-05 00:14:23 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:14:24 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:14:24 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:14:25 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:14:25 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:18:00 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\Repository\\entrega_repository.py', reloading
+2026-11-05 00:18:00 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:18:01 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:18:01 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:18:01 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:18:01 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:18:15 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\web\\handlers\\api\\entregas_api.py', reloading
+2026-11-05 00:18:15 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:21:14 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:21:14 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:21:14 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-05 00:21:14 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-05 00:21:14 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:21:15 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:21:15 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:21:15 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:21:15 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:22:43 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:22:43] "GET /docs/ HTTP/1.1" 200 -
+2026-11-05 00:22:43 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:22:43] "GET /docs/index.css HTTP/1.1" 200 -
+2026-11-05 00:22:43 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:22:43] "GET /docs/swagger-ui.css HTTP/1.1" 200 -
+2026-11-05 00:22:43 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:22:43] "GET /docs/swagger-ui-standalone-preset.js HTTP/1.1" 200 -
+2026-11-05 00:22:43 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:22:43] "GET /docs/swagger-ui-bundle.js HTTP/1.1" 200 -
+2026-11-05 00:22:44 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:22:44] "GET /api/v1/swagger.json HTTP/1.1" 200 -
+2026-11-05 00:24:31 INFO src.web.handlers.api.autenticacion_api: Login API éxito actor_id=6 email=comedor@example.com rol=Sector Comedor
+2026-11-05 00:24:31 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:24:31] "POST /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-05 00:26:19 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:26:19] "GET /api/v1/deliveries/summary?fecha=2026-11-05 HTTP/1.1" 200 -
+2026-11-05 00:27:15 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\web\\handlers\\swagger_api.py', reloading
+2026-11-05 00:27:15 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:27:16 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:27:16 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:27:17 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:27:17 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:29:05 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\web\\handlers\\swagger_api.py', reloading
+2026-11-05 00:29:05 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:29:06 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:29:06 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:29:06 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:29:06 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:29:14 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:29:14] "[31m[1mGET /api/v1/deliveries/summary?fecha=2026-13-05 HTTP/1.1[0m" 400 -
+2026-11-05 00:29:30 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:29:30] "GET /docs/ HTTP/1.1" 200 -
+2026-11-05 00:29:31 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:29:31] "[36mGET /docs/index.css HTTP/1.1[0m" 304 -
+2026-11-05 00:29:31 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:29:31] "[36mGET /docs/swagger-ui.css HTTP/1.1[0m" 304 -
+2026-11-05 00:29:31 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:29:31] "[36mGET /docs/swagger-ui-standalone-preset.js HTTP/1.1[0m" 304 -
+2026-11-05 00:29:31 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:29:31] "[36mGET /docs/swagger-ui-bundle.js HTTP/1.1[0m" 304 -
+2026-11-05 00:29:31 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:29:31] "GET /api/v1/swagger.json HTTP/1.1" 200 -
+2026-11-05 00:29:31 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:29:31] "GET /docs/favicon-32x32.png HTTP/1.1" 200 -
+2026-11-05 00:29:46 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:29:46] "[31m[1mGET /api/v1/deliveries/summary?fecha=2026-10-15&tipo_comida=Almuerzo HTTP/1.1[0m" 401 -
+2026-11-05 00:30:30 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\web\\handlers\\swagger_api.py', reloading
+2026-11-05 00:30:30 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:30:32 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:30:32 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:30:32 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:30:32 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:33:52 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\Repository\\cupo_repository.py', reloading
+2026-11-05 00:33:52 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:33:53 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:33:53 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:33:54 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:33:54 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:36:55 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\Repository\\cupo_repository.py', reloading
+2026-11-05 00:36:55 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:36:57 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:36:57 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:36:57 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:36:57 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:38:18 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\Repository\\cupo_repository.py', reloading
+2026-11-05 00:38:18 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:38:19 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:38:19 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:38:20 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:38:20 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:38:24 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\Repository\\cupo_repository.py', reloading
+2026-11-05 00:38:24 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:38:25 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:38:25 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:38:25 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:38:25 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:38:56 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\core\\Repository\\cupo_repository.py', reloading
+2026-11-05 00:38:56 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:38:57 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:38:57 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:38:58 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:38:58 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:42:43 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\web\\handlers\\api\\cupos_api.py', reloading
+2026-11-05 00:42:43 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:42:44 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:42:44 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:42:44 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:42:44 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:43:44 INFO werkzeug:  * Detected change in 'C:\\Users\\Romina Alberdi\\Documents\\code\\admin\\src\\web\\handlers\\api\\cupos_api.py', reloading
+2026-11-05 00:43:44 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:48:48 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:48:48 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:48:48 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-05 00:48:48 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-05 00:48:48 INFO werkzeug:  * Restarting with stat
+2026-11-05 00:48:50 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-05 00:48:50 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-05 00:48:50 WARNING werkzeug:  * Debugger is active!
+2026-11-05 00:48:50 INFO werkzeug:  * Debugger PIN: 303-640-270
+2026-11-05 00:49:14 INFO src.web.controllers.auth: Login web éxito actor_id=2 email=user2@example.com rol=Administrador
+2026-11-05 00:49:14 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:14] "[32mPOST /auth/authenticate HTTP/1.1[0m" 302 -
+2026-11-05 00:49:14 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:14] "GET /admin/dashboard HTTP/1.1" 200 -
+2026-11-05 00:49:15 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:15] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-05 00:49:17 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:17] "GET /admin/cupos HTTP/1.1" 200 -
+2026-11-05 00:49:17 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:17] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-05 00:49:23 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:23] "GET /admin/cupos/crear HTTP/1.1" 200 -
+2026-11-05 00:49:23 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:23] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-05 00:49:30 INFO src.web.controllers.admin: Crear cupo actor_id=2 actor_email=user2@example.com cupo_id=5 sector_id=2 tipo_comida=desayuno cantidad=12
+2026-11-05 00:49:30 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:30] "[32mPOST /admin/cupos/crear HTTP/1.1[0m" 302 -
+2026-11-05 00:49:30 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:30] "GET /admin/cupos HTTP/1.1" 200 -
+2026-11-05 00:49:30 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:30] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-05 00:49:39 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:39] "GET /admin/cupos/crear HTTP/1.1" 200 -
+2026-11-05 00:49:39 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:39] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-05 00:49:46 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:46] "[31m[1mPOST /admin/cupos/crear HTTP/1.1[0m" 400 -
+2026-11-05 00:49:46 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:46] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-05 00:49:54 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:54] "[31m[1mPOST /admin/cupos/crear HTTP/1.1[0m" 400 -
+2026-11-05 00:49:54 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:49:54] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-05 00:50:12 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:12] "GET /admin/cupos HTTP/1.1" 200 -
+2026-11-05 00:50:12 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:12] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-05 00:50:13 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:13] "GET /admin/cupos/editar/2 HTTP/1.1" 200 -
+2026-11-05 00:50:13 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:13] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-05 00:50:14 INFO src.web.controllers.admin: Editar cupo actor_id=2 actor_email=user2@example.com cupo_id=2 campos_cambiados=[]
+2026-11-05 00:50:14 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:14] "[32mPOST /admin/cupos/editar/2 HTTP/1.1[0m" 302 -
+2026-11-05 00:50:14 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:14] "GET /admin/cupos HTTP/1.1" 200 -
+2026-11-05 00:50:14 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:14] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-05 00:50:21 INFO src.web.controllers.admin: Eliminar cupo actor_id=2 actor_email=user2@example.com cupo_id=5
+2026-11-05 00:50:21 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:21] "[32mPOST /admin/cupos/eliminar/5 HTTP/1.1[0m" 302 -
+2026-11-05 00:50:21 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:21] "GET /admin/cupos HTTP/1.1" 200 -
+2026-11-05 00:50:21 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:21] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-05 00:50:36 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:36] "GET /admin/cupos?page=abc HTTP/1.1" 200 -
+2026-11-05 00:50:36 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:36] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -

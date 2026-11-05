@@ -2,6 +2,7 @@ from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.enums import TipoComida, Condicion
 from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.personal_repository import obtener_personal_por_id
+from src.core.services.validaciones import validar_fecha_iso, validar_opcion
 from datetime import date, timedelta
 import calendar
 TIPO_PERSONAL_FIJO = 2   # id de "Personal Fijo" en tipos_personal
@@ -34,14 +35,12 @@ def armar_fechas_pedido(datos):
     "fecha_hasta", debe coincidir con el calculado. No admite fechas pasadas.
     Devuelve (fechas, None) si está todo bien, o (None, mensaje_de_error).
     """
-    periodicidad = datos.get("periodicidad", "diaria")
-    if periodicidad not in PERIODICIDADES:
-        return None, "La periodicidad debe ser diaria, semanal o mensual"
-
-    try:
-        desde = date.fromisoformat(datos.get("fecha") or "")
-    except (ValueError, TypeError):
-        return None, "La fecha de inicio es obligatoria con formato AAAA-MM-DD"
+    errores = {}
+    periodicidad = validar_opcion(errores, "periodicidad", datos.get("periodicidad", "diaria"),
+                                  PERIODICIDADES, "La periodicidad", obligatorio=True)
+    desde = validar_fecha_iso(errores, "fecha", datos.get("fecha"), "La fecha de inicio")
+    if errores:
+        return None, " ".join(errores.values())
 
     if desde < date.today():
         return None, "No se pueden crear pedidos para fechas pasadas"

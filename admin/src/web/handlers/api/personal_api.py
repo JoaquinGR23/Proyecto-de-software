@@ -1,10 +1,10 @@
-import math
 from flask import Blueprint, jsonify, request
 from datetime import date, datetime
 from .autenticacion_api import token_requerido, api_permission_required
 from .errores_api import api_error
 
 from src.core.services.ajuste_service import obtener_items_por_pagina
+from src.core.services.validaciones import calcular_total_paginas, leer_pagina
 from src.core.services.personal_service import (
     actualizar_personal,
     crear_personal,
@@ -76,7 +76,7 @@ def listar_personal_api():
         activo = True
 
     # --- Paginación ---
-    pagina = max(request.args.get('page', 1, type=int), 1)
+    pagina = leer_pagina(request.args.get('page'))
 
     por_pagina = obtener_items_por_pagina()
 
@@ -121,7 +121,7 @@ def listar_personal_api():
             "page": pagina,
             "per_page": por_pagina,
             "total": total,
-            "total_pages": math.ceil(total / por_pagina) if total else 1
+            "total_pages": calcular_total_paginas(total, por_pagina)
         }
     }), 200
 
@@ -345,7 +345,7 @@ def listar_personal_por_sector_api(sector_id):
         fecha_consulta = date.today()
 
     # Parámetros de paginación
-    pagina = max(request.args.get('page', 1, type=int), 1)
+    pagina = leer_pagina(request.args.get('page'))
 
     por_pagina = obtener_items_por_pagina()
 
@@ -396,6 +396,6 @@ def listar_personal_por_sector_api(sector_id):
             "page": pagina,
             "per_page": por_pagina,
             "total": total,
-            "total_pages": math.ceil(total / por_pagina) if total else 1
+            "total_pages": calcular_total_paginas(total, por_pagina)
         }
     }), 200

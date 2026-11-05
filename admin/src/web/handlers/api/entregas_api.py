@@ -1,4 +1,3 @@
-from datetime import date
 from flask import Blueprint, jsonify, request
 from .autenticacion_api import token_requerido, api_permission_required
 from .errores_api import api_error
@@ -120,13 +119,11 @@ def api_obtener_detalle_entrega(delivery_id):
 @api_permission_required('entregas', 'resumen')
 def api_obtener_resumen_entregas():
     """Devuelve el reporte agregado de totales autorizados vs entregados."""
-    filtros = request.args.to_dict()
+    try:
+        resumen = obtener_resumen_service(request.args.to_dict())
+    except ValueError as e:
+        return api_error(400, str(e))
 
-    if not filtros.get('fecha'):
-        filtros['fecha'] = str(date.today())
-    
-    resumen = obtener_resumen_service(filtros)
-    
     return jsonify({
         "status": "success",
         "data": resumen

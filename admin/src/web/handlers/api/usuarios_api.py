@@ -1,10 +1,10 @@
 
-import math
 from flask import Blueprint, jsonify, request
 
 from .autenticacion_api import token_requerido, api_permission_required
 from .errores_api import api_error
 from src.core.services.ajuste_service import obtener_items_por_pagina
+from src.core.services.validaciones import calcular_total_paginas, leer_pagina
 from src.core.Repository.usuarios_repository import (
     listar_usuarios_busqueda,
     obtener_usuario_por_id,
@@ -23,7 +23,7 @@ usuarios_api_bp = Blueprint('usuarios_api', __name__, url_prefix='/api/v1')
 def listar_usuarios_api():
     """Lista los usuarios del sistema (solo Administrador)."""
    
-    pagina = max(request.args.get('page', 1, type=int), 1)
+    pagina = leer_pagina(request.args.get('page'))
     por_pagina = obtener_items_por_pagina()
     usuarios_paginados, total = listar_usuarios_busqueda({}, pagina_actual=pagina, por_pagina=por_pagina)
 
@@ -42,7 +42,7 @@ def listar_usuarios_api():
         "page": pagina,
         "per_page": por_pagina,
         "total": total,
-        "total_pages": math.ceil(total / por_pagina) if total else 1
+        "total_pages": calcular_total_paginas(total, por_pagina)
     }), 200
 
 
