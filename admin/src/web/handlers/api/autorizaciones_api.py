@@ -9,6 +9,7 @@ from src.core.services.autorizacion_service import (
     obtener_detalle_autorizacion,
     rechazar_pedido,
 )
+from src.core.services.validaciones import leer_pagina
 
 autorizaciones_api_bp = Blueprint('autorizaciones_api', __name__, url_prefix='/api/v1')
 
@@ -46,7 +47,7 @@ def api_listar_autorizaciones():
     if sector_id:
         filtros["sector_id"] = sector_id
 
-    pagina = max(request.args.get("page", 1, type=int), 1)
+    pagina = leer_pagina(request.args.get("page"))
 
     data, errores = listar_autorizaciones(filtros, pagina)
     if errores:

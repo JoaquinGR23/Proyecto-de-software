@@ -1,10 +1,10 @@
-import math
 
 from flask import Blueprint, jsonify, request
 
 from .autenticacion_api import token_requerido, api_permission_required
 from .errores_api import api_error
 from src.core.services.ajuste_service import obtener_items_por_pagina
+from src.core.services.validaciones import calcular_total_paginas, leer_pagina
 from src.core.services.sectores_service import (
     POR_PAGINA_MAX,
     listar_sectores,
@@ -54,7 +54,7 @@ def listar_sectores_api():
         return api_error(400, errores.get("estado", "Parámetro estado inválido"))
 
     # --- Paginación (el tamaño sale de Ajustes, con tope de 25 por el enunciado) ---
-    pagina = max(request.args.get('page', 1, type=int) or 1, 1)
+    pagina = leer_pagina(request.args.get('page'))
 
     por_pagina = min(obtener_items_por_pagina(), POR_PAGINA_MAX)
 
@@ -68,7 +68,7 @@ def listar_sectores_api():
             "page": pagina,
             "per_page": por_pagina,
             "total": total,
-            "total_pages": math.ceil(total / por_pagina) if total else 1
+            "total_pages": calcular_total_paginas(total, por_pagina)
         }
     }), 200
 
