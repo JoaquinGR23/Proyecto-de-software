@@ -1,10 +1,20 @@
 from src.core.database import db
 from src.core.models.cupo import Cupo
 
+
+def _confirmar():
+    """Confirma la transacción; si falla, hace rollback y vuelve a lanzar el error."""
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+
+    
 def crear_cupo(cupo: Cupo) -> Cupo:
     """Crea un nuevo cupo en la base de datos."""
     db.session.add(cupo)
-    db.session.commit()
+    _confirmar()
     return cupo
 
 def listar_cupos():
@@ -22,7 +32,7 @@ def actualizar_cupo(id: int, **campos) -> Cupo | None:
         return None
     for campo, valor in campos.items():
         setattr(cupo, campo, valor)
-    db.session.commit()
+    _confirmar()
     return cupo
 
 
@@ -70,5 +80,7 @@ def eliminar_cupo(id: int) -> bool:
     if cupo is None:
         return False
     db.session.delete(cupo)
-    db.session.commit()
+    _confirmar()
     return True
+
+

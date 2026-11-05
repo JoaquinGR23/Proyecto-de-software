@@ -289,14 +289,7 @@ def lista_cupos():
     """Muestra la lista de cupos con paginación y filtros."""
     filtros = request.args.to_dict()
     
-    try:
-        pagina = int(request.args.get('page', 1))
-        if pagina < 1:
-            pagina = 1
-    except ValueError:
-        pagina = 1
-    
-    cupos, total, pagina_actual, total_paginas = service_listar_cupos(filtros, pagina)
+    cupos, total, pagina_actual, total_paginas = service_listar_cupos(filtros, request.args.get('page'))
     
     sectores = listar_sectores()
     
@@ -334,8 +327,8 @@ def admin_guardar_nuevo_cupo():
     cupo_creado, errores = service_crear_cupo(datos)
 
     if errores:
-        for err in errores:
-            flash(err.mensaje, 'error')
+        for mensaje in errores.values():
+            flash(mensaje, 'error')
         return render_template('admin/form_cupo.html', cupo=None, sectores=sectores_activos, errores={}), 400
 
     logger.info(
@@ -397,8 +390,8 @@ def admin_actualizar_cupo(cupo_id):
     cupo_actualizado, errores = service_editar_cupo(cupo_id, datos)
 
     if errores:
-        for err in errores:
-            flash(err.mensaje, 'error')
+        for mensaje in errores.values():
+            flash(mensaje, 'error')
         return render_template('admin/form_cupo.html', cupo=cupo, sectores=sectores, errores={}), 400
 
     logger.info(
@@ -422,8 +415,8 @@ def admin_eliminar_cupo(cupo_id):
     ok, errores = service_eliminar_cupo(cupo_id)
 
     if not ok:
-        for err in errores:
-            flash(err.mensaje, 'error')
+        for mensaje in errores.values():
+            flash(mensaje, 'error')
     else:
         flash('Cupo eliminado correctamente.', 'success')
         logger.info(

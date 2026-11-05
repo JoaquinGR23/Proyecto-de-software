@@ -3,13 +3,12 @@ from flask import Blueprint, jsonify, request
 from .autenticacion_api import token_requerido, api_permission_required
 from .errores_api import api_error
 
-from src.core.models.enums import TipoComida
-
 from src.core.services.cupo_service import (
     crear_cupo as service_crear_cupo,
     editar_cupo as service_editar_cupo,
     listar_cupos as service_listar_cupos,
     eliminar_cupo as service_eliminar_cupo,
+    validar_parametros_listado_quotas,
 )
 from src.core.services.ajuste_service import obtener_items_por_pagina
 
@@ -27,25 +26,6 @@ def _serializar_cupo(cupo):
         "updated_at": cupo.updated_at.isoformat() if cupo.updated_at else None,
     }
 
-def _errores_por_campo(errores):
-    """Mapea mensajes de ErrorDetalle a campos de cupo."""
-    campo_mapa = {
-        "El sector es obligatorio.": "sector_id",
-        "El sector seleccionado no es válido.": "sector_id",
-        "El sector seleccionado no existe.": "sector_id",
-        "No se puede crear un cupo para un sector inactivo.": "sector_id",
-        "El tipo de comida es obligatorio.": "tipo_comida",
-        "El tipo de comida es inválido.": "tipo_comida",
-        "La cantidad es obligatoria.": "cantidad",
-        "La cantidad debe ser un número entero.": "cantidad",
-        "La cantidad debe ser mayor a cero.": "cantidad",
-    }
-    errors_dict = {}
-    for e in errores:
-        campo = campo_mapa.get(e.mensaje)
-        if campo:
-            errors_dict.setdefault(campo, []).append(e.mensaje)
-    return errors_dict
 
 def _aplicar_filtro_sector(filtros: dict, usuario_actual: dict) -> dict:
     """Aplica filtro de sector según rol. Jefe de Servicio: solo su sector (o lista vacía si no tiene)."""
@@ -67,39 +47,13 @@ def _aplicar_filtro_sector(filtros: dict, usuario_actual: dict) -> dict:
 @api_permission_required('cupos', 'ver')
 def listar_quotas():
     """Listado de cupos con filtros y paginación."""
-    # Query params - leer en bruto para validar
-    sector_id_raw = request.args.get('sector_id')
-    tipo_comida = request.args.get('tipo_comida', type=str)
-    page_raw = request.args.get('page')
-    sort = request.args.get('sort', 'sector', type=str)
-    order = request.args.get('order', 'asc', type=str)
-
-    # Validar parámetros de listado (sort, order, page)
-    from src.core.services.cupo_validaciones import validar_parametros_listado_quotas, validar_page
-    errores = validar_parametros_listado_quotas({
-        "sort": sort,
-        "order": order,
-        "page": page_raw
-    })
+    
+    errores, parametros = validar_parametros_listado_quotas(request.args)
     if errores:
-        return api_error(400, errores[0].mensaje)
+        return api_error(400, " ".join(errores.values()))
 
-    page, _ = validar_page(page_raw)
-
-    filtros = {}
-    # Validar sector_id si viene: debe ser entero válido
-    if sector_id_raw is not None:
-        try:
-            sector_id = int(sector_id_raw)
-        except (TypeError, ValueError):
-            return api_error(400, "El parámetro sector_id debe ser un entero.")
-        filtros['sector_id'] = sector_id
-    if tipo_comida:
-        if tipo_comida not in {t.value for t in TipoComida}:
-            return api_error(400, f"Tipo de comida inválido: {tipo_comida}")
-        filtros['tipo_comida'] = tipo_comida
-    filtros['sort'] = sort
-    filtros['order'] = order
+    page = parametros.pop("page")
+    filtros = {k: v for k, v in parametros.items() if v is not None}
 
     # Jefe de Servicio: si manda sector_id distinto al propio -> 403
     # Si no manda sector_id, se usa el suyo (o lista vacía si no tiene)
@@ -170,14 +124,10 @@ def crear_quota():
     cupo_creado, errores = service_crear_cupo(datos)
 
     if errores:
-        # Detectar error de unicidad -> 409
-        if any(e.codigo == "unicidad" for e in errores):
-            return api_error(409, errores[0].mensaje)
-        # Mapear errores de validación a campos
-        errors_dict = _errores_por_campo(errores)
-        if errors_dict:
-            return api_error(400, "Datos de cupo inválidos", errors=errors_dict)
-        return api_error(400, errores[0].mensaje)
+        if "unicidad" in errores:
+            return api_error(409, errores["unicidad"])
+        return api_error(400, "Datos de cupo inválidos",
+                         errors={c: [m] for c, m in errores.items()})
 
     logger.info(
         "Crear cupo API actor_id=%s actor_email=%s cupo_id=%d sector_id=%d tipo_comida=%s cantidad=%d",
@@ -220,14 +170,12 @@ def actualizar_quota(cupo_id):
     cupo_actualizado, errores = service_editar_cupo(cupo_id, datos)
 
     if errores:
-        if any(e.codigo == "unicidad" for e in errores):
-            return api_error(409, errores[0].mensaje)
-        if any(e.codigo == "no_encontrado" for e in errores):
-            return api_error(404, errores[0].mensaje)
-        errors_dict = _errores_por_campo(errores)
-        if errors_dict:
-            return api_error(400, "Datos de cupo inválidos", errors=errors_dict)
-        return api_error(400, errores[0].mensaje)
+        if "unicidad" in errores:
+            return api_error(409, errores["unicidad"])
+        if "no_encontrado" in errores:
+            return api_error(404, errores["no_encontrado"])
+        return api_error(400, "Datos de cupo inválidos",
+                         errors={c: [m] for c, m in errores.items()})
 
     logger.info(
         "Actualizar cupo API actor_id=%s actor_email=%s cupo_id=%d",
@@ -255,9 +203,9 @@ def eliminar_quota(cupo_id):
     ok, errores = service_eliminar_cupo(cupo_id)
 
     if not ok:
-        if any(e.codigo == "no_encontrado" for e in errores):
-            return api_error(404, errores[0].mensaje)
-        return api_error(400, errores[0].mensaje)
+        if "no_encontrado" in errores:
+            return api_error(404, errores["no_encontrado"])
+        return api_error(400, " ".join(errores.values()))
 
     logger.info(
         "Eliminar cupo API actor_id=%s actor_email=%s cupo_id=%d",
