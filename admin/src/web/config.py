@@ -28,6 +28,12 @@ class Config:
     # el navegador no enviará la cookie de sesión en solicitudes de terceros (SameSite)
     SESSION_COOKIE_SAMESITE = "Lax"
 
+    # CORS
+    CORS_ORIGINS = os.environ.get(
+        'CORS_ORIGINS',
+        'http://localhost:5173,https://grupo16.proyecto2026.linti.unlp.edu.ar'
+    ).split(',')
+
 
 class ProductionConfig(Config):
     """Configuración de producción para la aplicación Flask."""

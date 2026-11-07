@@ -1656,6 +1656,7 @@ WHERE cupos.id = %(pk_1)s::INTEGER]
 2026-11-05 00:50:21 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:21] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
 2026-11-05 00:50:36 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:36] "GET /admin/cupos?page=abc HTTP/1.1" 200 -
 2026-11-05 00:50:36 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:36] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+<<<<<<< HEAD
 2026-11-07 15:42:32 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
 2026-11-07 15:42:32 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
 2026-11-07 15:43:43 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
@@ -2121,3 +2122,101 @@ ValueError: too many values to unpack (expected 3, got 4)
 2026-11-07 16:25:22 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 16:25:22] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
 2026-11-07 16:25:36 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 16:25:36] "GET /admin/sectores/ HTTP/1.1" 200 -
 2026-11-07 16:25:36 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 16:25:36] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+=======
+2026-11-07 13:24:53 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 13:24:53 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 13:24:54 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-07 13:24:54 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-07 13:24:54 INFO werkzeug:  * Restarting with stat
+2026-11-07 13:24:56 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 13:24:56 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 13:24:56 WARNING werkzeug:  * Debugger is active!
+2026-11-07 13:24:56 INFO werkzeug:  * Debugger PIN: 132-484-523
+2026-11-07 13:24:57 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 13:24:57] "[31m[1mGET /api/v1/requests HTTP/1.1[0m" 401 -
+2026-11-07 13:25:53 INFO werkzeug:  * Detected change in 'C:\\Users\\maria\\Downloads\\Proyecto Software\\code\\admin\\src\\web\\handlers\\api\\pedidos_api.py', reloading
+2026-11-07 13:25:53 INFO werkzeug:  * Restarting with stat
+2026-11-07 13:25:55 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 13:25:55 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 13:25:55 WARNING werkzeug:  * Debugger is active!
+2026-11-07 13:25:55 INFO werkzeug:  * Debugger PIN: 132-484-523
+2026-11-07 13:25:58 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 13:25:58] "[35m[1mGET /api/v1/requests HTTP/1.1[0m" 500 -
+2026-11-07 13:27:07 INFO werkzeug:  * Detected change in 'C:\\Users\\maria\\Downloads\\Proyecto Software\\code\\admin\\src\\web\\handlers\\api\\pedidos_api.py', reloading
+2026-11-07 13:27:07 INFO werkzeug:  * Restarting with stat
+2026-11-07 13:27:09 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 13:27:09 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 13:27:09 WARNING werkzeug:  * Debugger is active!
+2026-11-07 13:27:09 INFO werkzeug:  * Debugger PIN: 132-484-523
+2026-11-07 13:30:03 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 13:30:03] "[31m[1mGET /api/v1/requests HTTP/1.1[0m" 401 -
+2026-11-07 13:30:17 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 13:30:17] "[31m[1mGET /api/v1/requests HTTP/1.1[0m" 401 -
+2026-11-07 13:30:37 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 13:30:37 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 13:30:38 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-07 13:30:38 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-07 13:30:38 INFO werkzeug:  * Restarting with stat
+2026-11-07 13:30:40 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 13:30:40 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 13:30:40 WARNING werkzeug:  * Debugger is active!
+2026-11-07 13:30:40 INFO werkzeug:  * Debugger PIN: 132-484-523
+2026-11-07 13:31:14 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 13:31:14] "OPTIONS /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 13:36:45 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 13:36:45 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 13:36:46 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-07 13:36:46 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-07 13:36:46 INFO werkzeug:  * Restarting with stat
+2026-11-07 13:36:47 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 13:36:47 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 13:36:48 WARNING werkzeug:  * Debugger is active!
+2026-11-07 13:36:48 INFO werkzeug:  * Debugger PIN: 132-484-523
+2026-11-07 13:37:07 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 13:37:07] "OPTIONS /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 13:37:08 INFO src.web.handlers.api.autenticacion_api: Login API éxito actor_id=1 email=user@example.com rol=Administrador
+2026-11-07 13:37:08 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 13:37:08] "POST /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 13:39:22 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 13:39:22] "OPTIONS /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 13:39:22 INFO src.web.handlers.api.autenticacion_api: Login API éxito actor_id=1 email=user@example.com rol=Administrador
+2026-11-07 13:39:22 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 13:39:22] "POST /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 13:45:16 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 13:45:16 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 13:45:17 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-07 13:45:17 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-07 13:45:17 INFO werkzeug:  * Restarting with stat
+2026-11-07 13:45:18 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 13:45:18 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 13:45:18 WARNING werkzeug:  * Debugger is active!
+2026-11-07 13:45:18 INFO werkzeug:  * Debugger PIN: 132-484-523
+2026-11-07 13:46:03 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 13:46:03] "OPTIONS /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 13:46:04 INFO src.web.handlers.api.autenticacion_api: Login API éxito actor_id=1 email=user@example.com rol=Administrador
+2026-11-07 13:46:04 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 13:46:04] "POST /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 19:47:27 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 19:47:27 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 19:47:28 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-07 19:47:28 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-07 19:47:28 INFO werkzeug:  * Restarting with stat
+2026-11-07 19:47:30 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 19:47:30 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 19:47:31 WARNING werkzeug:  * Debugger is active!
+2026-11-07 19:47:31 INFO werkzeug:  * Debugger PIN: 651-298-315
+2026-11-07 19:48:13 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:48:13] "OPTIONS /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 19:48:14 INFO src.web.handlers.api.autenticacion_api: Login API éxito actor_id=1 email=user@example.com rol=Administrador
+2026-11-07 19:48:14 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:48:14] "POST /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 19:48:21 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:48:21] "OPTIONS /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 19:48:21 WARNING src.web.handlers.api.autenticacion_api: Login API fallo email=user motivo=credenciales_invalidas
+2026-11-07 19:48:21 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:48:21] "[31m[1mPOST /api/v1/auth/login HTTP/1.1[0m" 401 -
+2026-11-07 19:48:25 WARNING src.web.handlers.api.autenticacion_api: Login API fallo email=user motivo=credenciales_invalidas
+2026-11-07 19:48:25 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:48:25] "[31m[1mPOST /api/v1/auth/login HTTP/1.1[0m" 401 -
+2026-11-07 19:48:26 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:48:26] "OPTIONS /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 19:48:26 WARNING src.web.handlers.api.autenticacion_api: Login API fallo email=user motivo=credenciales_invalidas
+2026-11-07 19:48:26 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:48:26] "[31m[1mPOST /api/v1/auth/login HTTP/1.1[0m" 401 -
+2026-11-07 19:50:20 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:50:20] "OPTIONS /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 19:50:20 WARNING src.web.handlers.api.autenticacion_api: Login API fallo email=user motivo=credenciales_invalidas
+2026-11-07 19:50:20 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:50:20] "[31m[1mPOST /api/v1/auth/login HTTP/1.1[0m" 401 -
+2026-11-07 19:51:50 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:51:50] "OPTIONS /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 19:51:51 WARNING src.web.handlers.api.autenticacion_api: Login API fallo email=user motivo=credenciales_invalidas
+2026-11-07 19:51:51 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:51:51] "[31m[1mPOST /api/v1/auth/login HTTP/1.1[0m" 401 -
+2026-11-07 19:53:12 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:53:12] "OPTIONS /api/v1/auth/login HTTP/1.1" 200 -
+2026-11-07 19:53:12 WARNING src.web.handlers.api.autenticacion_api: Login API fallo email= motivo=credenciales_invalidas
+2026-11-07 19:53:12 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 19:53:12] "[31m[1mPOST /api/v1/auth/login HTTP/1.1[0m" 401 -
+>>>>>>> conexion-api
