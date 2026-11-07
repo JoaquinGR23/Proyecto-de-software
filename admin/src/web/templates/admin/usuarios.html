@@ -132,7 +132,7 @@
               </td>
               <td class="is-actions">
                 <!-- Botón Activar / Desactivar Inteligente -->
-                <form method="post" action="{{ url_for('admin.toggle_usuario', user_id=usuario.id) }}" style="display: inline-block; margin: 0;">
+                <form method="post" action="{{ url_for('usuarios_admin.toggle_usuario', user_id=usuario.id) }}" style="display: inline-block; margin: 0;">
                     <button type="submit" class="btn btn-secondary" 
                             {% if usuario.rol_id == 1 and usuario.activo %} 
                             disabled 

@@ -19,7 +19,7 @@ def lista_cupos():
     """Muestra la lista de cupos con paginación y filtros."""
     filtros = request.args.to_dict()
     
-    cupos, pagina_actual, total_paginas = service_listar_cupos(filtros, request.args.get('page'))
+    cupos, total ,pagina_actual, total_paginas = service_listar_cupos(filtros, request.args.get('page'))
     
     sectores = listar_sectores()
     
