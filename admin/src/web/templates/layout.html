@@ -52,12 +52,12 @@
     <nav class="sidebar__nav" aria-label="Navegación principal">
       {% set nav_items = [
         ('home', 'Panel', url_for('admin.dashboard'), ''),
-        ('users', 'Usuarios', url_for('admin.lista_usuarios'), '/admin/usuarios'),
+        ('users', 'Usuarios', url_for('usuarios_admin.lista_usuarios'), '/admin/usuarios'),
         ('building', 'Sectores', url_for('sectores.listado'), '/admin/sectores'),
         ('idcard', 'Personal', url_for('personal.index'), '/personal'),
         ('list', 'Tipos de menú', url_for('tipos_menu.listado'), '/admin/tipos-menu'),
-        ('clipboard', 'Cupos', url_for('admin.lista_cupos'), '/admin/cupos'),
-        ('gear', 'Ajustes', url_for('admin.ajustes_form'), ''),
+        ('clipboard', 'Cupos', url_for('cupos_admin.lista_cupos'), '/admin/cupos'),
+        ('gear', 'Ajustes', url_for('ajustes_admin.ajustes_form'), ''),
       ] %}
 {% for icon_name, label, href, prefix in nav_items %}
   {% set active = request.path == href or (prefix and request.path.startswith(prefix)) %}
