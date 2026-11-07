@@ -20,7 +20,7 @@
 
   <!-- NUEVA UBICACIÓN: Formulario de Búsqueda Avanzada Avanzada (Fuera de la toolbar) -->
   <div class="card" style="margin-bottom: 20px; padding: 20px;">
-    <form method="get" action="{{ url_for('admin.lista_usuarios') }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: flex-end;">
+    <form method="get" action="{{ url_for('usuarios_admin.lista_usuarios') }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: flex-end;">
         
         <div class="form-group">
           <label style="font-size: 12px; font-weight: 600;">Nombre o Apellido</label>
@@ -85,7 +85,7 @@
 
         <div style="display: flex; gap: 8px;">
           <button type="submit" class="btn btn-primary" style="flex: 1; justify-content: center; height: 38px;">Filtrar</button>
-          <a href="{{ url_for('admin.lista_usuarios') }}" class="btn btn-secondary" style="flex: 1; justify-content: center; height: 38px; display: inline-flex; align-items: center;">Limpiar</a>
+          <a href="{{ url_for('usuarios_admin.lista_usuarios') }}" class="btn btn-secondary" style="flex: 1; justify-content: center; height: 38px; display: inline-flex; align-items: center;">Limpiar</a>
         </div>
     </form>
   </div>
@@ -98,7 +98,7 @@
       <span style="font-size: 15px; font-weight: 600; color: var(--text-primary);">Listado de Usuarios</span>
       
       <!-- Botón de Registro ubicado correctamente a la derecha -->
-      <a href="{{ url_for('admin.admin_crear_usuario_form') }}" class="btn btn-primary" style="background-color: var(--accent); color: white; padding: 6px 12px; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: 500;">
+      <a href="{{ url_for('usuarios_admin.admin_crear_usuario_form') }}" class="btn btn-primary" style="background-color: var(--accent); color: white; padding: 6px 12px; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: 500;">
         + Registrar Usuario
       </a>
     </div>
@@ -144,12 +144,12 @@
                 </form>
                 
                 <!-- Botón Editar -->
-                <a href="{{ url_for('admin.admin_editar_usuario', user_id=usuario.id) }}" class="btn btn-secondary" style="display: inline-flex; align-items: center; margin: 0;">
+                <a href="{{ url_for('usuarios_admin.admin_editar_usuario', user_id=usuario.id) }}" class="btn btn-secondary" style="display: inline-flex; align-items: center; margin: 0;">
                     Editar
                 </a>
                 
                 <!-- Botón Eliminar con confirmación de JavaScript -->
-                <form method="post" action="{{ url_for('admin.eliminar_usuario', user_id=usuario.id) }}" style="display: inline-block; margin: 0;" onsubmit="return confirm('¿Estás seguro de que querés eliminar permanentemente a este usuario?');">
+                <form method="post" action="{{ url_for('usuarios_admin.eliminar_usuario', user_id=usuario.id) }}" style="display: inline-block; margin: 0;" onsubmit="return confirm('¿Estás seguro de que querés eliminar permanentemente a este usuario?');">
                     <button type="submit" class="btn btn-danger" style="color: var(--danger-fg); border: 1px solid var(--danger-fg); background: transparent; padding: 0 16px; height: 38px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 13.5px;">
                       Eliminar
                     </button>
@@ -173,7 +173,7 @@
       <div class="pagination__pages">
         <!-- Botón Anterior -->
         {% if pagina_actual > 1 %}
-          <a href="{{ url_for('admin.lista_usuarios', **dict(filtros_activos, page=pagina_actual - 1)) }}" class="pagination__page">&laquo;</a>
+          <a href="{{ url_for('usuarios_admin.lista_usuarios', **dict(filtros_activos, page=pagina_actual - 1)) }}" class="pagination__page">&laquo;</a>
         {% else %}
           <span class="pagination__page is-disabled">&laquo;</span>
         {% endif %}
@@ -183,13 +183,13 @@
           {% if p == pagina_actual %}
             <span class="pagination__page is-active">{{ p }}</span>
           {% else %}
-            <a href="{{ url_for('admin.lista_usuarios', **dict(filtros_activos, page=p)) }}" class="pagination__page">{{ p }}</a>
+            <a href="{{ url_for('usuarios_admin.lista_usuarios', **dict(filtros_activos, page=p)) }}" class="pagination__page">{{ p }}</a>
           {% endif %}
         {% endfor %}
 
         <!-- Botón Siguiente -->
         {% if pagina_actual < total_paginas %}
-          <a href="{{ url_for('admin.lista_usuarios', **dict(filtros_activos, page=pagina_actual + 1)) }}" class="pagination__page">&raquo;</a>
+          <a href="{{ url_for('usuarios_admin.lista_usuarios', **dict(filtros_activos, page=pagina_actual + 1)) }}" class="pagination__page">&raquo;</a>
         {% else %}
           <span class="pagination__page is-disabled">&raquo;</span>
         {% endif %}

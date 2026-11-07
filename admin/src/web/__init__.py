@@ -39,6 +39,9 @@ from src.core.bcrypt import bcrypt
 from src.web.controllers.admin import admin_bp
 from src.web.controllers.sectores import sectores_bp
 from src.web.controllers.tipos_menu import tipos_menu_bp
+from src.web.controllers.cupos import cupos_bp
+from src.web.controllers.usuarios import usuarios_bp
+from src.web.controllers.ajustes import ajustes_bp
 
 from src.web.handlers.api.autenticacion_api import autenticacion_api_bp
 from src.web.handlers.api.autorizaciones_api import autorizaciones_api_bp
@@ -86,6 +89,9 @@ def create_app(env="development", static_folder="../../static"):
     app.register_blueprint(sectores_api_bp)
     app.register_blueprint(swagger_api_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(usuarios_bp)
+    app.register_blueprint(ajustes_bp)
+    app.register_blueprint(cupos_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(sectores_bp)
     app.register_blueprint(personal_bp)
