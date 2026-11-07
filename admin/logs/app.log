@@ -1656,3 +1656,390 @@ WHERE cupos.id = %(pk_1)s::INTEGER]
 2026-11-05 00:50:21 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:21] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
 2026-11-05 00:50:36 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:36] "GET /admin/cupos?page=abc HTTP/1.1" 200 -
 2026-11-05 00:50:36 INFO werkzeug: 127.0.0.1 - - [05/Nov/2026 00:50:36] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:42:32 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 15:42:32 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 15:43:43 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 15:43:43 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 15:44:15 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 15:44:15 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 15:44:16 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-07 15:44:16 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-07 15:44:23 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:44:23] "[31m[1mGET /api/v1/usuarios HTTP/1.1[0m" 401 -
+2026-11-07 15:44:39 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:44:39] "[32mGET / HTTP/1.1[0m" 302 -
+2026-11-07 15:44:39 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:44:39] "GET /auth/ HTTP/1.1" 200 -
+2026-11-07 15:44:39 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:44:39] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:44:47 INFO src.web.controllers.auth: Login web éxito actor_id=1 email=user@example.com rol=Administrador
+2026-11-07 15:44:47 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:44:47] "[32mPOST /auth/authenticate HTTP/1.1[0m" 302 -
+2026-11-07 15:44:47 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:44:47] "GET /admin/dashboard HTTP/1.1" 200 -
+2026-11-07 15:44:47 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:44:47] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:44:50 ERROR src.web: Exception on /admin/usuarios/ [GET]
+Traceback (most recent call last):
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\core\services\session_service.py", line 15, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\core\services\permisos_service.py", line 37, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\web\controllers\usuarios.py", line 39, in lista_usuarios
+    return render_template(
+        'admin/usuarios.html',
+    ...<5 lines>...
+        total_paginas=total_paginas # <-- Mandamos al HTML el límite de páginas
+    )
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\templating.py", line 151, in render_template
+    return _render(app, template, context)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\templating.py", line 132, in _render
+    rv = template.render(context)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\nicol\code\admin\src\web\templates\admin\usuarios.html", line 1, in top-level template code
+    {% extends "layout.html" %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\web\templates\layout.html", line 112, in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\web\templates\admin\usuarios.html", line 135, in block 'content'
+    <form method="post" action="{{ url_for('admin.toggle_usuario', user_id=usuario.id) }}" style="display: inline-block; margin: 0;">
+    ^^^^^^^^^
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1121, in url_for
+    return self.handle_url_build_error(error, endpoint, values)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1110, in url_for
+    rv = url_adapter.build(  # type: ignore[union-attr]
+        endpoint,
+    ...<3 lines>...
+        force_external=_external,
+    )
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\werkzeug\routing\map.py", line 901, in build
+    raise BuildError(endpoint, values, method, self)
+werkzeug.routing.exceptions.BuildError: Could not build url for endpoint 'admin.toggle_usuario' with values ['user_id']. Did you mean 'usuarios_admin.toggle_usuario' instead?
+2026-11-07 15:44:50 ERROR error.internal_server_error: Error 500: method=GET path=/admin/usuarios/ remote_addr=127.0.0.1
+Traceback (most recent call last):
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\core\services\session_service.py", line 15, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\core\services\permisos_service.py", line 37, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\web\controllers\usuarios.py", line 39, in lista_usuarios
+    return render_template(
+        'admin/usuarios.html',
+    ...<5 lines>...
+        total_paginas=total_paginas # <-- Mandamos al HTML el límite de páginas
+    )
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\templating.py", line 151, in render_template
+    return _render(app, template, context)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\templating.py", line 132, in _render
+    rv = template.render(context)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\nicol\code\admin\src\web\templates\admin\usuarios.html", line 1, in top-level template code
+    {% extends "layout.html" %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\web\templates\layout.html", line 112, in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\web\templates\admin\usuarios.html", line 135, in block 'content'
+    <form method="post" action="{{ url_for('admin.toggle_usuario', user_id=usuario.id) }}" style="display: inline-block; margin: 0;">
+    ^^^^^^^^^
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1121, in url_for
+    return self.handle_url_build_error(error, endpoint, values)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1110, in url_for
+    rv = url_adapter.build(  # type: ignore[union-attr]
+        endpoint,
+    ...<3 lines>...
+        force_external=_external,
+    )
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\werkzeug\routing\map.py", line 901, in build
+    raise BuildError(endpoint, values, method, self)
+werkzeug.routing.exceptions.BuildError: Could not build url for endpoint 'admin.toggle_usuario' with values ['user_id']. Did you mean 'usuarios_admin.toggle_usuario' instead?
+2026-11-07 15:44:50 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:44:50] "[35m[1mGET /admin/usuarios/ HTTP/1.1[0m" 500 -
+2026-11-07 15:44:50 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:44:50] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:44:59 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:44:59] "[32mGET / HTTP/1.1[0m" 302 -
+2026-11-07 15:44:59 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:44:59] "GET /auth/ HTTP/1.1" 200 -
+2026-11-07 15:44:59 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:44:59] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:45:03 INFO src.web.controllers.auth: Login web éxito actor_id=1 email=user@example.com rol=Administrador
+2026-11-07 15:45:03 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:45:03] "[32mPOST /auth/authenticate HTTP/1.1[0m" 302 -
+2026-11-07 15:45:03 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:45:03] "GET /admin/dashboard HTTP/1.1" 200 -
+2026-11-07 15:45:03 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:45:03] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:45:04 ERROR src.web: Exception on /admin/usuarios/ [GET]
+Traceback (most recent call last):
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\core\services\session_service.py", line 15, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\core\services\permisos_service.py", line 37, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\web\controllers\usuarios.py", line 39, in lista_usuarios
+    return render_template(
+        'admin/usuarios.html',
+    ...<5 lines>...
+        total_paginas=total_paginas # <-- Mandamos al HTML el límite de páginas
+    )
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\templating.py", line 151, in render_template
+    return _render(app, template, context)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\templating.py", line 132, in _render
+    rv = template.render(context)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\nicol\code\admin\src\web\templates\admin\usuarios.html", line 1, in top-level template code
+    {% extends "layout.html" %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\web\templates\layout.html", line 112, in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\web\templates\admin\usuarios.html", line 135, in block 'content'
+    <form method="post" action="{{ url_for('admin.toggle_usuario', user_id=usuario.id) }}" style="display: inline-block; margin: 0;">
+    ^^^^^^^^^
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1121, in url_for
+    return self.handle_url_build_error(error, endpoint, values)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1110, in url_for
+    rv = url_adapter.build(  # type: ignore[union-attr]
+        endpoint,
+    ...<3 lines>...
+        force_external=_external,
+    )
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\werkzeug\routing\map.py", line 901, in build
+    raise BuildError(endpoint, values, method, self)
+werkzeug.routing.exceptions.BuildError: Could not build url for endpoint 'admin.toggle_usuario' with values ['user_id']. Did you mean 'usuarios_admin.toggle_usuario' instead?
+2026-11-07 15:45:04 ERROR error.internal_server_error: Error 500: method=GET path=/admin/usuarios/ remote_addr=127.0.0.1
+Traceback (most recent call last):
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\core\services\session_service.py", line 15, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\core\services\permisos_service.py", line 37, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\web\controllers\usuarios.py", line 39, in lista_usuarios
+    return render_template(
+        'admin/usuarios.html',
+    ...<5 lines>...
+        total_paginas=total_paginas # <-- Mandamos al HTML el límite de páginas
+    )
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\templating.py", line 151, in render_template
+    return _render(app, template, context)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\templating.py", line 132, in _render
+    rv = template.render(context)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\nicol\code\admin\src\web\templates\admin\usuarios.html", line 1, in top-level template code
+    {% extends "layout.html" %}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\web\templates\layout.html", line 112, in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\web\templates\admin\usuarios.html", line 135, in block 'content'
+    <form method="post" action="{{ url_for('admin.toggle_usuario', user_id=usuario.id) }}" style="display: inline-block; margin: 0;">
+    ^^^^^^^^^
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1121, in url_for
+    return self.handle_url_build_error(error, endpoint, values)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1110, in url_for
+    rv = url_adapter.build(  # type: ignore[union-attr]
+        endpoint,
+    ...<3 lines>...
+        force_external=_external,
+    )
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\werkzeug\routing\map.py", line 901, in build
+    raise BuildError(endpoint, values, method, self)
+werkzeug.routing.exceptions.BuildError: Could not build url for endpoint 'admin.toggle_usuario' with values ['user_id']. Did you mean 'usuarios_admin.toggle_usuario' instead?
+2026-11-07 15:45:04 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:45:04] "[35m[1mGET /admin/usuarios/ HTTP/1.1[0m" 500 -
+2026-11-07 15:45:04 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:45:04] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:48:54 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 15:48:54 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 15:49:08 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 15:49:08 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 15:49:22 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 15:49:22 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 15:49:22 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-07 15:49:22 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-07 15:49:28 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:28] "GET /admin/usuarios/ HTTP/1.1" 200 -
+2026-11-07 15:49:28 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:28] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:49:30 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:30] "GET /admin/dashboard HTTP/1.1" 200 -
+2026-11-07 15:49:30 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:30] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:49:31 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:31] "GET /admin/usuarios/ HTTP/1.1" 200 -
+2026-11-07 15:49:31 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:31] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:49:33 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:33] "GET /admin/sectores/ HTTP/1.1" 200 -
+2026-11-07 15:49:33 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:33] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:49:35 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:35] "GET /personal/ HTTP/1.1" 200 -
+2026-11-07 15:49:35 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:35] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:49:36 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:36] "GET /admin/tipos-menu/ HTTP/1.1" 200 -
+2026-11-07 15:49:36 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:36] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:49:38 ERROR src.web: Exception on /admin/cupos/ [GET]
+Traceback (most recent call last):
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\core\services\session_service.py", line 15, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\core\services\permisos_service.py", line 37, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\web\controllers\cupos.py", line 22, in lista_cupos
+    cupos, pagina_actual, total_paginas = service_listar_cupos(filtros, request.args.get('page'))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 3, got 4)
+2026-11-07 15:49:38 ERROR error.internal_server_error: Error 500: method=GET path=/admin/cupos/ remote_addr=127.0.0.1
+Traceback (most recent call last):
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\core\services\session_service.py", line 15, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\core\services\permisos_service.py", line 37, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\web\controllers\cupos.py", line 22, in lista_cupos
+    cupos, pagina_actual, total_paginas = service_listar_cupos(filtros, request.args.get('page'))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 3, got 4)
+2026-11-07 15:49:38 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:38] "[35m[1mGET /admin/cupos/ HTTP/1.1[0m" 500 -
+2026-11-07 15:49:38 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:49:38] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:50:58 ERROR src.web: Exception on /admin/cupos/ [GET]
+Traceback (most recent call last):
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\core\services\session_service.py", line 15, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\core\services\permisos_service.py", line 37, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\web\controllers\cupos.py", line 22, in lista_cupos
+    cupos, total ,pagina_actual, total_paginas = service_listar_cupos(filtros, request.args.get('page'))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 3, got 4)
+2026-11-07 15:50:58 ERROR error.internal_server_error: Error 500: method=GET path=/admin/cupos/ remote_addr=127.0.0.1
+Traceback (most recent call last):
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\nicol\code\admin\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\nicol\code\admin\src\core\services\session_service.py", line 15, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\core\services\permisos_service.py", line 37, in decorada
+    return f(*args, **kwargs)
+  File "C:\Users\nicol\code\admin\src\web\controllers\cupos.py", line 22, in lista_cupos
+    cupos, total ,pagina_actual, total_paginas = service_listar_cupos(filtros, request.args.get('page'))
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 3, got 4)
+2026-11-07 15:50:58 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:50:58] "[35m[1mGET /admin/cupos/ HTTP/1.1[0m" 500 -
+2026-11-07 15:50:58 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:50:58] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:52:01 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 15:52:01 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 15:52:01 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-07 15:52:01 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-07 15:52:01 INFO werkzeug:  * Restarting with stat
+2026-11-07 15:52:04 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 15:52:04 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 15:52:04 WARNING werkzeug:  * Debugger is active!
+2026-11-07 15:52:04 INFO werkzeug:  * Debugger PIN: 912-975-124
+2026-11-07 15:52:08 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:08] "GET /admin/cupos/ HTTP/1.1" 200 -
+2026-11-07 15:52:08 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:08] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:52:10 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:10] "GET /admin/ajustes/ajustes HTTP/1.1" 200 -
+2026-11-07 15:52:10 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:10] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:52:11 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:11] "GET /admin/tipos-menu/ HTTP/1.1" 200 -
+2026-11-07 15:52:12 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:12] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:52:12 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:12] "GET /admin/cupos/ HTTP/1.1" 200 -
+2026-11-07 15:52:12 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:12] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:52:15 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:15] "GET /admin/dashboard HTTP/1.1" 200 -
+2026-11-07 15:52:15 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:15] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:52:16 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:16] "GET /admin/usuarios/ HTTP/1.1" 200 -
+2026-11-07 15:52:16 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:16] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:52:17 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:17] "GET /admin/sectores/ HTTP/1.1" 200 -
+2026-11-07 15:52:17 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:52:17] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:55:18 INFO src.web.controllers.auth: Logout web actor_id=1 email=user@example.com
+2026-11-07 15:55:18 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:55:18] "[32mPOST /auth/logout HTTP/1.1[0m" 302 -
+2026-11-07 15:55:18 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:55:18] "GET /auth/ HTTP/1.1" 200 -
+2026-11-07 15:55:18 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:55:18] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:55:24 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:55:24] "GET /auth/ HTTP/1.1" 200 -
+2026-11-07 15:55:24 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:55:24] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:55:52 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 15:55:52 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 15:55:52 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-07 15:55:52 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-07 15:55:52 INFO werkzeug:  * Restarting with stat
+2026-11-07 15:55:54 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 15:55:54 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 15:55:55 WARNING werkzeug:  * Debugger is active!
+2026-11-07 15:55:55 INFO werkzeug:  * Debugger PIN: 912-975-124
+2026-11-07 15:55:55 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:55:55] "GET /auth/ HTTP/1.1" 200 -
+2026-11-07 15:55:55 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:55:55] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
+2026-11-07 15:59:34 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 15:59:34 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 15:59:34 INFO werkzeug: [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-11-07 15:59:34 INFO werkzeug: [33mPress CTRL+C to quit[0m
+2026-11-07 15:59:34 INFO werkzeug:  * Restarting with stat
+2026-11-07 15:59:36 INFO src.web: Logging configurado: nivel=20 archivo=logs/app.log
+2026-11-07 15:59:36 WARNING src.web: SECRET_KEY no configurada en variable de entorno, usando valor de desarrollo. Configurar SECRET_KEY en producción.
+2026-11-07 15:59:37 WARNING werkzeug:  * Debugger is active!
+2026-11-07 15:59:37 INFO werkzeug:  * Debugger PIN: 912-975-124
+2026-11-07 15:59:38 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:59:38] "GET /auth/ HTTP/1.1" 200 -
+2026-11-07 15:59:39 INFO werkzeug: 127.0.0.1 - - [07/Nov/2026 15:59:39] "[36mGET /static/styles.css HTTP/1.1[0m" 304 -
