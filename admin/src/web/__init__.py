@@ -1,5 +1,6 @@
 
 from flask import Flask
+from flask_cors import CORS
 from flask import render_template, redirect, url_for
 from flask_session import Session
 from src.core import database
@@ -110,6 +111,13 @@ def create_app(env="development", static_folder="../../static"):
 
     from flask import session as flask_session
     from src.core.Repository.usuarios_repository import obtener_usuario_por_id
+    
+    CORS(
+        app,
+        origins=app.config["CORS_ORIGINS"],
+        allow_headers=["Content-Type", "Authorization"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    )
 
     @app.before_request
     def validar_sesion_activa():
