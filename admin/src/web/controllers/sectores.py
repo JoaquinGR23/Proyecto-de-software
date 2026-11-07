@@ -45,9 +45,11 @@ def listado():
 @login_required
 @admin_permission_required("sectores", "crear")
 def nuevo():
-    """Muestra el formulario de alta."""
-    return render_template("admin/form_sector.html", sector=None, jefes=listar_jefes_servicio())
-
+    """Muestra el formulario de alta filtrando solo jefes disponibles."""
+    # Filtramos para dejar solo los jefes que NO tienen un sector asignado
+    jefes_disponibles = [j for j in listar_jefes_servicio() if j.sector_id is None]
+    
+    return render_template("admin/form_sector.html", sector=None, jefes=jefes_disponibles)
 
 @sectores_bp.post("/nuevo")
 @login_required
@@ -74,17 +76,22 @@ def crear():
     flash("Sector registrado correctamente.", "success")
     return redirect(url_for("sectores.listado"))
 
-
 @sectores_bp.get("/<int:sector_id>/editar")
 @login_required
 @admin_permission_required("sectores", "editar")
 def editar(sector_id):
-    """Muestra el formulario de edición."""
+    """Muestra el formulario de edición incluyendo jefes disponibles y los propios del sector."""
     sector = obtener_sector_por_id(sector_id)
     if sector is None:
         abort(404)
-    return render_template("admin/form_sector.html", sector=sector, jefes=listar_jefes_servicio())
-
+        
+    # Filtramos: dejamos jefes sin sector O que ya pertenezcan a este sector específico
+    jefes_validos = [
+        j for j in listar_jefes_servicio() 
+        if j.sector_id is None or j.sector_id == sector_id
+    ]
+    
+    return render_template("admin/form_sector.html", sector=sector, jefes=jefes_validos)
 
 @sectores_bp.post("/<int:sector_id>/editar")
 @login_required
