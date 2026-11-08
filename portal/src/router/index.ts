@@ -27,14 +27,14 @@ const router = createRouter({
   ],
 })
 
-function isInternalPath(path) {
+function isInternalPath(path: string) {
   return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')
 }
 
 router.beforeEach((to) => {
   const auth = useAuthStore()
   const isAuth = !!auth.token
-  const userRole = auth.user?.rol
+  const userRole = (auth.user as any)?.rol
 
   if (!isAuth && to.name !== 'login') {
     const redirect = isInternalPath(to.fullPath) ? to.fullPath : undefined
@@ -45,7 +45,7 @@ router.beforeEach((to) => {
     return { name: 'home' }
   }
 
-  const requiredRoles = to.meta?.roles
+  const requiredRoles = to.meta?.roles as string[] | undefined
   if (requiredRoles && userRole && !requiredRoles.includes(userRole)) {
     return { name: 'acceso-denegado' }
   }
