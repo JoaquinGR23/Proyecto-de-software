@@ -1,17 +1,12 @@
-<script setup lang="ts">
+<script setup>
+import { useAuthStore } from '../stores/auth'
+
+const auth = useAuthStore()
 </script>
 
 <template>
-  <main class="home">
-    <h1>Portal - Servicio de alimentación</h1>
-  </main>
+  <div class="card" style="padding: 24px">
+    <h2>Hola, {{ auth.user?.nombre }}</h2>
+    <p>Elegí una opción del menú para comenzar.</p>
+  </div>
 </template>
-
-<style scoped>
-.home {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-</style>

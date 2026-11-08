@@ -1,0 +1,635 @@
+/* =========================================================
+   Sistema de Alimentación — Grupo 16
+   ========================================================= */
+
+/* ---------- Tokens ---------- */
+:root {
+  /* Color: base */
+  --bg-app: #F7F6F2;
+  --bg-card: #FFFFFF;
+  --border: #E2E0D8;
+  --border-light: #EFEDE5;
+  --border-input: #D8D5C9;
+
+  /* Color: texto
+     (--text-muted, --text-faint y --navy-text-faint fueron oscurecidos
+     respecto de la primera versión para cumplir contraste WCAG AA 4.5:1) */
+  --text-primary: #23231F;
+  --text-secondary: #56554D;
+  --text-muted: #6E6C60;
+  --text-faint: #757367;
+  --text-disabled: #C4C2B6;
+
+  /* Color: acento */
+  --accent: #185FA5;
+  --accent-light: #3C79B8;
+  --accent-bg: #E6F1FB;
+
+  /* Color: sidebar (navy) */
+  --navy: #182238;
+  --navy-active: #24304C;
+  --navy-decor: #223050;
+  --navy-decor-2: #1D2A47;
+  --navy-text: #F4F2EA;
+  --navy-text-muted: #A9B3C9;
+  --navy-text-faint: #8B95AD;
+  --navy-border: #2A3652;
+  --navy-footer: #6B7794;
+
+  /* Color: estado (badges) */
+  --success-bg: #E2F0E9; --success-fg: #0F6E56;
+  --danger-bg:  #F7DEDE; --danger-fg:  #A32D2D;
+  --neutral-bg: #EFEDE5; --neutral-fg: #6B6A62;
+  --accent-badge-bg: #E6F1FB; --accent-badge-fg: #185FA5;
+  --amber-bg:   #FBEEDA; --amber-fg:   #8A5A0B;
+
+  /* Tipografía */
+  --font-ui: 'Public Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Layout */
+  --sidebar-width: 240px;
+  --topbar-height: 72px;
+  --radius: 10px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+}
+
+/* ---------- Reset base ---------- */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  background: var(--bg-app);
+  color: var(--text-primary);
+}
+a { text-decoration: none; color: inherit; }
+input, select, textarea, button { font-family: var(--font-ui); }
+.mono { font-family: var(--font-mono); }
+
+/* ---------- Accesibilidad ---------- */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--accent);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 0 0 var(--radius-sm) 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.skip-link:focus {
+  left: 0;
+}
+
+/* Foco visible consistente en todos los elementos interactivos.
+   No se usa "outline: none" en ningún lado sin reemplazo. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.sidebar__link:focus-visible,
+.pagination__page:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* =========================================================
+   Layout de la app (pantallas internas)
+   ========================================================= */
+.app-shell {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  background: var(--navy);
+  display: flex;
+  flex-direction: column;
+  padding: 22px 0;
+}
+
+.sidebar__brand {
+  padding: 0 24px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--navy-border);
+  margin-bottom: 12px;
+}
+.sidebar__brand-icon {
+  width: 32px; height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-light);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; font-size: 14px;
+  flex-shrink: 0;
+}
+.sidebar__brand-text { display: flex; flex-direction: column; line-height: 1.25; }
+.sidebar__brand-name { display: block; color: var(--navy-text); font-weight: 600; font-size: 14px; }
+.sidebar__brand-sub  { display: block; color: var(--navy-text-faint); font-size: 11px; }
+
+.sidebar__nav { display: flex; flex-direction: column; gap: 2px; flex-grow: 1; }
+.sidebar__link {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 24px;
+  color: var(--navy-text-muted);
+  font-size: 14px; font-weight: 500;
+}
+.sidebar__link svg { stroke: currentColor; }
+.sidebar__link.is-active {
+  background: var(--navy-active);
+  color: var(--navy-text);
+  font-weight: 600;
+}
+
+.sidebar__footer {
+  padding: 12px 24px 0;
+  border-top: 1px solid var(--navy-border);
+  margin-top: 8px;
+}
+.sidebar__logout {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 0;
+  color: var(--navy-footer);
+  font-size: 14px; font-weight: 500;
+}
+
+/* ---------- Topbar ---------- */
+.main {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar {
+  height: var(--topbar-height);
+  flex-shrink: 0;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px;
+}
+.topbar__title { font-size: 18px; font-weight: 600; color: var(--text-primary); display: block; }
+.topbar__subtitle { font-size: 12.5px; color: var(--text-muted); display: block; }
+.topbar__user { display: flex; align-items: center; gap: 12px; }
+.topbar__user-name { font-size: 13.5px; font-weight: 600; color: var(--text-primary); display: block; text-align: right; }
+.topbar__user-role { font-size: 11.5px; color: var(--text-muted); display: block; text-align: right; }
+.topbar__avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--accent-badge-bg); color: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 13px;
+}
+
+.content {
+  flex-grow: 1;
+  padding: 28px 32px;
+  display: flex; flex-direction: column; gap: 18px;
+}
+/* El skip-link mueve el foco acá programáticamente (tabindex="-1"):
+   se marca el foco explícitamente porque no todos los navegadores
+   activan :focus-visible en ese caso. */
+.content:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* =========================================================
+   Componentes
+   ========================================================= */
+
+/* ---------- Toolbar (buscador + filtros + acciones) ---------- */
+.toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; row-gap: 10px;
+}
+.toolbar__group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.field-search, .field-select {
+  height: 38px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+.field-search { color: var(--text-muted); width: 280px; max-width: 100%; }
+.field-select { cursor: pointer; }
+
+/* ---------- Botones ---------- */
+.btn {
+  height: 38px; padding: 0 16px;
+  border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13.5px; font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-secondary { background: #fff; color: var(--text-primary); border-color: var(--border-input); }
+
+/* ---------- Card (contenedor blanco redondeado) ---------- */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.card__note {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 13px; color: var(--text-muted);
+}
+
+/* ---------- Tabla ---------- */
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; table-layout: auto; min-width: 900px; }
+th {
+  text-align: left; font-size: 12px; font-weight: 600;
+  color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em;
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+td {
+  padding: 14px 16px; border-bottom: 1px solid var(--border-light);
+  font-size: 14px; color: var(--text-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+tr:last-child td { border-bottom: none; }
+td.is-muted { color: var(--text-secondary); }
+td.is-actions {
+  text-align: right;
+  color: var(--text-muted);
+  white-space: nowrap;
+  width: 340px;
+}
+td.is-actions form { display: inline-block; margin: 0; }
+td.is-actions > * { margin-left: 6px; }
+
+
+/* Avatar chico dentro de fila */
+.row-avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--accent-badge-bg); color: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 11.5px; flex-shrink: 0;
+}
+
+/* ---------- Paginación ---------- */
+.pagination {
+  padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-top: 1px solid var(--border);
+  font-size: 13px; color: var(--text-muted);
+}
+.pagination__pages { display: flex; align-items: center; gap: 6px; }
+.pagination__page {
+  width: 30px; height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: var(--text-secondary);
+}
+.pagination__page.is-active {
+  background: var(--accent); color: #fff; font-weight: 600; border-color: var(--accent);
+}
+.pagination__page.is-disabled { color: var(--text-disabled); }
+/* Modificá esta regla en tu CSS para el colapso */
+.app-shell.sidebar-hidden .sidebar {
+  width: 60px; /* En vez de 0px, dejamos un ancho mínimo para que el botón ☰ siga visible */
+  padding: 22px 0;
+  overflow: hidden;
+}
+
+.app-shell.sidebar-hidden .sidebar__brand-text,
+.app-shell.sidebar-hidden .sidebar__brand-icon,
+.app-shell.sidebar-hidden .sidebar__nav span,
+.app-shell.sidebar-hidden .sidebar__footer span {
+  display: none; /* Escondemos los textos de los menúes para dejar solo iconos */
+}
+
+.app-shell.sidebar-hidden {
+  --sidebar-width: 60px; /* Reducimos la barra lateral a tamaño icono */
+}
+
+/* ---------- Badges ---------- */
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 3px 10px; border-radius: var(--radius-pill);
+  font-size: 12.5px; font-weight: 600;
+}
+.badge--success { background: var(--success-bg); color: var(--success-fg); }
+.badge--danger   { background: var(--danger-bg);  color: var(--danger-fg); }
+.badge--neutral  { background: var(--neutral-bg); color: var(--neutral-fg); }
+.badge--accent   { background: var(--accent-badge-bg); color: var(--accent-badge-fg); }
+.badge--amber    { background: var(--amber-bg);   color: var(--amber-fg); }
+
+/* ---------- Formularios ---------- */
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+.form-group input,
+.form-group select,
+.form-group textarea {
+  height: 40px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-sm);
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.form-group textarea { height: auto; padding: 10px 12px; resize: vertical; }
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus { border-color: var(--accent); }
+/* El anillo de foco para teclado lo da la regla global :focus-visible más abajo */
+
+/* ---------- Stat cards (dashboard) ---------- */
+.stats-row { display: flex; flex-wrap: wrap; gap: 16px; }
+.stat-card {
+  flex: 1 1 200px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.stat-card__label { font-size: 12.5px; color: var(--text-muted); }
+.stat-card__value { font-size: 26px; font-weight: 700; color: var(--text-primary); }
+
+/* =========================================================
+   Login
+   ========================================================= */
+.login-shell {
+  width: 100%; min-height: 100vh;
+  display: flex; background: #fff;
+}
+.login-panel {
+  width: 420px; flex-shrink: 0;
+  background: var(--navy);
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 44px 40px;
+}
+.login-panel__decor {
+  position: absolute; border-radius: 50%;
+}
+.login-panel__decor--top { top: -70px; right: -90px; width: 220px; height: 220px; background: var(--navy-decor); }
+.login-panel__decor--bottom { bottom: -110px; left: -70px; width: 260px; height: 260px; background: var(--navy-decor-2); }
+.login-panel__brand { position: relative; display: flex; align-items: center; gap: 12px; }
+.login-panel__title { position: relative; display: flex; flex-direction: column; gap: 14px; max-width: 320px; }
+.login-panel__title h1 { color: var(--navy-text); font-size: 27px; font-weight: 700; line-height: 1.3; margin: 0; }
+.login-panel__title p { color: var(--navy-text-muted); font-size: 14px; line-height: 1.6; margin: 0; }
+.login-panel__footer { position: relative; color: var(--navy-footer); font-size: 11.5px; }
+
+.login-form-side {
+  flex-grow: 1;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg-app);
+  padding: 48px 32px;
+}
+.login-form { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 22px; }
+.login-form__header h2 { font-size: 22px; font-weight: 700; color: var(--text-primary); margin: 0 0 4px; }
+.login-form__header p { font-size: 13.5px; color: var(--text-muted); margin: 0; }
+.login-form__row { display: flex; align-items: center; justify-content: space-between; }
+.login-form__note { font-size: 12px; color: var(--text-faint); text-align: center; }
+.login-form__alert { width: 100%; box-sizing: border-box; }
+
+/* ---------- Utilidades chicas compartidas ---------- */
+.checkbox-inline {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--text-secondary);
+}
+.link-accent { font-size: 13px; color: var(--accent); font-weight: 600; }
+.btn-block { width: 100%; justify-content: center; }
+
+/* =========================================================
+   Responsive & Grid adaptativos (Optimizado)
+   ========================================================= */
+
+/* Estructura del Formulario Unificado (form_usuario.html) */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr); /* 2 columnas en PC */
+  gap: 20px;
+  padding: 24px;
+}
+.form-actions {
+  grid-column: span 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--border-light);
+  padding-top: 18px;
+}
+
+/* Botón de peligro personalizado */
+.btn-danger {
+  background: transparent;
+  color: var(--danger-fg);
+  border-color: var(--danger-fg);
+}
+.btn-danger:hover {
+  background: var(--danger-bg);
+}
+
+/* --- Media Query para Tablets y Pantallas Medianas (Menos de 992px) --- */
+@media (max-width: 900px) {
+  table {
+    table-layout: auto; /* Permite que las columnas se adapten al contenido */
+  }
+}
+
+/* --- Media Query Original Mejorada (Menos de 860px) --- */
+@media (max-width: 860px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  /* Barra lateral adaptable arriba */
+  .sidebar {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 16px;
+    overflow-x: auto;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .sidebar__brand { border-bottom: none; margin-bottom: 0; padding: 0 12px 0 0; }
+  .sidebar__nav { flex-direction: row; flex-grow: 0; }
+  .sidebar__link { padding: 8px 12px; white-space: nowrap; }
+  .sidebar__footer { border-top: none; margin-top: 0; padding: 0 0 0 12px; }
+
+  /* Ajustes de cabecera y paneles */
+  .topbar { flex-wrap: wrap; height: auto; padding: 12px 16px; gap: 8px; }
+  .content { padding: 16px; }
+
+  .field-search { width: 100%; }
+  .toolbar__group { width: 100%; }
+
+  /* El formulario pasa a 1 sola columna vertical en pantallas chicas */
+  .form-grid {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+  .form-actions {
+    grid-column: span 1;
+    flex-direction: column; /* Botones uno abajo del otro en celular */
+  }
+  .form-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Ocultar columnas secundarias de la tabla para que no desborde de lado */
+  table th:nth-child(3), /* Columna DNI */
+  table td:nth-child(3),
+  table th:nth-child(5), /* Columna Estado */
+  table td:nth-child(5) {
+    display: none;
+  }
+
+  /* Vista de Login */
+  .login-shell { flex-direction: column; }
+  .login-panel { width: 100%; padding: 28px 24px; }
+  .login-form-side { padding: 32px 20px; }
+}
+/* ---------- Perfil de usuario ---------- */
+.perfil.card { padding: 0; overflow: hidden; max-width: 760px; }
+
+.perfil__header {
+  position: relative;
+  overflow: hidden;
+  display: flex; align-items: center; gap: 22px;
+  padding: 32px;
+  background: var(--navy);
+}
+.perfil__decor { position: absolute; border-radius: 50%; pointer-events: none; }
+.perfil__decor--1 { top: -70px; right: -60px; width: 200px; height: 200px; background: var(--navy-decor); }
+.perfil__decor--2 { bottom: -90px; right: 90px; width: 170px; height: 170px; background: var(--navy-decor-2); }
+
+.perfil__avatar {
+  position: relative; flex-shrink: 0;
+  width: 84px; height: 84px; border-radius: 50%;
+  background: var(--accent-light); color: #fff;
+  border: 3px solid var(--navy-border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px; font-weight: 700; letter-spacing: 0.5px;
+}
+.perfil__identity { position: relative; min-width: 0; }
+.perfil__name { margin: 0; color: var(--navy-text); font-size: 24px; font-weight: 700; line-height: 1.2; }
+.perfil__email { margin: 4px 0 12px; color: var(--navy-text-muted); font-size: 14px; overflow-wrap: anywhere; }
+.perfil__tags { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.perfil__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  margin: 0;
+}
+.perfil__item { padding: 20px 32px; border-top: 1px solid var(--border-light); }
+.perfil__item dt {
+  margin-bottom: 6px;
+  font-size: 11.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.perfil__item dd { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary); }
+
+@media (max-width: 560px) {
+  .perfil__header { flex-direction: column; text-align: center; padding: 28px 20px; }
+  .perfil__tags { justify-content: center; }
+  .perfil__item { padding: 16px 20px; }
+}
+.perfil.card {
+  padding: 0;
+  overflow: hidden;
+  max-width: 900px;
+  width: 100%;
+  margin-inline: auto;
+}
+/* Menú de cuenta del topbar */
+.topbar__account { position: relative; align-self: stretch; display: flex; align-items: center; }
+
+button.topbar__user {
+  background: transparent;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  height: 100%;
+  padding: 0 4px;
+}
+
+/* Chevron sutil: aparece al pasar el mouse, con tab o con el menú abierto */
+.topbar__chevron {
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+button.topbar__user:hover .topbar__chevron,
+button.topbar__user:focus-visible .topbar__chevron,
+button.topbar__user[aria-expanded="true"] .topbar__chevron { opacity: 1; }
+button.topbar__user[aria-expanded="true"] .topbar__chevron { transform: rotate(180deg); }
+
+/* Panel: mismo ancho que el botón */
+.account-dropdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.10);
+  z-index: 50;
+}
+.account-dropdown[hidden] { display: none; }
+
+.account-dropdown__item {
+  display: block;
+  padding: 12px 16px;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 14px;
+  border-top: 1px solid var(--border);
+}
+.account-dropdown__item:first-child { border-top: none; }
+.account-dropdown__item:hover,
+.account-dropdown__item:focus-visible { color: var(--accent); }
+.account-dropdown__form { margin: 0; border-top: 1px solid var(--border); }
+button.account-dropdown__item {
+  width: 100%;
+  background: none;
+  border: 0;
+  text-align: left;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.sidebar__brand--row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.sidebar__brand-group { display: flex; align-items: center; gap: 10px; }
+.sidebar__toggle { background: transparent; border: none; cursor: pointer; color: var(--navy-text-muted); font-size: 20px; display: flex; align-items: center; padding: 4px; margin-left: auto; }
