@@ -258,7 +258,7 @@ def swagger_spec():
                 "post": {
                     "tags": ["Pedidos (Jefe de Servicio)"],
                     "summary": "Crear pedidos de comidas con periodicidad (Jefe de Servicio)",
-                    "description": "El sector se toma del usuario autenticado. Se crea un pedido por cada día que cubre la carga: diaria = 1 día; semanal = 7 días desde la fecha de inicio; mensual = hasta el día anterior al mismo día del mes siguiente. Si alguno de los días ya tiene pedido no se crea ninguno (409). Las personas que exceden el cupo quedan como Excepción. No admite fechas pasadas.",
+                    "description": "El sector se toma del usuario autenticado. Se crea un pedido por cada día que cubre la carga: diaria = 1 día; semanal = 7 días desde la fecha de inicio; mensual = hasta el día anterior al mismo día del mes siguiente. Si alguno de los días ya tiene pedido no se crea ninguno (409). Las personas que exceden el cupo quedan como Excepción. Solo admite fechas cuyo horario de corte (hora límite del día anterior) no haya pasado; si alguna fecha lo superó no se registra ningún día.",
                     "requestBody": {
                         "required": True,
                         "content": {
@@ -301,7 +301,7 @@ def swagger_spec():
                     },
                     "responses": {
                         "201": {"description": "Pedidos creados. Devuelve 'creados' (id, fecha, estado y total_detalles de cada uno)"},
-                        "400": {"description": "Datos inválidos: periodicidad, fecha (formato o pasada), fecha_hasta que no coincide, falta el detalle, persona inactiva o de otro sector"},
+                        "400": {"description": "Datos inválidos: periodicidad, fecha (formato), alguna fecha ya pasó o superó su horario de corte (el mensaje indica cuáles), fecha_hasta que no coincide, falta el detalle, persona inactiva o de otro sector"},
                         "401": {"description": "Falta el token o es inválido"},
                         "403": {"description": "El usuario no tiene permiso pedidos.crear"},
                         "409": {"description": "Alguna fecha ya tiene pedido (no se registra ningún día; devuelve en errors.fechas cada fecha con el request_id del pedido existente), o un Residente ya tiene esa comida en esa fecha en el pedido de otro sector (el mensaje indica persona, fecha, comida y sector)"}
@@ -385,7 +385,7 @@ def swagger_spec():
                     },
                     "responses": {
                         "200": {"description": "Pedido modificado"},
-                        "400": {"description": "Datos inválidos"},
+                        "400": {"description": "Datos inválidos, o el pedido (o la nueva fecha) ya pasó o superó su horario de corte"},
                         "401": {"description": "Falta el token o es inválido"},
                         "403": {"description": "No es Jefe de Servicio o el pedido es de otro sector"},
                         "404": {"description": "El pedido no existe"},
@@ -402,6 +402,7 @@ def swagger_spec():
                         "204": {"description": "Pedido eliminado"},
                         "401": {"description": "Falta el token o es inválido"},
                         "403": {"description": "Sin permiso o el pedido es de otro sector"},
+                        "400": {"description": "El pedido ya pasó o superó su horario de corte"},
                         "404": {"description": "El pedido no existe"},
                         "409": {"description": "El pedido ya fue autorizado o rechazado"}
                     }

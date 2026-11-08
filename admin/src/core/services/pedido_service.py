@@ -4,10 +4,11 @@ from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.personal_repository import obtener_personal_por_id
 from src.core.Repository.pedido_repository import sector_con_comida_de_persona
 from src.core.services.validaciones import validar_fecha_iso, validar_opcion
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 import calendar
 TIPO_PERSONAL_FIJO = 2   # id de "Personal Fijo" en tipos_personal
 TIPO_PERSONAL_RESIDENTE = 1   # id de "Residente" en tipos_personal
+HORA_CORTE = time(18, 0)   # provisorio: después sale de Ajustes (GET /configuration)
 # Cantidad máxima de días que puede cubrir cada tipo de carga
 PERIODICIDADES = ("diaria", "semanal", "mensual")
 
@@ -33,6 +34,15 @@ def _fecha_fin_pedido(desde, periodicidad):
     return date(anio, mes, dia) - timedelta(days=1)
 
 
+def validar_horario_corte(fechas):
+    """Devuelve un mensaje con las fechas que ya pasaron o superaron su horario de corte, o None."""
+    ahora = datetime.now()
+    vencidas = [f for f in fechas if ahora >= datetime.combine(f - timedelta(days=1), HORA_CORTE)]
+    if vencidas:
+        return "Ya pasó la fecha o el horario de corte para: " + ", ".join(f.isoformat() for f in vencidas)
+    return None
+
+
 def armar_fechas_pedido(datos):
     """Obtiene la lista de fechas que cubre una carga según su periodicidad.
 
@@ -48,16 +58,17 @@ def armar_fechas_pedido(datos):
     if errores:
         return None, " ".join(errores.values())
 
-    if desde < date.today():
-        return None, "No se pueden crear pedidos para fechas pasadas"
-
     hasta = _fecha_fin_pedido(desde, periodicidad)
     if datos.get("fecha_hasta") and datos["fecha_hasta"] != hasta.isoformat():
         return None, (f"Una carga {periodicidad} que empieza el {desde.isoformat()} "
                       f"termina el {hasta.isoformat()}")
 
     dias = (hasta - desde).days + 1
-    return [desde + timedelta(days=i) for i in range(dias)], None
+    fechas = [desde + timedelta(days=i) for i in range(dias)]
+    mensaje = validar_horario_corte(fechas)
+    if mensaje:
+        return None, mensaje
+    return fechas, None
 
 
 def armar_filas_pedido(comidas, usuario, fecha, orden_previo=None):

@@ -27,7 +27,7 @@ from src.core.models.enums import EstadoPedido, TipoComida
 
 from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.services.validaciones import calcular_total_paginas, leer_pagina
-from src.core.services.pedido_service import armar_filas_pedido, armar_fechas_pedido, ConflictoPedido
+from src.core.services.pedido_service import armar_filas_pedido, armar_fechas_pedido, ConflictoPedido, validar_horario_corte
 
 pedidos_api_bp = Blueprint('pedidos_api', __name__, url_prefix='/api/v1')
 
@@ -170,6 +170,9 @@ def api_modificar_pedido(request_id):
         return api_error(403, "El pedido no pertenece a tu sector")
     if pedido.estado != EstadoPedido.confirmado.value:
         return api_error(409, "Solo se puede modificar un pedido pendiente de revisión")
+    mensaje = validar_horario_corte([pedido.fecha])
+    if mensaje:
+        return api_error(400, mensaje)
 
     datos = request.get_json() or {}
     comidas = datos.get("comidas")
@@ -182,8 +185,10 @@ def api_modificar_pedido(request_id):
             nueva_fecha = date.fromisoformat(datos["fecha"])
         except (ValueError, TypeError):
             return api_error(400, "La fecha debe tener formato AAAA-MM-DD")
-        if nueva_fecha != pedido.fecha and nueva_fecha < date.today():
-            return api_error(400, "No se puede mover un pedido a una fecha pasada")
+        if nueva_fecha != pedido.fecha:
+            mensaje = validar_horario_corte([nueva_fecha])
+            if mensaje:
+                return api_error(400, mensaje)
         existente = obtener_pedido(usuario.sector_id, nueva_fecha)
         if existente and existente.id != pedido.id:
             return api_error(409, "Ya existe un pedido de su sector para esa fecha")
@@ -223,6 +228,9 @@ def api_eliminar_pedido(request_id):
         return api_error(403, "El pedido no pertenece a su sector")
     if pedido.estado != EstadoPedido.confirmado.value:
         return api_error(409, "Solo se puede eliminar un pedido pendiente de revisión")
+    mensaje = validar_horario_corte([pedido.fecha])
+    if mensaje:
+        return api_error(400, mensaje)
 
     eliminar_pedido_con_detalles(pedido)
     return "", 204
