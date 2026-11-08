@@ -352,7 +352,7 @@ def swagger_spec():
                         {"name": "request_id", "in": "path", "required": True, "schema": {"type": "integer", "example": 1}}
                     ],
                     "responses": {
-                        "200": {"description": "Detalle del pedido: id, fecha, estado, comidas (cada persona incluye condicion y autorizado), totales_pedidos y updated_at (fecha y hora de la última modificación, ISO 8601). Si el pedido está rechazado incluye motivo_rechazo. Si ya fue revisado por Alimentación incluye totales_autorizados, aparte de lo pedido"},
+                        "200": {"description": "Detalle del pedido: id, fecha, estado, comidas (cada persona incluye condicion, autorizado, activo y tipo_personal_id), totales_pedidos y updated_at (fecha y hora de la última modificación, ISO 8601). Si el pedido está rechazado incluye motivo_rechazo. Si ya fue revisado por Alimentación incluye totales_autorizados, aparte de lo pedido"},
                         "401": {"description": "Falta el token o es inválido"},
                         "403": {"description": "No es Jefe de Servicio o el pedido es de otro sector"},
                         "404": {"description": "El pedido no existe"}

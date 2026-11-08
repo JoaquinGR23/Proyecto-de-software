@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAvisosStore } from '../stores/avisos'
 import { useBorradorPedidoStore } from '../stores/borradorPedido'
-import { idTipoPersonalFijo, idTipoResidente, listarPersonalActivo } from '../services/personal'
+import { idTipoPersonalFijo, idTipoResidente, listarPersonalActivo, listarTiposMenu } from '../services/personal'
 import { fechasConPedido, obtenerPedido } from '../services/pedidos'
 import { aIso, calcularRango, formatearFecha } from '../utils/fechas'
 import TablaSeleccion from '../components/TablaSeleccion.vue'
@@ -32,7 +32,6 @@ const alfabetico = (lista) =>
 // Con :id en la ruta se edita un pedido existente (un solo día, fecha fija)
 const pedidoId = route.params.id ? Number(route.params.id) : null
 const editando = pedidoId !== null
-const inactivas = ref([])
 if (borrador.editandoId !== pedidoId) borrador.limpiar()
 borrador.editandoId = pedidoId
 
@@ -78,21 +77,39 @@ function cancelar() {
   router.push({ name: 'pedidos' })
 }
 
-// Precarga la selección del pedido; quienes ya no están activos no se pueden tildar y quedan afuera
+// Precarga la selección del pedido. Quienes ya no están activos siguen en el pedido:
+// se agregan a su tabla, grisados y bloqueados
 async function cargarPedido() {
-  const pedido = await obtenerPedido(pedidoId)
-  const activos = new Set([...personas.value, ...residentes.value].map((p) => p.id))
-  const afuera = new Map()
+  const [pedido, tiposMenu, tipoResidente] = await Promise.all([
+    obtenerPedido(pedidoId),
+    listarTiposMenu(),
+    idTipoResidente(),
+  ])
+  const conocidas = new Set([...personas.value, ...residentes.value].map((p) => p.id))
   const seleccion = {}
   comidas.forEach((c) => {
     const lista = pedido.comidas[c] ?? []
-    seleccion[c] = lista.filter((x) => activos.has(x.persona_id)).map((x) => x.persona_id)
-    lista.filter((x) => !activos.has(x.persona_id)).forEach((x) => afuera.set(x.persona_id, `${x.apellido}, ${x.nombre}`))
+    seleccion[c] = lista.map((x) => x.persona_id)
+    lista
+      .filter((x) => !conocidas.has(x.persona_id))
+      .forEach((x) => {
+        conocidas.add(x.persona_id)
+        const inactiva = {
+          id: x.persona_id,
+          nombre: x.nombre,
+          apellido: x.apellido,
+          dni: x.dni,
+          tipo_menu: tiposMenu.find((m) => m.id === x.tipo_menu_id)?.nombre,
+          activo: false,
+        }
+        const lugar = x.tipo_personal_id === tipoResidente ? residentes : personas
+        lugar.value = alfabetico([...lugar.value, inactiva])
+        borrador.registrarPersonas([inactiva])
+      })
   })
   borrador.fecha = pedido.fecha
   borrador.periodicidad = 'diaria'
   borrador.seleccion = seleccion
-  inactivas.value = [...afuera.values()]
 }
 
 onMounted(async () => {
@@ -135,9 +152,6 @@ onMounted(async () => {
       </div>
     </form>
     <RangoPedido v-if="rango && !editando" :rango="rango" />
-    <p v-if="inactivas.length" class="nota-advertencia" role="alert">
-      Ya no están activos y quedarán fuera del pedido: <strong>{{ inactivas.join('; ') }}</strong>.
-    </p>
     <p v-if="ocupadas.length" class="nota-advertencia" role="alert">
       Ya tenés pedidos cargados en este período: <strong>{{ ocupadasTexto }}</strong>.
     </p>

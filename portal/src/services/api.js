@@ -8,9 +8,10 @@ if (!API_URL) {
 }
 
 export class ApiError extends Error {
-    constructor(status, message) {
+    constructor(status, message, errors) {
         super(message)
         this.status = status
+        this.errors = errors // detalle por campo que informa la API, si lo hay
     }
 }
 
@@ -48,7 +49,7 @@ export async function apiFetch(path, {method = 'GET', body, token, handle401 = t
 
     if (!response.ok) {
         const data = await response.json().catch(() => ({}))
-        throw new ApiError(response.status, data.message ?? 'Error inesperado')
+        throw new ApiError(response.status, data.message ?? 'Error inesperado', data.errors)
     }
 
     return response.status == 204 ? null : response.json()

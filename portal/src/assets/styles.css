@@ -364,6 +364,10 @@ td.is-actions > * { margin-left: 6px; }
 .form-group textarea:focus { border-color: var(--accent); }
 /* El anillo de foco para teclado lo da la regla global :focus-visible más abajo */
 
+/* Error de validación junto al campo */
+.campo-error { margin: 0; font-size: 12.5px; color: var(--danger-fg); }
+.form-group [aria-invalid="true"] { border-color: var(--danger-fg); }
+
 /* ---------- Stat cards (dashboard) ---------- */
 .stats-row { display: flex; flex-wrap: wrap; gap: 16px; }
 .stat-card {
@@ -461,8 +465,8 @@ td.is-actions > * { margin-left: 6px; }
   }
 }
 
-/* --- Media Query Original Mejorada (Menos de 860px) --- */
-@media (max-width: 1100px) {
+/* --- Layout: menú arriba en móviles y tablets (hasta 1024px) --- */
+@media (max-width: 1024px) {
   .app-shell {
     flex-direction: column;
   }
@@ -715,11 +719,12 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 /* Tabla de filas bajas y letra más chica */
 /* Las tablas del portal no fuerzan el ancho mínimo de 900px de la regla base */
 .tabla-compacta { min-width: 0; }
+.fila-inactiva td { opacity: 0.55; }
 .tabla-compacta th { padding: 9px 16px; font-size: 11.5px; }
 .tabla-compacta td { padding: 7px 16px; font-size: 13px; }
 .tabla-compacta .cantidad { height: 22px; min-width: 26px; font-size: 12px; }
 .tabla-compacta .btn-icono { padding: 3px; }
-@media (max-width: 860px) {
+@media (max-width: 767px) {
   .tabla-compacta th, .tabla-compacta td { padding-left: 8px; padding-right: 8px; }
   .tabla-compacta th, .tabla-personal td:first-child { white-space: normal; }
   /* Reparto de anchos de Personal: nombre, DNI, menú, estado, acciones */
@@ -729,7 +734,7 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
   .tabla-personal th:nth-child(4) { width: 18%; }
   .tabla-personal th:nth-child(5) { width: 12%; }
 }
-@media (max-width: 520px) {
+@media (max-width: 767px) {
   .tabla-compacta .col-menu { display: none; }
   .tabla-compacta th, .tabla-compacta td { padding-left: 6px; padding-right: 6px; }
   .tabla-compacta th { font-size: 10.5px; letter-spacing: 0; }
@@ -745,7 +750,7 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 .tabla-pedidos .col-resumen { display: none; }
 
 /* Celular: las cuatro comidas se juntan en una sola columna de texto */
-@media (max-width: 700px) {
+@media (max-width: 767px) {
   .tabla-pedidos { table-layout: auto; min-width: 0; }
   .tabla-pedidos .col-comida { display: none; }
   .tabla-pedidos .col-resumen { display: table-cell; text-align: left; }
@@ -793,7 +798,7 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 .detalle__orden { flex: none; width: 24px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .detalle__menu { color: var(--text-secondary); }
 
-@media (max-width: 520px) {
+@media (max-width: 767px) {
   .detalle__columnas { display: none; }
   .detalle__lista .detalle__fila,
   .detalle__fila--aut { grid-template-columns: 1fr; gap: 4px; }

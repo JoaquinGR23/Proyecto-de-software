@@ -43,12 +43,15 @@ const visibles = computed(() =>
   filtradas.value.slice((pagina.value - 1) * props.porPagina, pagina.value * props.porPagina),
 )
 
+// Las personas inactivas (solo al editar un pedido) quedan bloqueadas: tampoco entran en "marcar todos"
+const activas = computed(() => filtradas.value.filter((p) => p.activo !== false))
+
 const todosMarcados = (c) =>
-  filtradas.value.length > 0 && filtradas.value.every((p) => seleccion.value[c].includes(p.id))
+  activas.value.length > 0 && activas.value.every((p) => seleccion.value[c].includes(p.id))
 
 // Marca o desmarca todo lo que muestra la búsqueda actual, en todas las páginas
 function marcarTodos(c) {
-  const ids = filtradas.value.map((p) => p.id)
+  const ids = activas.value.map((p) => p.id)
   seleccion.value[c] = todosMarcados(c)
     ? seleccion.value[c].filter((i) => !ids.includes(i))
     : [...seleccion.value[c], ...ids.filter((i) => !seleccion.value[c].includes(i))]
@@ -92,14 +95,18 @@ function marcarTodos(c) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="p in visibles" :key="p.id">
-              <td>{{ p.apellido }}, {{ p.nombre }}</td>
+            <tr v-for="p in visibles" :key="p.id" :class="{ 'fila-inactiva': p.activo === false }">
+              <td>
+                {{ p.apellido }}, {{ p.nombre }}
+                <span v-if="p.activo === false" class="badge badge--neutral">Inactivo</span>
+              </td>
               <td class="is-muted">{{ p.tipo_menu ?? '—' }}</td>
               <td v-for="c in comidas" :key="c" class="num">
                 <input
                   v-model="seleccion[c]"
                   type="checkbox"
                   :value="p.id"
+                  :disabled="p.activo === false"
                   :aria-label="`${c}: ${p.apellido}, ${p.nombre}`"
                 />
               </td>
