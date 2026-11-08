@@ -32,7 +32,13 @@ export async function apiFetch(path, {method = 'GET', body } = {}) {
         throw new ApiError(0, 'No se pudo conectar con la API.')
     }
 
-    if (response.status == 401) auth.clearSession()
+    if (response.status == 401) {
+        auth.clearSession()
+        // Redirigir al login sin importación estática para evitar ciclo
+        import('../router').then(({ default: router }) => {
+          router.replace({ name: 'login', query: { redirect: window.location.pathname } })
+        })
+    }
 
     if (!response.ok) {
         const data = await response.json().catch(() => ({}))
