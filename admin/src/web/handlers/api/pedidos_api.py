@@ -38,7 +38,7 @@ def api_crear_pedido():
     """Crea pedidos nominados para el sector del Jefe de Servicio autenticado.
 
     Con periodicidad semanal o mensual crea un pedido por cada día libre del
-    rango; los días en que el sector ya tenía pedido se informan como omitidos.
+    rango; si algún día ya tiene pedido no se crea ninguno (409).
     """
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or usuario.sector_id is None:
@@ -59,13 +59,19 @@ def api_crear_pedido():
         return api_error(400, "Falta el detalle de comidas")
 
     ocupadas = fechas_con_pedido(usuario.sector_id, fechas)
-    libres = [f for f in fechas if f not in ocupadas]
-    omitidos = [f.isoformat() for f in fechas if f in ocupadas]
-    if not libres:
-        return api_error(409, "Su sector ya tiene un pedido para todas las fechas indicadas", errors={"omitidos": omitidos})
+    if ocupadas:
+        conflictos = [
+            {"fecha": f.isoformat(), "request_id": ocupadas[f]}
+            for f in fechas if f in ocupadas
+        ]
+        return api_error(
+            409,
+            "Su sector ya tiene pedido en alguna de las fechas indicadas; no se registró ningún día",
+            errors={"fechas": conflictos},
+        )
 
     lotes = []
-    for fecha in libres:
+    for fecha in fechas:
         # Cada pedido necesita sus propias filas de detalle
         filas, mensaje = armar_filas_pedido(comidas, usuario)
         if mensaje:
@@ -90,7 +96,6 @@ def api_crear_pedido():
             {"id": p.id, "fecha": p.fecha.isoformat(), "estado": p.estado, "total_detalles": len(filas)}
             for p, filas in lotes
         ],
-        "omitidos": omitidos,
     }), 201
 
 @pedidos_api_bp.route('/requests/<int:request_id>', methods=['GET'])
@@ -134,7 +139,11 @@ def api_obtener_pedido(request_id):
         "estado": pedido.estado,
         "comidas": comidas,
         "totales_pedidos": totales_pedidos,
+        "updated_at": pedido.updated_at.isoformat(),
     }
+
+    if pedido.estado == EstadoPedido.rechazado.value:
+        respuesta["motivo_rechazo"] = pedido.motivo_rechazo
 
     # Solo si Alimentación ya lo revisó, se agrega lo autorizado (aparte, sin mezclar)
     if pedido.estado != EstadoPedido.confirmado.value:

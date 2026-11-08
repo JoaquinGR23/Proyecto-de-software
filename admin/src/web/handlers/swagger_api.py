@@ -258,7 +258,7 @@ def swagger_spec():
                 "post": {
                     "tags": ["Pedidos (Jefe de Servicio)"],
                     "summary": "Crear pedidos de comidas con periodicidad (Jefe de Servicio)",
-                    "description": "El sector se toma del usuario autenticado. Se crea un pedido por cada día que cubre la carga: diaria = 1 día; semanal = 7 días desde la fecha de inicio; mensual = hasta el día anterior al mismo día del mes siguiente. Los días en que el sector ya tenía un pedido se omiten y se informan en 'omitidos'. Las personas que exceden el cupo quedan como Excepción. No admite fechas pasadas.",
+                    "description": "El sector se toma del usuario autenticado. Se crea un pedido por cada día que cubre la carga: diaria = 1 día; semanal = 7 días desde la fecha de inicio; mensual = hasta el día anterior al mismo día del mes siguiente. Si alguno de los días ya tiene pedido no se crea ninguno (409). Las personas que exceden el cupo quedan como Excepción. No admite fechas pasadas.",
                     "requestBody": {
                         "required": True,
                         "content": {
@@ -300,11 +300,11 @@ def swagger_spec():
                         }
                     },
                     "responses": {
-                        "201": {"description": "Pedidos creados. Devuelve 'creados' (id, fecha, estado y total_detalles de cada uno) y 'omitidos' (fechas que ya tenían pedido)"},
+                        "201": {"description": "Pedidos creados. Devuelve 'creados' (id, fecha, estado y total_detalles de cada uno)"},
                         "400": {"description": "Datos inválidos: periodicidad, fecha (formato o pasada), fecha_hasta que no coincide, falta el detalle, persona inactiva o de otro sector"},
                         "401": {"description": "Falta el token o es inválido"},
                         "403": {"description": "El usuario no tiene permiso pedidos.crear"},
-                        "409": {"description": "El sector ya tiene pedido en todas las fechas indicadas (devuelve 'omitidos')"}
+                        "409": {"description": "Alguna fecha ya tiene pedido: no se registra ningún día. Devuelve en errors.fechas cada fecha con el request_id del pedido existente"}
                     }
                 }
             },
