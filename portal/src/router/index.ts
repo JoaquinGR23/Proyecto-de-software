@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import AppLayout from '../components/AppLayout.vue'
 import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
+import PersonalView from '../views/PersonalView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const TODOS = ['Jefe de Servicio', 'Servicio de Alimentación', 'Sector Comedor']
@@ -19,6 +20,12 @@ const router = createRouter({
           name: 'home',
           component: HomeView,
           meta: { title: 'Inicio', menu: 'Inicio', roles: TODOS },
+        },
+        {
+          path: 'personal',
+          name: 'personal',
+          component: PersonalView,
+          meta: { title: 'Personal', menu: 'Personal', roles: ['Jefe de Servicio'] },
         },
       ],
     },
