@@ -3,7 +3,7 @@ from src.core.models.enums import TipoComida, Condicion
 from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.personal_repository import obtener_personal_por_id
 from src.core.Repository.pedido_repository import sector_con_comida_de_persona
-from src.core.services.validaciones import validar_fecha_iso, validar_opcion
+from src.core.services.validaciones import a_entero, validar_fecha_iso, validar_opcion
 from datetime import date, datetime, time, timedelta
 import calendar
 TIPO_PERSONAL_FIJO = 2   # id de "Personal Fijo" en tipos_personal
@@ -91,7 +91,8 @@ def armar_filas_pedido(comidas, usuario, fecha, orden_previo=None):
     for tipo_comida, ids in comidas.items():
         if tipo_comida not in tipos_validos:
             return None, f"Tipo de comida inválido: {tipo_comida}"
-        if not isinstance(ids, list) or len(set(ids)) != len(ids):
+        ids = [a_entero(i) for i in ids] if isinstance(ids, list) else None
+        if ids is None or None in ids or len(set(ids)) != len(ids):
             return None, f"La lista de {tipo_comida} es inválida o tiene personas repetidas"
 
         cupo = obtener_cupo(usuario.sector_id, tipo_comida)
