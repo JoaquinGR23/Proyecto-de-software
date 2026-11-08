@@ -7,5 +7,7 @@ export async function login(email, password) {
         body: {email, password}
     })
 
-    useAuthStore().setSession(data.access_token, data.user)
+    const auth =useAuthStore()
+    auth.setSession(data.token,null)
+    auth.setSession(data.token, await apiFetch('/auth/me'))
 }
