@@ -54,12 +54,11 @@ const adaptarPedidoResumen = (raw) => ({
  * Se adapta a una lista plana de solicitudes (una por persona y comida).
  *
  * Supuestos (confirmar con la API):
- *  - En un pedido pendiente (estado 'confirmado') `autorizado: false` significa "todavía sin decidir".
+ *  - Cada solicitud solo puede estar autorizada (true) o no (false); lo que no se elige queda en false.
  *  - El detalle no trae `version`, `motivo` de rechazo, historial de correcciones ni si una comida
  *    ya se entregó: quedan vacíos / en false hasta que la API los incluya.
  */
 function adaptarDetalle(raw) {
-  const pendiente = raw.estado === 'confirmado'
   const solicitudes = Object.entries(raw.comidas ?? {})
     .flatMap(([comida, detalles]) =>
       detalles.map((d) => ({
@@ -70,7 +69,7 @@ function adaptarDetalle(raw) {
         comida,
         menuId: d.tipo_menu_id,
         condicion: d.condicion,
-        autorizada: pendiente && !d.autorizado ? null : Boolean(d.autorizado),
+        autorizada: Boolean(d.autorizado),
         entregada: false,
       })),
     )
@@ -110,11 +109,12 @@ export const api = {
   },
 
   // PUT /authorizations/{id}: autorizar, o corregir una autorización ya hecha. La API responde 409 si cambió.
-  // TODO: confirmar el cuerpo que espera la API (hoy: { version, detalles: [{ detalle_id, autorizado }] }).
+  // Espera `solicitudes`: una lista con TODAS las comidas del pedido ({ id, autorizado: true | false }).
+  // Las que no se eligieron van con autorizado: false.
   async autorizar(id, { version, decisiones }) {
     await apiFetch(`/authorizations/${id}`, {
       method: 'PUT',
-      body: { version, detalles: decisiones.map((d) => ({ detalle_id: d.id, autorizado: d.autorizada })) },
+      body: { version, solicitudes: decisiones.map((d) => ({ id: d.id, autorizado: d.autorizada })) },
     })
   },
 

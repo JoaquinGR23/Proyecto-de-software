@@ -67,7 +67,6 @@ const avisar = (tipo, texto) => { aviso.value = { tipo, texto } }
 /* Detalle de un pedido */
 const detalle = ref(null) // pedido abierto, con sus solicitudes
 const borrador = reactive({}) // idSolicitud -> true | false (cambios sin guardar)
-const seleccion = ref([])
 const confirmando = ref(false)
 const rechazando = ref(false)
 const motivo = ref('')
@@ -202,8 +201,10 @@ const puedeEditar = computed(() => !!pedidoActual.value && !motivoSoloLectura.va
 const puedeRechazar = computed(() => puedeEditar.value && pedidoActual.value.estado === 'confirmado')
 const esCorreccion = computed(() => pedidoActual.value?.estado === 'autorizado')
 
+// Cada solicitud solo puede quedar autorizada (true) o no (false): lo que no se elige queda sin autorizar.
 const decision = (s) => (s.id in borrador ? borrador[s.id] : s.autorizada)
-const textoDecision = (s) => ({ true: 'Autorizada', false: 'No autorizada' })[decision(s)] ?? 'Sin decidir'
+const textoDecision = (s) => (decision(s) ? 'Autorizada' : 'No autorizada')
+const claseDecision = (s) => (decision(s) ? 'autorizado' : 'regular')
 
 function decidir(s, valor) {
   if (!puedeEditar.value) return
@@ -211,42 +212,34 @@ function decidir(s, valor) {
   else borrador[s.id] = valor
 }
 function aplicar(sols, valor) { sols.forEach((s) => decidir(s, valor)) }
-const seleccionadas = computed(() => pedidoActual.value?.solicitudes.filter((s) => seleccion.value.includes(s.id)) ?? [])
-const todasSeleccionadas = computed(() => !!pedidoActual.value && seleccion.value.length === pedidoActual.value.solicitudes.length)
-function alternarTodas(e) { seleccion.value = e.target.checked ? pedidoActual.value.solicitudes.map((s) => s.id) : [] }
 
 const resumen = computed(() => {
   const p = pedidoActual.value
   if (!p) return null
   const porComida = COMIDAS.map((c) => {
     const sols = p.solicitudes.filter((s) => s.comida === c)
-    return { comida: c, pedidas: sols.length, autorizadas: sols.filter((s) => decision(s) === true).length }
+    return { comida: c, pedidas: sols.length, autorizadas: sols.filter((s) => decision(s)).length }
   }).filter((x) => x.pedidas > 0)
   return {
     porComida,
     pedidas: p.solicitudes.length,
-    autorizadas: p.solicitudes.filter((s) => decision(s) === true).length,
-    sinDecidir: p.solicitudes.filter((s) => decision(s) === null).length,
-    guardadas: p.solicitudes.filter((s) => s.autorizada === true).length,
+    autorizadas: p.solicitudes.filter((s) => decision(s)).length,
+    guardadas: p.solicitudes.filter((s) => s.autorizada).length,
   }
 })
 const hayCambios = computed(() => Object.keys(borrador).length > 0)
-const puedeConfirmar = computed(() => hayCambios.value && resumen.value?.sinDecidir === 0)
+// Un pedido pendiente necesita al menos una solicitud autorizada (si no, corresponde rechazarlo).
+const puedeConfirmar = computed(() => (esCorreccion.value ? hayCambios.value : resumen.value?.autorizadas > 0))
 
-// Selección rápida por grupos (comida, condición, sin decidir) para decidir muchas solicitudes en una sola acción
+// Autorización por grupos (comida, condición) para marcar muchas solicitudes en una sola acción
 const comidasDelPedido = computed(() => COMIDAS.filter((c) => pedidoActual.value?.solicitudes.some((s) => s.comida === c)))
-const idsDe = (pred) => pedidoActual.value?.solicitudes.filter(pred).map((s) => s.id) ?? []
+const delGrupo = (pred) => pedidoActual.value?.solicitudes.filter(pred) ?? []
 const grupoMarcado = (pred) => {
-  const ids = idsDe(pred)
-  return ids.length > 0 && ids.every((id) => seleccion.value.includes(id))
+  const g = delGrupo(pred)
+  return g.length > 0 && g.every((s) => decision(s))
 }
-function alternarGrupo(pred) {
-  const ids = idsDe(pred)
-  seleccion.value = grupoMarcado(pred)
-    ? seleccion.value.filter((id) => !ids.includes(id))
-    : [...new Set([...seleccion.value, ...ids])]
-}
-const claseDecision = (s) => ({ true: 'autorizado', false: 'rechazado' })[decision(s)] ?? 'confirmado'
+const alternarGrupo = (pred) => aplicar(delGrupo(pred), !grupoMarcado(pred))
+const todasAutorizadas = computed(() => grupoMarcado(() => true))
 function descartarCambios() {
   Object.keys(borrador).forEach((k) => delete borrador[k])
   confirmando.value = false
@@ -254,7 +247,6 @@ function descartarCambios() {
 
 function limpiarDetalle() {
   Object.keys(borrador).forEach((k) => delete borrador[k])
-  seleccion.value = []
   confirmando.value = false
   rechazando.value = false
   motivo.value = ''
@@ -454,37 +446,33 @@ async function rechazar() {
         </dl>
 
         <div v-if="puedeEditar" class="masivas">
+          <p class="ayuda">Marcá las solicitudes que querés autorizar: las que no marques quedan sin autorizar.</p>
           <div class="acciones-fila" role="group" aria-label="Accesos rápidos">
             <button type="button" @click="aplicar(pedidoActual.solicitudes, true)">Autorizar pedido completo</button>
             <button type="button" @click="aplicar(pedidoActual.solicitudes.filter((s) => !esExcepcion(s)), true)">Autorizar solo regulares</button>
+            <button type="button" @click="aplicar(pedidoActual.solicitudes, false)">Desmarcar todas</button>
           </div>
           <fieldset class="seleccion-rapida">
-            <legend>Seleccionar solicitudes para decidirlas juntas</legend>
+            <legend>Autorizar por grupo (tocá de nuevo para quitar)</legend>
             <div class="grupo-botones">
               <button v-for="c in comidasDelPedido" :key="c" type="button" :aria-pressed="grupoMarcado((s) => s.comida === c)" @click="alternarGrupo((s) => s.comida === c)">{{ COMIDA_LABEL[c] }}</button>
               <button type="button" :aria-pressed="grupoMarcado((s) => !esExcepcion(s))" @click="alternarGrupo((s) => !esExcepcion(s))">Regulares</button>
               <button type="button" :aria-pressed="grupoMarcado(esExcepcion)" @click="alternarGrupo(esExcepcion)">Excepciones</button>
-              <button type="button" :aria-pressed="grupoMarcado((s) => decision(s) === null)" @click="alternarGrupo((s) => decision(s) === null)">Sin decidir</button>
-              <button type="button" :disabled="!seleccion.length" @click="seleccion = []">Quitar selección</button>
             </div>
           </fieldset>
-          <div class="acciones-fila" role="group" :aria-label="`Acciones sobre las ${seleccionadas.length} solicitudes seleccionadas`">
-            <button type="button" class="primario" :disabled="!seleccionadas.length" @click="aplicar(seleccionadas, true)">Autorizar seleccionadas ({{ seleccionadas.length }})</button>
-            <button type="button" :disabled="!seleccionadas.length" @click="aplicar(seleccionadas, false)">No autorizar seleccionadas ({{ seleccionadas.length }})</button>
-          </div>
         </div>
 
         <table class="tabla">
           <caption class="solo-lectores">Solicitudes por persona y comida</caption>
           <thead>
             <tr>
-              <th v-if="puedeEditar" scope="col"><input type="checkbox" :checked="todasSeleccionadas" aria-label="Seleccionar todas las solicitudes" @change="alternarTodas" /></th>
-              <th scope="col">Persona</th><th scope="col">DNI</th><th scope="col">Comida</th><th scope="col">Menú</th><th scope="col">Condición</th><th scope="col">Estado</th><th v-if="puedeEditar" scope="col">Decisión</th>
+              <th v-if="puedeEditar" scope="col"><input type="checkbox" :checked="todasAutorizadas" aria-label="Autorizar todas las solicitudes" @change="aplicar(pedidoActual.solicitudes, $event.target.checked)" /></th>
+              <th scope="col">Persona</th><th scope="col">DNI</th><th scope="col">Comida</th><th scope="col">Menú</th><th scope="col">Condición</th><th scope="col">Estado</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="s in pedidoActual.solicitudes" :key="s.id" :class="{ cambiada: s.id in borrador }">
-              <td v-if="puedeEditar" data-label="Seleccionar"><input v-model="seleccion" type="checkbox" :value="s.id" :aria-label="`Seleccionar ${s.persona}, ${COMIDA_LABEL[s.comida]}`" /></td>
+              <td v-if="puedeEditar" data-label="Autorizar"><input type="checkbox" :checked="decision(s)" :aria-label="`Autorizar ${s.persona}, ${COMIDA_LABEL[s.comida]}`" @change="decidir(s, $event.target.checked)" /></td>
               <td data-label="Persona">{{ s.persona }}</td>
               <td data-label="DNI">{{ s.dni }}</td>
               <td data-label="Comida">{{ COMIDA_LABEL[s.comida] }}<span v-if="s.entregada" class="chip entregada">Entregada</span></td>
@@ -493,12 +481,6 @@ async function rechazar() {
               <td data-label="Estado">
                 <span class="chip" :class="claseDecision(s)">{{ textoDecision(s) }}</span>
                 <small v-if="s.id in borrador" class="cambio">Cambio sin guardar</small>
-              </td>
-              <td v-if="puedeEditar" data-label="Decisión">
-                <div class="decision" role="group" :aria-label="`Decisión para ${s.persona}, ${COMIDA_LABEL[s.comida]}`">
-                  <button type="button" class="si" :aria-pressed="decision(s) === true" @click="decidir(s, true)">Autorizar</button>
-                  <button type="button" class="no" :aria-pressed="decision(s) === false" @click="decidir(s, false)">No autorizar</button>
-                </div>
               </td>
             </tr>
           </tbody>
@@ -510,6 +492,7 @@ async function rechazar() {
 
         <!-- Rechazo completo -->
         <div v-if="puedeRechazar" class="rechazo">
+          <p v-if="!rechazando" class="ayuda">Rechazar el pedido completo lo deja en estado «Rechazado» y ninguna de sus comidas queda autorizada.</p>
           <button v-if="!rechazando" type="button" class="peligro" @click="rechazando = true; confirmando = false">Rechazar pedido completo</button>
           <form v-else novalidate @submit.prevent="rechazar">
             <div class="campo">
@@ -528,7 +511,6 @@ async function rechazar() {
         <footer v-if="puedeEditar && !rechazando" class="barra-confirmar">
           <p class="resumen-linea">
             Pedidas <strong>{{ resumen.pedidas }}</strong> · Quedarían autorizadas <strong>{{ resumen.autorizadas }}</strong>
-            <span v-if="resumen.sinDecidir" class="pend"> · Sin decidir {{ resumen.sinDecidir }}</span>
           </p>
           <template v-if="!confirmando">
             <div class="acciones-fila">
@@ -537,7 +519,7 @@ async function rechazar() {
               </button>
               <button v-if="hayCambios" type="button" @click="descartarCambios">Descartar cambios</button>
             </div>
-            <p v-if="hayCambios && resumen.sinDecidir" class="ayuda">Decidí todas las solicitudes para poder confirmar.</p>
+            <p v-if="!esCorreccion && resumen.autorizadas === 0" class="ayuda">Marcá al menos una solicitud para autorizar, o rechazá el pedido completo.</p>
           </template>
           <div v-else class="confirmacion">
             <table class="tabla tabla-simple">
@@ -636,9 +618,6 @@ fieldset.campo { border: 1px solid var(--borde); border-radius: 6px; padding: .5
 .chip.excepcion { background: var(--exc-bg); color: var(--exc); border-color: var(--exc); margin-left: 0; }
 .chip.regular { background: #eef1f1; color: var(--tinta); border-color: var(--borde); margin-left: 0; }
 .chip.entregada { background: #e2e8ea; color: var(--tinta); border-color: var(--tinta-suave); }
-.decision { display: flex; gap: .35rem; }
-.decision .si[aria-pressed='true'] { background: var(--ok); border-color: var(--ok); }
-.decision .no[aria-pressed='true'] { background: var(--mal); border-color: var(--mal); }
 .agrupado { margin-top: 1.5rem; }
 .subtitulo { font-size: 1.1rem; margin: 0 0 .5rem; }
 .filtros .limpiar { justify-self: start; align-self: end; }
