@@ -1,27 +1,53 @@
+from datetime import date, datetime, timezone
 from src.core.Repository.pedido_repository import (
     listar_pedidos_filtrados_todos_sectores as repo_listar_todos,
     obtener_pedido_por_id as repo_obtener_por_id,
     totales_de_pedidos as repo_totales,
     autorizar_pedido_completo as repo_autorizar_completo,
     actualizar_pedido as repo_actualizar_pedido,
+    obtener_fechas_con_conteo_detalles
 )
 from src.core.Repository.detalle_pedido_repository import (
     listar_detalles_de_pedido as repo_listar_detalles,
     listar_detalles_con_persona as repo_listar_detalles_con_persona,
 )
-from src.core.models.enums import EstadoPedido, TipoComida
+from src.core.models.enums import EstadoPedido, TipoComida, Condicion
 from src.core.services.ajuste_service import obtener_items_por_pagina
-from src.core.services.validaciones import validar_opcion
+
+
+def _validar_estado(estado: str | None) -> str | None:
+    """Valida que el estado sea uno de los permitidos. Devuelve mensaje de error o None."""
+    if estado is None:
+        return None
+    estados_validos = {e.value for e in EstadoPedido}
+    if estado not in estados_validos:
+        return f"Estado inválido: {estado}. Valores permitidos: {', '.join(sorted(estados_validos))}"
+    return None
+
+
+def _validar_tipo_comida(tipo_comida: str | None) -> str | None:
+    """Valida que el tipo de comida sea uno de los permitidos. Devuelve mensaje de error o None."""
+    if tipo_comida is None:
+        return None
+    if tipo_comida not in {t.value for t in TipoComida}:
+        return f"Tipo de comida inválido: {tipo_comida}"
+    return None
 
 
 def listar_autorizaciones(filtros: dict, pagina: int):
     """Lista pedidos de todos los sectores para autorización. Devuelve (data, errores)."""
-        
-    errs = {}
-    validar_opcion(errs, "estado", filtros.get("estado"), {e.value for e in EstadoPedido}, "Estado")
-    validar_opcion(errs, "tipo_comida", filtros.get("tipo_comida"), {t.value for t in TipoComida}, "Tipo de comida")
-    if errs:
-        return None, list(errs.values())
+    errores = []
+
+    err = _validar_estado(filtros.get("estado"))
+    if err:
+        errores.append(err)
+
+    err = _validar_tipo_comida(filtros.get("tipo_comida"))
+    if err:
+        errores.append(err)
+
+    if errores:
+        return None, errores
 
     por_pagina = obtener_items_por_pagina()
 
@@ -97,6 +123,7 @@ def obtener_detalle_autorizacion(pedido_id: int):
         "fecha": pedido.fecha.isoformat(),
         "estado": pedido.estado,
         "sector_id": pedido.sector_id,
+        "updated_at": pedido.updated_at.isoformat() if pedido.updated_at else None,  # <-- Agregado
         "comidas": comidas,
         "totales_pedidos": totales_pedidos,
         "totales_autorizados": totales_autorizados,
@@ -104,62 +131,74 @@ def obtener_detalle_autorizacion(pedido_id: int):
     return data, []
 
 
-def autorizar_pedido(pedido_id: int, solicitudes: list, usuario_id: int):
-    """Autoriza un pedido completo. Devuelve (data, errores)."""
-    errores = []
-
+def autorizar_pedido(pedido_id: int, solicitudes: list, updated_at_str: str | None, usuario_id: int):
     pedido = repo_obtener_por_id(pedido_id)
     if pedido is None:
-        return None, ["El pedido no existe"]
+        return None, ["El pedido no existe"], 404
 
-    if pedido.estado != EstadoPedido.confirmado.value:
-        return None, [f"El pedido no está en estado confirmado (estado actual: {pedido.estado})"]
+    # Validar formato ISO de la fecha enviada
+    if not updated_at_str:
+        return None, ["El campo 'updated_at' es obligatorio para autorizar"], 400
 
+    try:
+        updated_at_recibido = datetime.fromisoformat(updated_at_str)
+    except (ValueError, TypeError):
+        return None, ["Formato de fecha u hora inválido en 'updated_at'"], 400
+
+    fecha_hoy = date.today()
+
+    if pedido.fecha < fecha_hoy:
+        return None, ["Los pedidos de días anteriores no pueden autorizarse ni corregirse"], 409
+
+    if pedido.estado == EstadoPedido.rechazado.value:
+        return None, ["Un pedido rechazado no puede autorizarse ni corregirse"], 409
+
+    detalles = repo_listar_detalles(pedido_id)
+    tiene_entregas = any(getattr(d, "entregado", False) or getattr(d, "estado", "") == "entregado" for d in detalles)
+    if tiene_entregas:
+        return None, ["No se puede modificar el pedido porque alguna de sus comidas ya fue entregada"], 409
+
+    # Validaciones del payload (solicitudes)
     if not solicitudes:
-        return None, ["La lista de solicitudes es obligatoria"]
+        return None, ["La lista de solicitudes es obligatoria"], 400
 
-    # Validar estructura y recolectar ids
+    errores_payload = []
     ids_recibidos = set()
     for i, s in enumerate(solicitudes):
         if not isinstance(s, dict):
-            errores.append(f"Solicitud #{i}: debe ser un objeto")
+            errores_payload.append(f"Solicitud #{i}: debe ser un objeto")
             continue
         if "id" not in s or "autorizado" not in s:
-            errores.append(f"Solicitud #{i}: faltan campos 'id' y/o 'autorizado'")
+            errores_payload.append(f"Solicitud #{i}: faltan campos 'id' y/o 'autorizado'")
             continue
         if not isinstance(s["autorizado"], bool):
-            errores.append(f"Solicitud #{i}: 'autorizado' debe ser true o false")
+            errores_payload.append(f"Solicitud #{i}: 'autorizado' debe ser true o false")
             continue
         ids_recibidos.add(s["id"])
 
-    if errores:
-        return None, errores
+    if errores_payload:
+        return None, errores_payload, 400
 
-    # Obtener ids reales del pedido
-    detalles = repo_listar_detalles(pedido_id)
     ids_reales = {d.id for d in detalles}
+    if ids_reales - ids_recibidos:
+        return None, ["Faltan solicitudes para algunos detalles del pedido"], 400
+    if ids_recibidos - ids_reales:
+        return None, ["Existen detalles enviados que no pertenecen al pedido"], 400
 
-    # Faltantes
-    faltantes = ids_reales - ids_recibidos
-    if faltantes:
-        return None, [f"Faltan solicitudes para los siguientes detalle_ids: {sorted(faltantes)}"]
+    # Ejecutar la actualización en base de datos
+    ok, conflicto = repo_autorizar_completo(pedido_id, solicitudes, usuario_id, updated_at_recibido)
 
-    # Ajenos
-    ajenos = ids_recibidos - ids_reales
-    if ajenos:
-        return None, [f"Los siguientes detalle_ids no pertenecen a este pedido: {sorted(ajenos)}"]
-
-    # Todo validado: llamar al repository (transacción única)
-    ok, conflicto = repo_autorizar_completo(pedido_id, solicitudes, usuario_id)
     if not ok:
-        return None, ["El pedido ya fue procesado por otro usuario (conflicto de concurrencia)"]
+        return None, ["El pedido ha sido modificado por otro usuario. Por favor revise la versión actual."], 409
 
-    # Re-leer pedido actualizado con totales
+    # Re-leer pedido actualizado
     pedido_actualizado = repo_obtener_por_id(pedido_id)
     pedido_ids = [pedido_actualizado.id]
+
     totales_p = {}
     for pid, comida, menu, cant in repo_totales(pedido_ids, {}, solo_autorizados=False):
         totales_p.setdefault(pid, {}).setdefault(comida, {})[str(menu)] = cant
+
     totales_a = {}
     for pid, comida, menu, cant in repo_totales(pedido_ids, {}, solo_autorizados=True):
         totales_a.setdefault(pid, {}).setdefault(comida, {})[str(menu)] = cant
@@ -170,11 +209,11 @@ def autorizar_pedido(pedido_id: int, solicitudes: list, usuario_id: int):
         "estado": pedido_actualizado.estado,
         "revisado_por": pedido_actualizado.revisado_por,
         "revisado_en": pedido_actualizado.revisado_en.isoformat() if pedido_actualizado.revisado_en else None,
+        "updated_at": pedido_actualizado.updated_at.isoformat() if pedido_actualizado.updated_at else None,
         "totales_pedidos": totales_p.get(pedido_actualizado.id, {}),
         "totales_autorizados": totales_a.get(pedido_actualizado.id, {}),
     }
-    return data, []
-
+    return data, [], 200
 
 def rechazar_pedido(pedido_id: int, motivo_rechazo: str | None, usuario_id: int):
     """Rechaza un pedido completo. Devuelve (data, errores)."""
@@ -182,16 +221,29 @@ def rechazar_pedido(pedido_id: int, motivo_rechazo: str | None, usuario_id: int)
     if pedido is None:
         return None, ["El pedido no existe"]
 
+    # 1. Motivo obligatorio
+    if not motivo_rechazo or not str(motivo_rechazo).strip():
+        return None, ["El motivo de rechazo es obligatorio"]
+
+    # 2. No pueden rechazarse pedidos ya rechazados
+    if pedido.estado == EstadoPedido.rechazado.value:
+        return None, ["El pedido ya se encuentra rechazado"]
+
+    # 3. Solo se pueden rechazar pedidos en estado confirmado
     if pedido.estado != EstadoPedido.confirmado.value:
         return None, [f"El pedido no está en estado confirmado (estado actual: {pedido.estado})"]
 
-    from datetime import datetime, timezone
+    # 4. No pueden rechazarse pedidos de días anteriores
+    fecha_pedido = pedido.fecha.date() if isinstance(pedido.fecha, datetime) else pedido.fecha
+    if fecha_pedido < date.today():
+        return None, ["No se pueden rechazar pedidos de días anteriores"]
+
     actualizado = repo_actualizar_pedido(
         pedido_id,
         estado=EstadoPedido.rechazado.value,
         revisado_por=usuario_id,
         revisado_en=datetime.now(timezone.utc),
-        motivo_rechazo=motivo_rechazo,
+        motivo_rechazo=motivo_rechazo.strip(),
     )
 
     data = {
@@ -203,3 +255,30 @@ def rechazar_pedido(pedido_id: int, motivo_rechazo: str | None, usuario_id: int)
         "motivo_rechazo": actualizado.motivo_rechazo,
     }
     return data, []
+
+def obtener_fechas_autorizacion(
+    fecha_desde_str: str | None,
+    fecha_hasta_str: str | None,
+    sector_id: int | None = None,
+    estado: str | None = None
+):
+    if not fecha_desde_str or not fecha_hasta_str:
+        return None, ["Los parámetros 'fecha_desde' y 'fecha_hasta' son obligatorios."]
+
+    try:
+        fecha_desde = date.fromisoformat(fecha_desde_str.strip())
+        fecha_hasta = date.fromisoformat(fecha_hasta_str.strip())
+    except ValueError:
+        return None, ["Formato de fecha inválido. Utilice AAAA-MM-DD."]
+
+    if fecha_desde > fecha_hasta:
+        return None, ["La fecha 'fecha_desde' no puede ser posterior a 'fecha_hasta'."]
+
+    resultados = obtener_fechas_con_conteo_detalles(
+        fecha_desde=fecha_desde,
+        fecha_hasta=fecha_hasta,
+        sector_id=sector_id,
+        estado=estado
+    )
+
+    return resultados, []
