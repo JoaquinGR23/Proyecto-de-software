@@ -3,6 +3,7 @@ import AppLayout from '../components/AppLayout.vue'
 import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
 import PersonalView from '../views/PersonalView.vue'
+import PedidosView from '../views/PedidosView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const TODOS = ['Jefe de Servicio', 'Servicio de Alimentación', 'Sector Comedor']
@@ -26,6 +27,12 @@ const router = createRouter({
           name: 'personal',
           component: PersonalView,
           meta: { title: 'Personal', menu: 'Personal', roles: ['Jefe de Servicio'] },
+        },
+        {
+          path: 'pedidos',
+          name: 'pedidos',
+          component: PedidosView,
+          meta: { title: 'Mis pedidos', menu: 'Pedidos', roles: ['Jefe de Servicio'] },
         },
       ],
     },

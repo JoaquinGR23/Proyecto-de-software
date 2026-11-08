@@ -126,6 +126,7 @@ def api_obtener_pedido(request_id):
             "dni": persona.dni,
             "tipo_menu_id": d.tipo_menu_id,
             "condicion": d.condicion,
+            "autorizado": d.autorizado,
         })
 
         menu = str(d.tipo_menu_id)
@@ -276,8 +277,9 @@ def api_listar_pedidos():
     pedidos, total = listar_pedidos_filtrados(usuario.sector_id, filtros, pagina, por_pagina)
 
     # {pedido_id: {comida: {menu: cantidad}}}
+    # Los filtros de comida/menú solo eligen qué pedidos aparecen: los totales son los del pedido completo
     totales = {}
-    for pedido_id, comida, menu, cantidad in totales_de_pedidos([p.id for p in pedidos], filtros):
+    for pedido_id, comida, menu, cantidad in totales_de_pedidos([p.id for p in pedidos], {}):
         totales.setdefault(pedido_id, {}).setdefault(comida, {})[str(menu)] = cantidad
 
     return jsonify({

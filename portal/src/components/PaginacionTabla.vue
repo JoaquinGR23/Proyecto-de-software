@@ -44,17 +44,3 @@ defineEmits(['cambiar'])
     </div>
   </nav>
 </template>
-
-<style scoped>
-button.pagination__page {
-  background: #fff;
-  cursor: pointer;
-}
-button.pagination__page.is-active {
-  background: var(--accent);
-}
-button.pagination__page:disabled {
-  color: var(--text-disabled);
-  cursor: default;
-}
-</style>

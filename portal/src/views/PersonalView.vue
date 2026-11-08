@@ -139,7 +139,9 @@ onMounted(async () => {
     <header class="encabezado">
       <h2>Personal del sector</h2>
       <div class="encabezado__derecha">
-        <span class="is-muted">{{ paginacion.total }} personas</span>
+        <span class="badge badge--neutral">
+          {{ paginacion.total }} {{ paginacion.total === 1 ? 'persona' : 'personas' }}
+        </span>
         <button type="button" class="btn btn-primary" @click="nuevo">Nuevo personal</button>
       </div>
     </header>
@@ -195,7 +197,7 @@ onMounted(async () => {
     </EstadoVacio>
     <template v-else>
       <div class="table-scroll">
-        <table>
+        <table class="tabla-compacta">
           <thead>
             <tr>
               <th scope="col">Nombre y apellido</th>
@@ -244,35 +246,3 @@ onMounted(async () => {
     </template>
   </section>
 </template>
-
-<style scoped>
-.filtros {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 14px;
-  align-items: flex-end;
-}
-.filtros__acciones {
-  display: flex;
-  gap: 10px;
-}
-.encabezado {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
-}
-.encabezado__derecha {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.formulario {
-  display: grid;
-  gap: 14px;
-}
-.encabezado h2 {
-  font-size: 16px;
-}
-</style>
