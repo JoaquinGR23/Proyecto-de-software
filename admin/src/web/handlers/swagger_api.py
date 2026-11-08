@@ -1217,13 +1217,6 @@ def swagger_spec():
                             "description": "ID del sector a consultar"
                         },
                         {
-                            "name": "fecha",
-                            "in": "query",
-                            "required": False,
-                            "schema": {"type": "string", "format": "date"},
-                            "description": "Fecha de consulta en formato YYYY-MM-DD (por defecto la fecha actual)"
-                        },
-                        {
                             "name": "pagina",
                             "in": "query",
                             "required": False,
@@ -1241,7 +1234,6 @@ def swagger_spec():
                                         "properties": {
                                             "sector_id": {"type": "integer", "example": 3},
                                             "sector_nombre": {"type": "string", "example": "Guardia"},
-                                            "fecha": {"type": "string", "format": "date", "example": "2026-10-11"},
                                             "pagina_actual": {"type": "integer", "example": 1},
                                             "por_pagina": {"type": "integer", "example": 10},
                                             "total": {"type": "integer", "example": 25},

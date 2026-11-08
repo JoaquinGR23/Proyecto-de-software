@@ -1,5 +1,4 @@
 from flask import Blueprint, jsonify, request
-from datetime import date, datetime
 from .autenticacion_api import token_requerido, api_permission_required
 from .errores_api import api_error
 
@@ -326,23 +325,12 @@ def listar_personal_por_sector_api(sector_id):
 
     Query Params:
         page (int): Número de página (default: 1).
-        fecha (str): Fecha de creación (default: fecha actual)
 
     Respuestas:
         200 OK: JSON con los datos del sector, la lista de personal activo y datos de paginación.
         403 Forbidden: Si un Jefe de Servicio intenta listar el personal de un sector ajeno.
         404 Not Found: Si el sector especificado no existe.
     """
-
-    # 1. Procesar parámetros de query para la fecha (si se recibe)
-    fecha_str = request.args.get('fecha')
-    if fecha_str:
-        try:
-            fecha_consulta = datetime.strptime(fecha_str, "%Y-%m-%d").date()
-        except ValueError:
-            return api_error(400, "El formato de la fecha debe ser YYYY-MM-DD.")
-    else:
-        fecha_consulta = date.today()
 
     # Parámetros de paginación
     pagina = leer_pagina(request.args.get('page'))
@@ -354,8 +342,7 @@ def listar_personal_por_sector_api(sector_id):
         sector_id=sector_id,
         usuario_actual=request.usuario_actual,
         pagina_actual=pagina,
-        por_pagina=por_pagina,
-        fecha_consulta=fecha_consulta
+        por_pagina=por_pagina
     )
 
     if not exito:
@@ -390,7 +377,6 @@ def listar_personal_por_sector_api(sector_id):
     return jsonify({
         "sector_id": sector_id,
         "sector_nombre": sector.nombre,
-        "fecha": fecha_consulta.strftime("%Y-%m-%d"),
         "data": personal_lista,
         "pagination": {
             "page": pagina,
