@@ -14,11 +14,12 @@ export class ApiError extends Error {
     }
 }
 
-export async function apiFetch(path, {method = 'GET', body } = {}) {
+export async function apiFetch(path, {method = 'GET', body, token, handle401 = true } = {}) {
     const auth = useAuthStore()
 
     const options = {method, headers: {}}
-    if (auth.token) options.headers.Authorization = `Bearer ${auth.token}`
+    const useToken = token ?? auth.token
+    if (useToken) options.headers.Authorization = `Bearer ${useToken}`
     
     if (body !== undefined) {
        options.headers['Content-Type'] = 'application/json'
@@ -32,7 +33,18 @@ export async function apiFetch(path, {method = 'GET', body } = {}) {
         throw new ApiError(0, 'No se pudo conectar con la API.')
     }
 
-    if (response.status == 401) auth.clearSession()
+    if (response.status == 401) {
+        if (handle401) {
+            auth.clearSession()
+            // Redirigir al login sin importación estática para evitar ciclo
+            import('../router').then(({ default: router }) => {
+              const current = router.currentRoute.value
+              if (current.name !== 'login') {
+                router.replace({ name: 'login', query: { redirect: window.location.pathname } })
+              }
+            })
+        }
+    }
 
     if (!response.ok) {
         const data = await response.json().catch(() => ({}))
