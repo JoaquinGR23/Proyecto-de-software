@@ -462,7 +462,7 @@ td.is-actions > * { margin-left: 6px; }
 }
 
 /* --- Media Query Original Mejorada (Menos de 860px) --- */
-@media (max-width: 860px) {
+@media (max-width: 1100px) {
   .app-shell {
     flex-direction: column;
   }
@@ -482,7 +482,9 @@ td.is-actions > * { margin-left: 6px; }
   .sidebar__nav { flex-direction: row; flex-grow: 0; }
   .sidebar__link { padding: 8px 12px; white-space: nowrap; }
   .sidebar__footer { border-top: none; margin-top: 0; padding: 0 0 0 12px; }
+}
 
+@media (max-width: 860px) {
   /* Ajustes de cabecera y paneles */
   .topbar { flex-wrap: wrap; height: auto; padding: 12px 16px; gap: 8px; }
   .content { padding: 16px; }
@@ -505,10 +507,10 @@ td.is-actions > * { margin-left: 6px; }
   }
 
   /* Ocultar columnas secundarias de la tabla para que no desborde de lado */
-  table th:nth-child(3), /* Columna DNI */
-  table td:nth-child(3),
-  table th:nth-child(5), /* Columna Estado */
-  table td:nth-child(5) {
+  table:not(.tabla-compacta) th:nth-child(3), /* Columna DNI */
+  table:not(.tabla-compacta) td:nth-child(3),
+  table:not(.tabla-compacta) th:nth-child(5), /* Columna Estado */
+  table:not(.tabla-compacta) td:nth-child(5) {
     display: none;
   }
 
@@ -711,14 +713,45 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 /* Columnas numéricas de tabla */
 .num { text-align: center; }
 /* Tabla de filas bajas y letra más chica */
+/* Las tablas del portal no fuerzan el ancho mínimo de 900px de la regla base */
+.tabla-compacta { min-width: 0; }
 .tabla-compacta th { padding: 9px 16px; font-size: 11.5px; }
 .tabla-compacta td { padding: 7px 16px; font-size: 13px; }
 .tabla-compacta .cantidad { height: 22px; min-width: 26px; font-size: 12px; }
 .tabla-compacta .btn-icono { padding: 3px; }
-.tabla-pedidos { table-layout: fixed; width: 100%; }
+@media (max-width: 860px) {
+  .tabla-compacta th, .tabla-compacta td { padding-left: 8px; padding-right: 8px; }
+  .tabla-compacta th, .tabla-personal td:first-child { white-space: normal; }
+  /* Reparto de anchos de Personal: nombre, DNI, menú, estado, acciones */
+  .tabla-personal th:nth-child(1) { width: 36%; }
+  .tabla-personal th:nth-child(2) { width: 18%; }
+  .tabla-personal th:nth-child(3) { width: 16%; }
+  .tabla-personal th:nth-child(4) { width: 18%; }
+  .tabla-personal th:nth-child(5) { width: 12%; }
+}
+@media (max-width: 520px) {
+  .tabla-compacta .col-menu { display: none; }
+  .tabla-compacta th, .tabla-compacta td { padding-left: 6px; padding-right: 6px; }
+  .tabla-compacta th { font-size: 10.5px; letter-spacing: 0; }
+  .tabla-compacta td { font-size: 12px; }
+  .tabla-compacta .badge { padding: 2px 6px; font-size: 11px; }
+  .tabla-compacta .btn-icono { padding: 2px; }
+}
+.tabla-pedidos { table-layout: fixed; width: 100%; min-width: 680px; }
 .tabla-pedidos .col-fecha { width: 130px; font-weight: 600; }
 .tabla-pedidos .col-estado { width: 140px; }
-.tabla-pedidos .col-acciones { width: 100px; text-align: right; }
+.tabla-pedidos .col-acciones { width: 150px; text-align: center; }
+.tabla-pedidos .col-acciones .btn-icono { margin: 0 3px; }
+.tabla-pedidos .col-resumen { display: none; }
+
+/* Celular: las cuatro comidas se juntan en una sola columna de texto */
+@media (max-width: 700px) {
+  .tabla-pedidos { table-layout: auto; min-width: 0; }
+  .tabla-pedidos .col-comida { display: none; }
+  .tabla-pedidos .col-resumen { display: table-cell; text-align: left; }
+  .tabla-pedidos .col-fecha, .tabla-pedidos .col-estado, .tabla-pedidos .col-acciones { width: 1%; white-space: nowrap; }
+  .tabla-pedidos th, .tabla-pedidos td { padding-left: 8px; padding-right: 8px; }
+}
 .cantidad {
   display: inline-grid; place-items: center;
   min-width: 30px; height: 26px; padding: 0 8px;

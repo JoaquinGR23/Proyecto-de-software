@@ -32,6 +32,15 @@ function cantidad(totales, comida) {
   return porMenu ? Object.values(porMenu).reduce((a, b) => a + b, 0) : 0
 }
 
+// Para celular, todas las comidas en una línea: 'Des 2 · Alm 5'
+const abreviadas = { desayuno: 'Des', almuerzo: 'Alm', merienda: 'Mer', cena: 'Cen' }
+function resumenComidas(totales) {
+  return comidas
+    .filter((c) => cantidad(totales, c))
+    .map((c) => `${abreviadas[c]} ${cantidad(totales, c)}`)
+    .join(' · ')
+}
+
 function formatearFecha(iso) {
   const [a, m, d] = iso.split('-')
   return `${d}/${m}/${a}`
@@ -206,7 +215,8 @@ onMounted(async () => {
             <tr>
               <th scope="col" class="col-fecha">Fecha</th>
               <th scope="col" class="col-estado">Estado</th>
-              <th v-for="c in comidas" :key="c" scope="col" class="num">{{ c }}</th>
+              <th v-for="c in comidas" :key="c" scope="col" class="num col-comida">{{ c }}</th>
+              <th scope="col" class="col-resumen">Comidas</th>
               <th scope="col" class="col-acciones">Acciones</th>
             </tr>
           </thead>
@@ -219,11 +229,12 @@ onMounted(async () => {
               <td
                 v-for="c in comidas"
                 :key="c"
-                class="num"
+                class="num col-comida"
               >
                 <span v-if="cantidad(p.totales_pedidos, c)" class="cantidad">{{ cantidad(p.totales_pedidos, c) }}</span>
                 <span v-else class="is-muted">–</span>
               </td>
+              <td class="col-resumen">{{ resumenComidas(p.totales_pedidos) }}</td>
               <td class="col-acciones">
                 <BotonIcono etiqueta="Ver detalle" @click="verDetalle(p)">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"

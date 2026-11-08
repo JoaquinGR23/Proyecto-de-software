@@ -201,12 +201,12 @@ onMounted(async () => {
     </EstadoVacio>
     <template v-else>
       <div class="table-scroll">
-        <table class="tabla-compacta">
+        <table class="tabla-compacta tabla-personal">
           <thead>
             <tr>
               <th scope="col">Nombre y apellido</th>
               <th scope="col" class="mono">DNI</th>
-              <th scope="col">Menú predeterminado</th>
+              <th scope="col" class="col-menu">Menú</th>
               <th scope="col">Estado</th>
               <th scope="col">Acciones</th>
             </tr>
@@ -215,7 +215,7 @@ onMounted(async () => {
             <tr v-for="p in personas" :key="p.id">
               <td>{{ p.apellido }}, {{ p.nombre }}</td>
               <td class="mono is-muted">{{ p.dni }}</td>
-              <td>{{ p.tipo_menu ?? '—' }}</td>
+              <td class="col-menu">{{ p.tipo_menu ?? '—' }}</td>
               <td>
                 <span class="badge" :class="p.activo ? 'badge--success' : 'badge--neutral'">
                   {{ p.activo ? 'Activo' : 'Inactivo' }}
