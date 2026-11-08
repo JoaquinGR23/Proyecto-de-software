@@ -4,12 +4,17 @@ import { apiFetch } from "./api";
 export async function login(email, password) {
     const data = await apiFetch('/auth/login', {
         method: 'POST',
-        body: {email, password}
+        body: {email, password},
+        handle401: false
     })
 
     const auth = useAuthStore()
     // Obtener usuario antes de persistir la sesión
-    const user = await apiFetch('/auth/me')
+    const user = await apiFetch('/auth/me', {
+        method: 'GET',
+        token: data.token,
+        handle401: false
+    })
     const rol = user?.rol
     const rolesPermitidos = ['Jefe de Servicio', 'Servicio de Alimentación', 'Sector Comedor']
     if (!rol || !rolesPermitidos.includes(rol)) {

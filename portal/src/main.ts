@@ -16,7 +16,7 @@ async function hydrate() {
   const auth = useAuthStore(pinia)
   if (auth.token) {
     try {
-      const user = await apiFetch('/auth/me')
+      const user = await apiFetch('/auth/me', { handle401: false })
       auth.setSession(auth.token, user)
     } catch (e) {
       const err = e as any
