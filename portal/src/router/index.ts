@@ -8,6 +8,10 @@ import PedidosView from '../views/PedidosView.vue'
 import NuevoPedidoView from '../views/NuevoPedidoView.vue'
 import ResumenPedidoView from '../views/ResumenPedidoView.vue'
 import { useAuthStore } from '../stores/auth'
+import { pedidosRoutes } from '../modules/pedidos/routes.ts'
+import { autorizacionRoutes } from '../modules/autorizacion/routes.ts'
+import { entregaRoutes } from '../modules/entrega/routes.ts'
+import { reportesRoutes } from '../modules/reportes/routes.ts'
 
 const TODOS = ['Jefe de Servicio', 'Servicio de Alimentación', 'Sector Comedor']
 
@@ -50,6 +54,10 @@ const router = createRouter({
           component: ResumenPedidoView,
           meta: { title: 'Resumen del pedido', roles: ['Jefe de Servicio'] },
         },
+        ...pedidosRoutes,
+        ...autorizacionRoutes,
+        ...entregaRoutes,
+        ...reportesRoutes,
       ],
     },
   ],
