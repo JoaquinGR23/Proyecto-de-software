@@ -350,6 +350,25 @@ def fechas_con_pedido(sector_id: int, fechas: list) -> dict:
     return {fecha: pedido_id for fecha, pedido_id in filas}
 
 
+def sector_con_comida_de_persona(persona_id, fecha, tipo_comida, sector_id):
+    """Devuelve el nombre del otro sector que ya pidió esa comida para esa persona en esa fecha, o None."""
+    fila = (
+        db.session.query(Sectores.nombre)
+        .select_from(DetallePedido)
+        .join(Pedido, DetallePedido.pedido_id == Pedido.id)
+        .join(Sectores, Pedido.sector_id == Sectores.id)
+        .filter(
+            DetallePedido.persona_id == persona_id,
+            DetallePedido.tipo_comida == tipo_comida,
+            Pedido.fecha == fecha,
+            Pedido.sector_id != sector_id,
+            Pedido.estado != EstadoPedido.rechazado.value,
+        )
+        .first()
+    )
+    return fila[0] if fila else None
+
+
 def crear_pedidos_con_detalles(lotes: list) -> list:
     """Guarda varios pedidos con sus solicitudes en una sola transacción.
 

@@ -2,12 +2,18 @@ from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.enums import TipoComida, Condicion
 from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.personal_repository import obtener_personal_por_id
+from src.core.Repository.pedido_repository import sector_con_comida_de_persona
 from src.core.services.validaciones import validar_fecha_iso, validar_opcion
 from datetime import date, timedelta
 import calendar
 TIPO_PERSONAL_FIJO = 2   # id de "Personal Fijo" en tipos_personal
+TIPO_PERSONAL_RESIDENTE = 1   # id de "Residente" en tipos_personal
 # Cantidad máxima de días que puede cubrir cada tipo de carga
 PERIODICIDADES = ("diaria", "semanal", "mensual")
+
+
+class ConflictoPedido(Exception):
+    """Un Residente ya tiene esa comida en esa fecha en el pedido de otro sector (409)."""
 
 
 def _fecha_fin_pedido(desde, periodicidad):
@@ -54,7 +60,7 @@ def armar_fechas_pedido(datos):
     return [desde + timedelta(days=i) for i in range(dias)], None
 
 
-def armar_filas_pedido(comidas, usuario, orden_previo=None):
+def armar_filas_pedido(comidas, usuario, fecha, orden_previo=None):
     """Valida las comidas y personas de un pedido y arma los DetallePedido.
 
     La condición (Regular / Excepción) se define según el cupo del sector:
@@ -63,6 +69,7 @@ def armar_filas_pedido(comidas, usuario, orden_previo=None):
     cargadas (solo en PUT): las que se mantienen conservan su lugar y las nuevas
     van al final.
     Devuelve (filas, None) si está todo bien, o (None, mensaje_de_error).
+    Lanza ConflictoPedido si un Residente ya tiene esa comida en esa fecha en otro sector.
     """
     if not isinstance(comidas, dict):
         return None, "El detalle de comidas es inválido"
@@ -90,6 +97,12 @@ def armar_filas_pedido(comidas, usuario, orden_previo=None):
                 return None, f"La persona {persona.nombre} {persona.apellido} está inactiva"
             if persona.tipo_personal_id == TIPO_PERSONAL_FIJO and persona.sector_id != usuario.sector_id:
                 return None, f"El empleado {persona.nombre} {persona.apellido} no pertenece a tu sector"
+            if persona.tipo_personal_id == TIPO_PERSONAL_RESIDENTE:
+                sector = sector_con_comida_de_persona(persona.id, fecha, tipo_comida, usuario.sector_id)
+                if sector:
+                    raise ConflictoPedido(
+                        f"{persona.nombre} {persona.apellido} ya tiene {tipo_comida} "
+                        f"el {fecha.isoformat()} en el sector {sector}")
 
             condicion = Condicion.regular.value if posicion < cantidad_cupo else Condicion.excepcion.value
             filas.append(DetallePedido(

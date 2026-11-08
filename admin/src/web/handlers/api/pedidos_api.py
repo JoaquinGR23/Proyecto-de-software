@@ -27,7 +27,7 @@ from src.core.models.enums import EstadoPedido, TipoComida
 
 from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.services.validaciones import calcular_total_paginas, leer_pagina
-from src.core.services.pedido_service import armar_filas_pedido, armar_fechas_pedido
+from src.core.services.pedido_service import armar_filas_pedido, armar_fechas_pedido, ConflictoPedido
 
 pedidos_api_bp = Blueprint('pedidos_api', __name__, url_prefix='/api/v1')
 
@@ -73,7 +73,10 @@ def api_crear_pedido():
     lotes = []
     for fecha in fechas:
         # Cada pedido necesita sus propias filas de detalle
-        filas, mensaje = armar_filas_pedido(comidas, usuario)
+        try:
+            filas, mensaje = armar_filas_pedido(comidas, usuario, fecha)
+        except ConflictoPedido as e:
+            return api_error(409, str(e))
         if mensaje:
             return api_error(400, mensaje)
         pedido = Pedido(
@@ -187,7 +190,10 @@ def api_modificar_pedido(request_id):
     orden_previo = {}
     for d, _ in sorted(listar_detalles_con_persona(pedido.id), key=lambda x: x[0].id):
         orden_previo.setdefault(d.tipo_comida, []).append(d.persona_id)
-    filas, mensaje = armar_filas_pedido(comidas, usuario, orden_previo)
+    try:
+        filas, mensaje = armar_filas_pedido(comidas, usuario, nueva_fecha, orden_previo)
+    except ConflictoPedido as e:
+        return api_error(409, str(e))
     if mensaje:
         return api_error(400, mensaje)
     pedido.fecha = nueva_fecha
