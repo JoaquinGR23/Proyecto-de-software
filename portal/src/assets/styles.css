@@ -770,3 +770,32 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 
 /* Botón cuadrado con un solo símbolo (+ / −) */
 .btn-mas { width: 40px; padding: 0; justify-content: center; font-size: 20px; line-height: 1; }
+
+/* Resumen del rango que cubre un pedido */
+.rango {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 12px; padding: 6px 12px; border-radius: 8px;
+  font-size: 13px;
+  background: var(--accent-badge-bg); color: var(--accent-badge-fg);
+}
+.rango svg { flex: none; }
+.rango__fechas { display: flex; flex-wrap: wrap; gap: 4px 6px; flex: 1; }
+.rango .badge { background: #fff; color: inherit; }
+
+/* Marcar toda una columna */
+.marcar-todos { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+/* Buscador dentro de un encabezado de tarjeta */
+.buscador {
+  width: 280px; max-width: 100%; height: 36px; padding: 0 12px;
+  border: 1px solid var(--border-input); border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+.resumen-seleccion { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+
+/* Pie de pantalla con botones de acción */
+.acciones-pie { display: flex; justify-content: flex-end; gap: 10px; margin: 16px 0; }
+.nota-advertencia {
+  margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; font-size: 13px;
+  background: var(--amber-bg); color: var(--amber-fg);
+}

@@ -142,7 +142,9 @@ onMounted(async () => {
         <span class="badge badge--neutral">
           {{ paginacion.total }} {{ paginacion.total === 1 ? 'persona' : 'personas' }}
         </span>
-        <button type="button" class="btn btn-primary" @click="nuevo">Nuevo personal</button>
+        <button type="button" class="btn btn-primary btn-mas" aria-label="Nuevo personal" title="Nuevo personal" @click="nuevo">
+          +
+        </button>
       </div>
     </header>
 

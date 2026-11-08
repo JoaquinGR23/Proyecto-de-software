@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { listarPedidos, obtenerPedido } from '../services/pedidos'
+import { RouterLink } from 'vue-router'
 import { listarTiposMenu } from '../services/personal'
 import { useAvisosStore } from '../stores/avisos'
 import { useAuthStore } from '../stores/auth'
@@ -159,9 +160,19 @@ onMounted(async () => {
   <section class="card">
     <header class="encabezado">
       <h2>Mis pedidos</h2>
-      <span class="badge badge--neutral">
-        {{ paginacion.total }} {{ paginacion.total === 1 ? 'pedido' : 'pedidos' }}
-      </span>
+      <div class="encabezado__derecha">
+        <span class="badge badge--neutral">
+          {{ paginacion.total }} {{ paginacion.total === 1 ? 'pedido' : 'pedidos' }}
+        </span>
+        <RouterLink
+          :to="{ name: 'pedido-nuevo' }"
+          class="btn btn-primary btn-mas"
+          aria-label="Nuevo pedido"
+          title="Nuevo pedido"
+        >
+          +
+        </RouterLink>
+      </div>
     </header>
 
     <EstadoCarga v-if="cargando" texto="Cargando pedidos…" />
