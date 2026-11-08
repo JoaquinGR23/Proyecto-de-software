@@ -32,7 +32,7 @@ def listar_personal_api():
         nombre (str): Filtro opcional por nombre/apellido.
         sector (int): Filtro opcional por id del sector
         tipo_personal (int): Filtro opcional por id del tipo de personal
-        activo (bool): Filtro opcional por activo/inactivo
+        activo (str): true/false para activos/inactivos, o 'todos' para ambos (por defecto, solo activos)
 
     Respuestas:
             200 OK: Objeto JSON con los datos de las personas.
@@ -69,10 +69,12 @@ def listar_personal_api():
 
     # --- Manejo del filtro 'activo' por defecto ---
     raw_activo = request.args.get('activo')
-    if raw_activo is not None:
-        activo = raw_activo.lower() in ['true', '1', 'yes']
-    else:
+    if raw_activo is None:
         activo = True
+    elif raw_activo.lower() in ['todos', 'all']:
+        activo = None
+    else:
+        activo = raw_activo.lower() in ['true', '1', 'yes']
 
     # --- Paginación ---
     pagina = leer_pagina(request.args.get('page'))

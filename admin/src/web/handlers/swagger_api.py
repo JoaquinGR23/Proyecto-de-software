@@ -662,8 +662,8 @@ def swagger_spec():
                             "name": "activo",
                             "in": "query",
                             "required": False,
-                            "schema": {"type": "boolean", "default": True},
-                            "description": "Filtrar por estado activo/inactivo (por defecto True)"
+                            "schema": {"type": "string", "enum": ["true", "false", "todos"], "default": "true"},
+                            "description": "Filtrar por estado: true (activos), false (inactivos) o todos (ambos). Por defecto solo activos"
                         },
                         {
                             "name": "page",
