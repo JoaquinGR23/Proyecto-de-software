@@ -64,6 +64,12 @@ watch(
   { immediate: true },
 )
 
+// Descarta el pedido en construcción y vuelve a la lista
+function cancelar() {
+  borrador.limpiar()
+  router.push({ name: 'pedidos' })
+}
+
 onMounted(async () => {
   try {
     const [fijos, resi] = await Promise.all([
@@ -84,7 +90,10 @@ onMounted(async () => {
 
 <template>
   <section class="card" style="padding: 20px">
-    <h2>Nuevo pedido</h2>
+    <div class="encabezado__titulo">
+      <h2>Nuevo pedido</h2>
+      <button type="button" class="btn btn-secondary" @click="cancelar">Cancelar</button>
+    </div>
     <form class="filtros" @submit.prevent>
       <div class="form-group">
         <label for="n-fecha">Fecha de inicio</label>

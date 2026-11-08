@@ -673,6 +673,8 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
   cursor: pointer;
 }
 .btn-icono:hover { background: var(--neutral-bg); color: var(--text-primary); }
+.btn-icono:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-icono:disabled:hover { background: none; color: var(--text-secondary); }
 .btn-icono--peligro:hover { background: var(--danger-bg); color: var(--danger-fg); }
 
 /* Modal */
@@ -799,3 +801,6 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
   margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; font-size: 13px;
   background: var(--amber-bg); color: var(--amber-fg);
 }
+
+/* Título de pantalla con un botón a la derecha */
+.encabezado__titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

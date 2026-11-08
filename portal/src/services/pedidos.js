@@ -34,3 +34,7 @@ export async function fechasConPedido(fechaDesde, fechaHasta) {
   } while (page <= totalPaginas)
   return fechas.sort()
 }
+
+export function eliminarPedido(id) {
+  return apiFetch(`/requests/${id}`, { method: 'DELETE' })
+}

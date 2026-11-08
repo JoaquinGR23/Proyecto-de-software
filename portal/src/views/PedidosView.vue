@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { listarPedidos, obtenerPedido } from '../services/pedidos'
+import { eliminarPedido, listarPedidos, obtenerPedido } from '../services/pedidos'
 import { RouterLink } from 'vue-router'
 import { listarTiposMenu } from '../services/personal'
 import { useAvisosStore } from '../stores/avisos'
@@ -83,6 +83,25 @@ async function verDetalle(p) {
     avisos.error(e.message)
   } finally {
     cargandoDetalle.value = false
+  }
+}
+
+const aEliminar = ref(null)
+const eliminando = ref(false)
+
+async function confirmarEliminar() {
+  eliminando.value = true
+  try {
+    await eliminarPedido(aEliminar.value.id)
+    avisos.exito('Pedido eliminado.')
+    aEliminar.value = null
+    // si era el último de la página, vuelve a la anterior
+    const pagina = paginacion.value.page
+    cargar(pedidos.value.length === 1 && pagina > 1 ? pagina - 1 : pagina)
+  } catch (e) {
+    avisos.error(e.message)
+  } finally {
+    eliminando.value = false
   }
 }
 
@@ -212,6 +231,19 @@ onMounted(async () => {
                     <circle cx="12" cy="12" r="3" />
                   </svg>
                 </BotonIcono>
+                <BotonIcono
+                  :etiqueta="p.estado === 'confirmado' ? 'Eliminar' : 'Sólo pueden eliminarse pedidos Confirmados.'"
+                  peligro
+                  :deshabilitado="p.estado !== 'confirmado'"
+                  @click="aEliminar = p"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h18" />
+                    <path d="M8 6V4h8v2" />
+                    <path d="M19 6l-1 14H6L5 6" />
+                  </svg>
+                </BotonIcono>
               </td>
             </tr>
           </tbody>
@@ -220,6 +252,19 @@ onMounted(async () => {
       <PaginacionTabla :pagina="paginacion.page" :total-paginas="paginacion.total_pages" @cambiar="cargar" />
     </template>
   </section>
+
+  <ModalDialogo :abierto="aEliminar !== null" titulo="Eliminar pedido" @cerrar="aEliminar = null">
+    <p v-if="aEliminar">
+      ¿Confirma que desea eliminar el pedido del <strong>{{ formatearFecha(aEliminar.fecha) }}</strong>?
+      Esta acción no puede deshacerse.
+    </p>
+    <div class="filtros__acciones" style="margin-top: 16px">
+      <button type="button" class="btn btn-danger" :disabled="eliminando" @click="confirmarEliminar">
+        Eliminar
+      </button>
+      <button type="button" class="btn btn-secondary" @click="aEliminar = null">Cancelar</button>
+    </div>
+  </ModalDialogo>
 
   <ModalDialogo
     :abierto="detalle !== null"

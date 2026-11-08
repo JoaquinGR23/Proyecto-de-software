@@ -2,6 +2,7 @@
 defineProps({
   etiqueta: { type: String, required: true },
   peligro: { type: Boolean, default: false },
+  deshabilitado: { type: Boolean, default: false },
 })
 </script>
 
@@ -10,6 +11,7 @@ defineProps({
     type="button"
     class="btn-icono"
     :class="{ 'btn-icono--peligro': peligro }"
+    :disabled="deshabilitado"
     :aria-label="etiqueta"
     :title="etiqueta"
   >
