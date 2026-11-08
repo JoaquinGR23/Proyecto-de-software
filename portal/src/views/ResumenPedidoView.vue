@@ -1,0 +1,131 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useBorradorPedidoStore } from '../stores/borradorPedido'
+import { useAvisosStore } from '../stores/avisos'
+import { cuposDelSector } from '../services/cupos'
+import { crearPedido } from '../services/pedidos'
+import { calcularRango } from '../utils/fechas'
+import RangoPedido from '../components/RangoPedido.vue'
+import EstadoCarga from '../components/EstadoCarga.vue'
+
+const router = useRouter()
+const borrador = useBorradorPedidoStore()
+const avisos = useAvisosStore()
+
+const comidas = ['desayuno', 'almuerzo', 'merienda', 'cena']
+const cupos = ref({})
+const cargando = ref(true)
+const enviando = ref(false)
+
+const rango = computed(() => calcularRango(borrador.fecha, borrador.periodicidad))
+
+// Por comida: la lista en el orden en que se manda, con su condición según el cupo
+const resumen = computed(() =>
+  comidas
+    .filter((c) => borrador.seleccion[c].length)
+    .map((c) => {
+      const cupo = cupos.value[c] ?? 0
+      const personas = borrador.seleccion[c].map((id, i) => ({
+        ...borrador.personas[id],
+        id,
+        condicion: i < cupo ? 'Regular' : 'Excepción',
+      }))
+      return {
+        comida: c,
+        cupo,
+        personas,
+        excepciones: personas.filter((p) => p.condicion === 'Excepción').length,
+      }
+    }),
+)
+
+const totalExcepciones = computed(() => resumen.value.reduce((n, r) => n + r.excepciones, 0))
+
+async function confirmar() {
+  enviando.value = true
+  try {
+    const comidasPedido = Object.fromEntries(
+      resumen.value.map((r) => [r.comida, borrador.seleccion[r.comida]]),
+    )
+    await crearPedido({
+      fecha: borrador.fecha,
+      periodicidad: borrador.periodicidad,
+      comidas: comidasPedido,
+    })
+    borrador.limpiar()
+    avisos.exito('Pedido creado.')
+    router.push({ name: 'pedidos' })
+  } catch (e) {
+    avisos.error(e.message)
+  } finally {
+    enviando.value = false
+  }
+}
+
+onMounted(async () => {
+  if (!borrador.hayPersonas) return router.replace({ name: 'pedido-nuevo' })
+  try {
+    cupos.value = await cuposDelSector()
+  } catch (e) {
+    avisos.error(e.message)
+  } finally {
+    cargando.value = false
+  }
+})
+</script>
+
+<template>
+  <section class="card" style="padding: 20px">
+    <h2>Resumen del pedido</h2>
+    <RangoPedido v-if="rango" :rango="rango" />
+    <p v-if="totalExcepciones" class="nota-advertencia" role="alert">
+      {{ totalExcepciones }} {{ totalExcepciones === 1 ? 'persona quedará' : 'personas quedarán' }}
+      como Excepción por superar el cupo del sector.
+    </p>
+    <p class="is-muted">
+      Los cupos pueden cambiar hasta que confirmes: la condición definitiva se asigna al guardar.
+    </p>
+  </section>
+
+  <EstadoCarga v-if="cargando" texto="Consultando cupos…" />
+  <template v-else>
+    <details v-for="r in resumen" :key="r.comida" class="card detalle__comida" open>
+      <summary class="detalle__cabecera">
+        <span class="detalle__flecha" aria-hidden="true"></span>
+        <h3 class="num-izq">{{ r.comida }}</h3>
+        <span class="badge badge--accent">{{ r.personas.length }} personas</span>
+        <span class="badge badge--neutral">{{ r.cupo ? `Cupo ${r.cupo}` : 'Sin cupo' }}</span>
+        <span v-if="r.excepciones" class="badge badge--amber">{{ r.excepciones }} Excepción</span>
+      </summary>
+      <div class="detalle__fila detalle__columnas">
+        <span>Persona</span>
+        <span>Menú</span>
+        <span>Tipo de pedido</span>
+      </div>
+      <ul class="detalle__lista">
+        <li v-for="(p, i) in r.personas" :key="p.id" class="detalle__fila">
+          <div class="detalle__quien">
+            <span class="detalle__orden">{{ i + 1 }}.</span>
+            <strong>{{ p.apellido }}, {{ p.nombre }}</strong>
+          </div>
+          <span class="detalle__menu" data-etiqueta="Menú">{{ p.tipo_menu ?? '—' }}</span>
+          <span data-etiqueta="Tipo de pedido">
+            <span class="badge" :class="p.condicion === 'Excepción' ? 'badge--amber' : 'badge--neutral'">
+              {{ p.condicion }}
+            </span>
+          </span>
+        </li>
+      </ul>
+    </details>
+
+    <div class="acciones-pie">
+      <button type="button" class="btn btn-secondary" @click="router.push({ name: 'pedido-nuevo' })">
+        Volver
+      </button>
+      <button type="button" class="btn btn-primary" :disabled="enviando" @click="confirmar">
+        Confirmar pedido
+      </button>
+    </div>
+  </template>
+</template>

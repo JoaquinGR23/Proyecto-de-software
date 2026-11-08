@@ -340,14 +340,33 @@ def resumen_entregas(filtros: dict, agrupar: list) -> list:
     return [dict(fila._mapping) for fila in db.session.execute(consulta)]
 
 
-def fechas_con_pedido(sector_id: int, fechas: list) -> set:
-    """Devuelve las fechas de la lista en las que el sector ya tiene un pedido."""
+def fechas_con_pedido(sector_id: int, fechas: list) -> dict:
+    """Devuelve {fecha: id_del_pedido} de las fechas de la lista en las que el sector ya tiene pedido."""
     filas = (
-        db.session.query(Pedido.fecha)
+        db.session.query(Pedido.fecha, Pedido.id)
         .filter(Pedido.sector_id == sector_id, Pedido.fecha.in_(fechas))
         .all()
     )
-    return {fecha for (fecha,) in filas}
+    return {fecha: pedido_id for fecha, pedido_id in filas}
+
+
+def sector_con_comida_de_persona(persona_id, fecha, tipo_comida, sector_id):
+    """Devuelve el nombre del otro sector que ya pidió esa comida para esa persona en esa fecha, o None."""
+    fila = (
+        db.session.query(Sectores.nombre)
+        .select_from(DetallePedido)
+        .join(Pedido, DetallePedido.pedido_id == Pedido.id)
+        .join(Sectores, Pedido.sector_id == Sectores.id)
+        .filter(
+            DetallePedido.persona_id == persona_id,
+            DetallePedido.tipo_comida == tipo_comida,
+            Pedido.fecha == fecha,
+            Pedido.sector_id != sector_id,
+            Pedido.estado != EstadoPedido.rechazado.value,
+        )
+        .first()
+    )
+    return fila[0] if fila else None
 
 
 def crear_pedidos_con_detalles(lotes: list) -> list:
