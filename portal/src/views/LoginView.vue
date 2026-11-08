@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { login } from '../services/auth'
+import { notifyApiError } from '../shared/notifyApiError'
 import logo from '../assets/logo-hiaep.png'
 
 const router = useRouter()
@@ -23,7 +24,11 @@ async function ingresar() {
       : '/'
     router.push(target)
   } catch (e) {
-    error.value = e.message
+    if (e?.status === 401 || e?.status === 400) {
+      error.value = e.message
+      return
+    }
+    notifyApiError(e)
   } finally {
     cargando.value = false
   }
