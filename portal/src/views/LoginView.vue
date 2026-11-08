@@ -17,7 +17,11 @@ async function ingresar() {
   error.value = null
   try {
     await login(email.value, password.value)
-    router.push('/')
+    const redirect = router.currentRoute.value.query.redirect
+    const target = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
+      ? redirect
+      : '/'
+    router.push(target)
   } catch (e) {
     error.value = e.message
   } finally {
