@@ -11,3 +11,13 @@ export async function login(email, password) {
     auth.setSession(data.token,null)
     auth.setSession(data.token, await apiFetch('/auth/me'))
 }
+
+export async function logout() {
+    const auth = useAuthStore()
+    try {
+        await apiFetch('/auth/logout', { method: 'POST' })
+    } catch {
+        // aunque la API falle, cerramos la sesión local
+    }
+    auth.clearSession()
+}
