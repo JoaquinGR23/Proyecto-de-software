@@ -1,15 +1,16 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAvisosStore } from '../stores/avisos'
 import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import { idTipoPersonalFijo, idTipoResidente, listarPersonalActivo } from '../services/personal'
-import { fechasConPedido } from '../services/pedidos'
+import { fechasConPedido, obtenerPedido } from '../services/pedidos'
 import { aIso, calcularRango, formatearFecha } from '../utils/fechas'
 import TablaSeleccion from '../components/TablaSeleccion.vue'
 import RangoPedido from '../components/RangoPedido.vue'
 
 const router = useRouter()
+const route = useRoute()
 const avisos = useAvisosStore()
 const borrador = useBorradorPedidoStore()
 const comidas = ['desayuno', 'almuerzo', 'merienda', 'cena']
@@ -28,10 +29,17 @@ const resumenSeleccion = computed(() =>
 const alfabetico = (lista) =>
   [...lista].sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`, 'es'))
 
+// Con :id en la ruta se edita un pedido existente (un solo día, fecha fija)
+const pedidoId = route.params.id ? Number(route.params.id) : null
+const editando = pedidoId !== null
+const inactivas = ref([])
+if (borrador.editandoId !== pedidoId) borrador.limpiar()
+borrador.editandoId = pedidoId
+
 const manana = new Date()
 manana.setDate(manana.getDate() + 1)
 const minimo = aIso(manana)
-if (!borrador.fecha || borrador.fecha < minimo) borrador.fecha = minimo
+if (!editando && (!borrador.fecha || borrador.fecha < minimo)) borrador.fecha = minimo
 
 const rango = computed(() => calcularRango(borrador.fecha, borrador.periodicidad))
 
@@ -50,7 +58,7 @@ watch(
   async (r) => {
     const actual = ++consulta
     ocupadas.value = []
-    if (!r) return
+    if (!r || editando) return
     verificando.value = true
     try {
       const fechas = await fechasConPedido(r.desdeIso, r.hastaIso)
@@ -70,6 +78,23 @@ function cancelar() {
   router.push({ name: 'pedidos' })
 }
 
+// Precarga la selección del pedido; quienes ya no están activos no se pueden tildar y quedan afuera
+async function cargarPedido() {
+  const pedido = await obtenerPedido(pedidoId)
+  const activos = new Set([...personas.value, ...residentes.value].map((p) => p.id))
+  const afuera = new Map()
+  const seleccion = {}
+  comidas.forEach((c) => {
+    const lista = pedido.comidas[c] ?? []
+    seleccion[c] = lista.filter((x) => activos.has(x.persona_id)).map((x) => x.persona_id)
+    lista.filter((x) => !activos.has(x.persona_id)).forEach((x) => afuera.set(x.persona_id, `${x.apellido}, ${x.nombre}`))
+  })
+  borrador.fecha = pedido.fecha
+  borrador.periodicidad = 'diaria'
+  borrador.seleccion = seleccion
+  inactivas.value = [...afuera.values()]
+}
+
 onMounted(async () => {
   try {
     const [fijos, resi] = await Promise.all([
@@ -80,6 +105,7 @@ onMounted(async () => {
     residentes.value = alfabetico(resi.personas)
     porPagina.value = fijos.porPagina
     borrador.registrarPersonas([...personas.value, ...residentes.value])
+    if (editando && !borrador.hayPersonas) await cargarPedido()
   } catch (e) {
     avisos.error(e.message)
   } finally {
@@ -91,15 +117,15 @@ onMounted(async () => {
 <template>
   <section class="card" style="padding: 20px">
     <div class="encabezado__titulo">
-      <h2>Nuevo pedido</h2>
+      <h2>{{ editando ? 'Editar pedido' : 'Nuevo pedido' }}</h2>
       <button type="button" class="btn btn-secondary" @click="cancelar">Cancelar</button>
     </div>
     <form class="filtros" @submit.prevent>
       <div class="form-group">
         <label for="n-fecha">Fecha de inicio</label>
-        <input id="n-fecha" v-model="borrador.fecha" type="date" :min="minimo" required />
+        <input id="n-fecha" v-model="borrador.fecha" type="date" :min="minimo" :disabled="editando" required />
       </div>
-      <div class="form-group">
+      <div v-if="!editando" class="form-group">
         <label for="n-period">Periodicidad</label>
         <select id="n-period" v-model="borrador.periodicidad">
           <option value="diaria">Diaria</option>
@@ -108,7 +134,10 @@ onMounted(async () => {
         </select>
       </div>
     </form>
-    <RangoPedido v-if="rango" :rango="rango" />
+    <RangoPedido v-if="rango && !editando" :rango="rango" />
+    <p v-if="inactivas.length" class="nota-advertencia" role="alert">
+      Ya no están activos y quedarán fuera del pedido: <strong>{{ inactivas.join('; ') }}</strong>.
+    </p>
     <p v-if="ocupadas.length" class="nota-advertencia" role="alert">
       Ya tenés pedidos cargados en este período: <strong>{{ ocupadasTexto }}</strong>.
     </p>

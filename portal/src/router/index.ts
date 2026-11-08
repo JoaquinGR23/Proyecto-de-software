@@ -45,6 +45,12 @@ const router = createRouter({
           meta: { title: 'Nuevo pedido', roles: ['Jefe de Servicio'] },
         },
         {
+          path: 'pedidos/:id/editar',
+          name: 'pedido-editar',
+          component: NuevoPedidoView,
+          meta: { title: 'Editar pedido', roles: ['Jefe de Servicio'] },
+        },
+        {
           path: 'pedidos/nuevo/resumen',
           name: 'pedido-resumen',
           component: ResumenPedidoView,

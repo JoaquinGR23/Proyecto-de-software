@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { logout } from '../services/auth'
+import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import logo from '../assets/logo-hiaep.png'
 
 const auth = useAuthStore()
@@ -25,6 +26,7 @@ const items = computed(() =>
 async function salir() {
   cuentaAbierta.value = false
   await logout()
+  useBorradorPedidoStore().limpiar()
   router.push('/login')
 }
 </script>

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { eliminarPedido, listarPedidos, obtenerPedido } from '../services/pedidos'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { listarTiposMenu } from '../services/personal'
 import { useAvisosStore } from '../stores/avisos'
 import { useAuthStore } from '../stores/auth'
@@ -12,6 +12,7 @@ import BotonIcono from '../components/BotonIcono.vue'
 import ModalDialogo from '../components/ModalDialogo.vue'
 
 const avisos = useAvisosStore()
+const router = useRouter()
 const auth = useAuthStore()
 
 const filtros = reactive({ fechaDesde: '', fechaHasta: '', tipoComida: '', estado: '', tipoMenuId: '' })
@@ -229,6 +230,17 @@ onMounted(async () => {
                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
                     <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </BotonIcono>
+                <BotonIcono
+                  :etiqueta="p.estado === 'confirmado' ? 'Modificar' : 'Sólo pueden modificarse pedidos Confirmados.'"
+                  :deshabilitado="p.estado !== 'confirmado'"
+                  @click="router.push({ name: 'pedido-editar', params: { id: p.id } })"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                    <path d="m15 5 4 4" />
                   </svg>
                 </BotonIcono>
                 <BotonIcono
