@@ -46,3 +46,11 @@ npm run build
 ```sh
 npm run lint
 ```
+
+## Configuración de entorno
+
+Copia `.env.example` a `.env` y ajusta `VITE_API_URL`. El archivo `.env` está ignorado por Git.
+
+Estructura del portal por módulos en `src/modules/` y piezas compartidas en `src/shared/`.
+
+Manejo de errores: `ApiError` expone `status`, `message` y `errors`. Usar `shared/notifyApiError` para centralizar toasts.
