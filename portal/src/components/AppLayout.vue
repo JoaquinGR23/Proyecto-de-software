@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { logout } from '../services/auth'
+import AvisosLista from './AvisosLista.vue'
 import logo from '../assets/logo-hiaep.png'
 
 const auth = useAuthStore()
@@ -103,6 +104,7 @@ async function salir() {
       </header>
 
       <main id="main-content" class="content" tabindex="-1">
+        <AvisosLista />
         <RouterView />
       </main>
     </div>
