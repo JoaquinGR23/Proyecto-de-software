@@ -184,7 +184,10 @@ def api_modificar_pedido(request_id):
         existente = obtener_pedido(usuario.sector_id, nueva_fecha)
         if existente and existente.id != pedido.id:
             return api_error(409, "Ya existe un pedido de su sector para esa fecha")
-    filas, mensaje = armar_filas_pedido(comidas, usuario)
+    orden_previo = {}
+    for d, _ in sorted(listar_detalles_con_persona(pedido.id), key=lambda x: x[0].id):
+        orden_previo.setdefault(d.tipo_comida, []).append(d.persona_id)
+    filas, mensaje = armar_filas_pedido(comidas, usuario, orden_previo)
     if mensaje:
         return api_error(400, mensaje)
     pedido.fecha = nueva_fecha

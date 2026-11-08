@@ -54,11 +54,14 @@ def armar_fechas_pedido(datos):
     return [desde + timedelta(days=i) for i in range(dias)], None
 
 
-def armar_filas_pedido(comidas, usuario):
+def armar_filas_pedido(comidas, usuario, orden_previo=None):
     """Valida las comidas y personas de un pedido y arma los DetallePedido.
 
     La condición (Regular / Excepción) se define según el cupo del sector:
     las primeras personas hasta llenar el cupo son Regular, el resto Excepción.
+    orden_previo: {tipo_comida: [persona_id, ...]} con el orden en que ya estaban
+    cargadas (solo en PUT): las que se mantienen conservan su lugar y las nuevas
+    van al final.
     Devuelve (filas, None) si está todo bien, o (None, mensaje_de_error).
     """
     if not isinstance(comidas, dict):
@@ -75,6 +78,9 @@ def armar_filas_pedido(comidas, usuario):
 
         cupo = obtener_cupo(usuario.sector_id, tipo_comida)
         cantidad_cupo = cupo.cantidad if cupo else 0
+
+        previo = (orden_previo or {}).get(tipo_comida, [])
+        ids = [i for i in previo if i in ids] + [i for i in ids if i not in previo]
 
         for posicion, persona_id in enumerate(ids):
             persona = obtener_personal_por_id(persona_id)
