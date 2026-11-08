@@ -264,61 +264,6 @@ async function rechazar() {
     cerrarDetalle()
   } catch (e) { await manejarError(e) } finally { enviando.value = false }
 }
-
-/* ───────────────────────── Exportación CSV (respeta filtros) ───────────────────────── */
-function descargar(nombre, tabla) {
-  // Separador ";" y BOM para que Excel en español lo abra bien.
-  const csv = '\ufeff' + tabla.map((f) => f.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(';')).join('\r\n')
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url; a.download = nombre; a.click()
-  URL.revokeObjectURL(url)
-}
-// Detalle de personas autorizadas: hay que pedir el detalle de cada pedido del período.
-// TODO: usar GET /authorized-meals?formato=csv cuando apiFetch pueda devolver archivos.
-async function exportarDetalle() {
-  try {
-    const tabla = [['Fecha', 'Apellido y nombre', 'DNI', 'Sector', 'Desayuno', 'Almuerzo', 'Merienda', 'Cena', 'Tipo de menú']]
-    const detalles = await Promise.all(pedidosEnPeriodo.value.map((p) => store.obtenerPedido(p.id)))
-    for (const d of detalles) {
-      const personas = new Map()
-      for (const s of d.solicitudes) {
-        if (s.autorizada !== true) continue
-        if (filtros.comida && s.comida !== filtros.comida) continue
-        if (filtros.menu && String(s.menuId) !== String(filtros.menu)) continue
-        if (filtros.condicion && (filtros.condicion === 'Excepción') !== esExcepcion(s)) continue
-        const e = personas.get(s.personaId) || { persona: s.persona, dni: s.dni, menuId: s.menuId, comidas: {} }
-        e.comidas[s.comida] = true
-        personas.set(s.personaId, e)
-      }
-      for (const e of personas.values()) {
-        tabla.push([fmt(d.fecha), e.persona, e.dni, nombreSector(d.sectorId), ...COMIDAS.map((c) => (e.comidas[c] ? 'Sí' : 'No')), nombreMenu(e.menuId)])
-      }
-    }
-    descargar(`autorizados_detalle_${rango.value[0]}.csv`, tabla)
-  } catch (e) {
-    avisar('error', e.message || 'No se pudo exportar el listado.')
-  }
-}
-// Totales por sector: se arman con los totales autorizados que ya trae el listado.
-function exportarTotales() {
-  const m = new Map()
-  for (const p of pedidosEnPeriodo.value) {
-    for (const [comida, porMenu] of Object.entries(p.totalesAutorizados)) {
-      if (filtros.comida && comida !== filtros.comida) continue
-      for (const [menu, cant] of Object.entries(porMenu)) {
-        if (filtros.menu && String(filtros.menu) !== menu) continue
-        const k = `${p.sectorId}|${menu}`
-        const e = m.get(k) || { sector: nombreSector(p.sectorId), menu: nombreMenu(menu), n: Object.fromEntries(COMIDAS.map((c) => [c, 0])) }
-        if (comida in e.n) e.n[comida] += cant
-        m.set(k, e)
-      }
-    }
-  }
-  const tabla = [['Sector', 'Tipo de menú', ...COMIDAS.map((c) => COMIDA_LABEL[c])]]
-  ;[...m.values()].sort((a, b) => a.sector.localeCompare(b.sector)).forEach((e) => tabla.push([e.sector, e.menu, ...COMIDAS.map((c) => e.n[c])]))
-  descargar(`totales_por_sector_${rango.value[0]}.csv`, tabla)
-}
 </script>
 
 <template>
@@ -399,8 +344,9 @@ function exportarTotales() {
       </dl>
 
       <div class="acciones-fila">
-        <button type="button" :disabled="!pedidosEnPeriodo.length" @click="exportarDetalle">Exportar detalle (CSV)</button>
-        <button type="button" :disabled="!pedidosEnPeriodo.length" @click="exportarTotales">Exportar totales por sector (CSV)</button>
+        <!-- TODO: las exportaciones CSV las implementa otra persona. Por ahora los botones no hacen nada. -->
+        <button type="button">Exportar detalle (CSV)</button>
+        <button type="button">Exportar totales por sector (CSV)</button>
         <!-- TODO: lo implementa otra persona (POST /resident-lunches). Por ahora no hace nada. -->
         <button type="button">Generar almuerzos de residentes</button>
       </div>
