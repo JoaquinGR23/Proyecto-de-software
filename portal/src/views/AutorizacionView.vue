@@ -10,12 +10,25 @@ import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useAutorizacionStore } from '../stores/autorizacion'
-import { pad, fromISO, fmt, addDays, lunes, hoy } from '../utils/fechas'
+import { aIso, formatearFecha as fmt } from '../utils/fechas' // fmt: aaaa-mm-dd -> dd/mm/aaaa
 
 /* ───────────────────────── Constantes y utilidades ───────────────────────── */
+
+// Auxiliares de fechas propios de esta vista (fechas.js del proyecto solo exporta aIso, calcularRango y formatearFecha)
+const pad = (n) => String(n).padStart(2, '0')
+const fromISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
+const addDays = (s, n) => { const d = fromISO(s); d.setDate(d.getDate() + n); return aIso(d) }
+const lunes = (s) => addDays(s, -((fromISO(s).getDay() + 6) % 7))
+const hoy = aIso(new Date())
 const COMIDAS = ['desayuno', 'almuerzo', 'merienda', 'cena']
 const COMIDA_LABEL = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', merienda: 'Merienda', cena: 'Cena' }
 const CONDICIONES = ['Regular', 'Excepción']
+const AGRUPACIONES = [
+  { id: 'sector', label: 'Sector' },
+  { id: 'fecha', label: 'Fecha' },
+  { id: 'comida', label: 'Comida' },
+  { id: 'menu', label: 'Tipo de menú' },
+]
 const ESTADO_LABEL = { confirmado: 'Pendiente', autorizado: 'Autorizado', rechazado: 'Rechazado' }
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const DIAS_CORTOS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
@@ -114,6 +127,16 @@ const celdas = computed(() => {
   return out
 })
 
+const etiquetaGrupo = computed(() => AGRUPACIONES.find((a) => a.id === agruparPor.value)?.label ?? 'Grupo')
+const CLAVES_FILTROS = ['sector', 'comida', 'menu', 'condicion', 'estado']
+// Un solo router.replace: varios seguidos se pisarían entre sí.
+function limpiarFiltros() {
+  const q = { ...route.query }
+  CLAVES_FILTROS.forEach((k) => delete q[k])
+  router.replace({ query: q })
+}
+const verPendientes = () => { filtros.estado = 'confirmado' }
+
 /* ───────────────────────── Filtros y cálculos ───────────────────────── */
 // Los totales vienen como { comida: { menuId: cantidad } }; se suman respetando los filtros de comida y menú.
 function sumar(totales, { comida = '', menu = '' } = {}) {
@@ -209,6 +232,25 @@ const resumen = computed(() => {
 })
 const hayCambios = computed(() => Object.keys(borrador).length > 0)
 const puedeConfirmar = computed(() => hayCambios.value && resumen.value?.sinDecidir === 0)
+
+// Selección rápida por grupos (comida, condición, sin decidir) para decidir muchas solicitudes en una sola acción
+const comidasDelPedido = computed(() => COMIDAS.filter((c) => pedidoActual.value?.solicitudes.some((s) => s.comida === c)))
+const idsDe = (pred) => pedidoActual.value?.solicitudes.filter(pred).map((s) => s.id) ?? []
+const grupoMarcado = (pred) => {
+  const ids = idsDe(pred)
+  return ids.length > 0 && ids.every((id) => seleccion.value.includes(id))
+}
+function alternarGrupo(pred) {
+  const ids = idsDe(pred)
+  seleccion.value = grupoMarcado(pred)
+    ? seleccion.value.filter((id) => !ids.includes(id))
+    : [...new Set([...seleccion.value, ...ids])]
+}
+const claseDecision = (s) => ({ true: 'autorizado', false: 'rechazado' })[decision(s)] ?? 'confirmado'
+function descartarCambios() {
+  Object.keys(borrador).forEach((k) => delete borrador[k])
+  confirmando.value = false
+}
 
 function limpiarDetalle() {
   Object.keys(borrador).forEach((k) => delete borrador[k])
@@ -335,7 +377,13 @@ async function rechazar() {
           <label for="f-estado">Estado</label>
           <select id="f-estado" v-model="filtros.estado"><option value="">Todos</option><option v-for="(l, k) in ESTADO_LABEL" :key="k" :value="k">{{ l }}</option></select>
         </div>
+        <button type="button" class="limpiar" @click="limpiarFiltros">Limpiar filtros</button>
       </form>
+
+      <div v-if="totales.pendientes > 0" class="banner-pend" role="status">
+        <span><strong>{{ totales.pendientes }}</strong> {{ totales.pendientes === 1 ? 'pedido pendiente' : 'pedidos pendientes' }} de autorización en este período.</span>
+        <button v-if="filtros.estado !== 'confirmado'" type="button" @click="verPendientes">Ver solo pendientes</button>
+      </div>
 
       <dl class="totales">
         <div><dt>Pedidas</dt><dd>{{ totales.pedidas }}</dd></div>
@@ -372,16 +420,15 @@ async function rechazar() {
       </table>
 
       <div class="agrupado">
-        <div class="campo">
-          <label for="agrupar">Ver totales por</label>
-          <select id="agrupar" v-model="agruparPor">
-            <option value="sector">Sector</option><option value="fecha">Fecha</option><option value="comida">Comida</option><option value="menu">Tipo de menú</option>
-          </select>
+        <h2 id="tit-totales" class="subtitulo">Totales por</h2>
+        <div class="grupo-botones" role="group" aria-labelledby="tit-totales">
+          <button v-for="o in AGRUPACIONES" :key="o.id" type="button" :aria-pressed="agruparPor === o.id" @click="agruparPor = o.id">{{ o.label }}</button>
         </div>
         <table v-if="grupos.length" class="tabla tabla-simple">
           <caption class="solo-lectores">Totales agrupados</caption>
-          <thead><tr><th scope="col">Grupo</th><th scope="col">Pedidas</th><th scope="col">Autorizadas</th></tr></thead>
+          <thead><tr><th scope="col">{{ etiquetaGrupo }}</th><th scope="col">Pedidas</th><th scope="col">Autorizadas</th></tr></thead>
           <tbody><tr v-for="g in grupos" :key="g.etiqueta"><td data-label="Grupo">{{ g.etiqueta }}</td><td data-label="Pedidas">{{ g.pedidas }}</td><td data-label="Autorizadas">{{ g.autorizadas }}</td></tr></tbody>
+          <tfoot><tr><td data-label="Total">Total</td><td data-label="Pedidas">{{ totales.pedidas }}</td><td data-label="Autorizadas">{{ totales.autorizadas }}</td></tr></tfoot>
         </table>
       </div>
 
@@ -406,11 +453,25 @@ async function rechazar() {
           <div><dt>Autorizadas (guardadas)</dt><dd>{{ resumen.guardadas }}</dd></div>
         </dl>
 
-        <div v-if="puedeEditar" class="acciones-fila" role="group" aria-label="Acciones masivas">
-          <button type="button" @click="aplicar(pedidoActual.solicitudes, true)">Autorizar pedido completo</button>
-          <button type="button" @click="aplicar(pedidoActual.solicitudes.filter((s) => !esExcepcion(s)), true)">Autorizar solo regulares</button>
-          <button type="button" :disabled="!seleccionadas.length" @click="aplicar(seleccionadas, true)">Autorizar seleccionadas ({{ seleccionadas.length }})</button>
-          <button type="button" :disabled="!seleccionadas.length" @click="aplicar(seleccionadas, false)">No autorizar seleccionadas</button>
+        <div v-if="puedeEditar" class="masivas">
+          <div class="acciones-fila" role="group" aria-label="Accesos rápidos">
+            <button type="button" @click="aplicar(pedidoActual.solicitudes, true)">Autorizar pedido completo</button>
+            <button type="button" @click="aplicar(pedidoActual.solicitudes.filter((s) => !esExcepcion(s)), true)">Autorizar solo regulares</button>
+          </div>
+          <fieldset class="seleccion-rapida">
+            <legend>Seleccionar solicitudes para decidirlas juntas</legend>
+            <div class="grupo-botones">
+              <button v-for="c in comidasDelPedido" :key="c" type="button" :aria-pressed="grupoMarcado((s) => s.comida === c)" @click="alternarGrupo((s) => s.comida === c)">{{ COMIDA_LABEL[c] }}</button>
+              <button type="button" :aria-pressed="grupoMarcado((s) => !esExcepcion(s))" @click="alternarGrupo((s) => !esExcepcion(s))">Regulares</button>
+              <button type="button" :aria-pressed="grupoMarcado(esExcepcion)" @click="alternarGrupo(esExcepcion)">Excepciones</button>
+              <button type="button" :aria-pressed="grupoMarcado((s) => decision(s) === null)" @click="alternarGrupo((s) => decision(s) === null)">Sin decidir</button>
+              <button type="button" :disabled="!seleccion.length" @click="seleccion = []">Quitar selección</button>
+            </div>
+          </fieldset>
+          <div class="acciones-fila" role="group" :aria-label="`Acciones sobre las ${seleccionadas.length} solicitudes seleccionadas`">
+            <button type="button" class="primario" :disabled="!seleccionadas.length" @click="aplicar(seleccionadas, true)">Autorizar seleccionadas ({{ seleccionadas.length }})</button>
+            <button type="button" :disabled="!seleccionadas.length" @click="aplicar(seleccionadas, false)">No autorizar seleccionadas ({{ seleccionadas.length }})</button>
+          </div>
         </div>
 
         <table class="tabla">
@@ -418,23 +479,26 @@ async function rechazar() {
           <thead>
             <tr>
               <th v-if="puedeEditar" scope="col"><input type="checkbox" :checked="todasSeleccionadas" aria-label="Seleccionar todas las solicitudes" @change="alternarTodas" /></th>
-              <th scope="col">Persona</th><th scope="col">DNI</th><th scope="col">Comida</th><th scope="col">Menú</th><th scope="col">Condición</th><th scope="col">Decisión</th>
+              <th scope="col">Persona</th><th scope="col">DNI</th><th scope="col">Comida</th><th scope="col">Menú</th><th scope="col">Condición</th><th scope="col">Estado</th><th v-if="puedeEditar" scope="col">Decisión</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="s in pedidoActual.solicitudes" :key="s.id">
+            <tr v-for="s in pedidoActual.solicitudes" :key="s.id" :class="{ cambiada: s.id in borrador }">
               <td v-if="puedeEditar" data-label="Seleccionar"><input v-model="seleccion" type="checkbox" :value="s.id" :aria-label="`Seleccionar ${s.persona}, ${COMIDA_LABEL[s.comida]}`" /></td>
               <td data-label="Persona">{{ s.persona }}</td>
               <td data-label="DNI">{{ s.dni }}</td>
               <td data-label="Comida">{{ COMIDA_LABEL[s.comida] }}<span v-if="s.entregada" class="chip entregada">Entregada</span></td>
               <td data-label="Menú">{{ nombreMenu(s.menuId) }}</td>
               <td data-label="Condición"><span class="chip" :class="esExcepcion(s) ? 'excepcion' : 'regular'">{{ esExcepcion(s) ? 'Excepción' : 'Regular' }}</span></td>
-              <td data-label="Decisión">
-                <div v-if="puedeEditar" class="decision" role="group" :aria-label="`Decisión para ${s.persona}, ${COMIDA_LABEL[s.comida]}`">
+              <td data-label="Estado">
+                <span class="chip" :class="claseDecision(s)">{{ textoDecision(s) }}</span>
+                <small v-if="s.id in borrador" class="cambio">Cambio sin guardar</small>
+              </td>
+              <td v-if="puedeEditar" data-label="Decisión">
+                <div class="decision" role="group" :aria-label="`Decisión para ${s.persona}, ${COMIDA_LABEL[s.comida]}`">
                   <button type="button" class="si" :aria-pressed="decision(s) === true" @click="decidir(s, true)">Autorizar</button>
                   <button type="button" class="no" :aria-pressed="decision(s) === false" @click="decidir(s, false)">No autorizar</button>
                 </div>
-                <span v-else>{{ textoDecision(s) }}</span>
               </td>
             </tr>
           </tbody>
@@ -467,9 +531,12 @@ async function rechazar() {
             <span v-if="resumen.sinDecidir" class="pend"> · Sin decidir {{ resumen.sinDecidir }}</span>
           </p>
           <template v-if="!confirmando">
-            <button type="button" class="primario" :disabled="!puedeConfirmar" @click="confirmando = true">
-              {{ esCorreccion ? 'Revisar corrección' : 'Revisar y confirmar' }}
-            </button>
+            <div class="acciones-fila">
+              <button type="button" class="primario" :disabled="!puedeConfirmar" @click="confirmando = true">
+                {{ esCorreccion ? 'Revisar corrección' : 'Revisar y confirmar' }}
+              </button>
+              <button v-if="hayCambios" type="button" @click="descartarCambios">Descartar cambios</button>
+            </div>
             <p v-if="hayCambios && resumen.sinDecidir" class="ayuda">Decidí todas las solicitudes para poder confirmar.</p>
           </template>
           <div v-else class="confirmacion">
@@ -477,6 +544,7 @@ async function rechazar() {
               <caption class="solo-lectores">Totales antes de confirmar</caption>
               <thead><tr><th scope="col">Comida</th><th scope="col">Pedidas</th><th scope="col">Quedarían autorizadas</th></tr></thead>
               <tbody><tr v-for="r in resumen.porComida" :key="r.comida"><td data-label="Comida">{{ COMIDA_LABEL[r.comida] }}</td><td data-label="Pedidas">{{ r.pedidas }}</td><td data-label="Quedarían autorizadas">{{ r.autorizadas }}</td></tr></tbody>
+              <tfoot><tr><td data-label="Total">Total</td><td data-label="Pedidas">{{ resumen.pedidas }}</td><td data-label="Quedarían autorizadas">{{ resumen.autorizadas }}</td></tr></tfoot>
             </table>
             <div class="acciones-fila">
               <button type="button" class="primario" :disabled="enviando" @click="confirmar">{{ esCorreccion ? 'Confirmar corrección' : 'Confirmar autorización' }}</button>
@@ -517,7 +585,7 @@ button[aria-pressed='true'] { background: var(--primario); color: #fff; border-c
 
 /* Barra, calendario, filtros */
 .barra { display: flex; flex-direction: column; gap: .75rem; margin-bottom: .75rem; }
-.grupo-botones { display: flex; gap: .5rem; }
+.grupo-botones { display: flex; flex-wrap: wrap; gap: .5rem; }
 .navegacion { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
 .periodo { flex: 1; text-align: center; font-size: 1.1rem; }
 .nota-solo-lectura { background: #e2e8ea; border-left: 6px solid var(--tinta-suave); padding: .6rem .9rem; border-radius: 4px; margin: .5rem 0; }
@@ -572,6 +640,15 @@ fieldset.campo { border: 1px solid var(--borde); border-radius: 6px; padding: .5
 .decision .si[aria-pressed='true'] { background: var(--ok); border-color: var(--ok); }
 .decision .no[aria-pressed='true'] { background: var(--mal); border-color: var(--mal); }
 .agrupado { margin-top: 1.5rem; }
+.subtitulo { font-size: 1.1rem; margin: 0 0 .5rem; }
+.filtros .limpiar { justify-self: start; align-self: end; }
+.banner-pend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; background: var(--pend-bg); color: var(--pend); border: 1px solid var(--pend-borde); border-left-width: 8px; border-radius: 8px; padding: .6rem .9rem; margin-bottom: 1rem; }
+.masivas { margin-bottom: .5rem; }
+.seleccion-rapida { border: 1px solid var(--borde); border-radius: 8px; padding: .5rem .75rem .75rem; margin: 0 0 .75rem; background: var(--superficie); }
+.seleccion-rapida legend { font-weight: 600; padding: 0 .35rem; }
+.tabla tr.cambiada { border-color: #1a73e8; }
+.cambio { display: block; color: #0b4a9e; font-weight: 600; font-size: .85rem; margin-top: .15rem; }
+.tabla tfoot tr { background: #e4ebeb; font-weight: 700; }
 .vacio { color: var(--tinta-suave); padding: 1rem 0; }
 
 /* Detalle */
@@ -602,6 +679,8 @@ fieldset.campo { border: 1px solid var(--borde); border-radius: 6px; padding: .5
   .tabla td::before { display: none; }
   .tabla th { text-align: left; padding: .6rem .8rem; background: #dde5e5; border-bottom: 2px solid var(--borde); }
   .tabla-simple { max-width: 32rem; }
+  .tabla tr.cambiada td { background: #e6f0fc; }
+  .tabla tfoot td { background: #e4ebeb; font-weight: 700; border-top: 2px solid var(--borde); }
   .overlay { align-items: center; padding: 1.5rem; }
   .dialogo { max-width: 60rem; max-height: 100%; border-radius: 10px; }
 }
