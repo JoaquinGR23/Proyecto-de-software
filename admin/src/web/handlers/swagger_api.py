@@ -304,7 +304,7 @@ def swagger_spec():
                         "400": {"description": "Datos inválidos: periodicidad, fecha (formato o pasada), fecha_hasta que no coincide, falta el detalle, persona inactiva o de otro sector"},
                         "401": {"description": "Falta el token o es inválido"},
                         "403": {"description": "El usuario no tiene permiso pedidos.crear"},
-                        "409": {"description": "Alguna fecha ya tiene pedido: no se registra ningún día. Devuelve en errors.fechas cada fecha con el request_id del pedido existente"}
+                        "409": {"description": "Alguna fecha ya tiene pedido (no se registra ningún día; devuelve en errors.fechas cada fecha con el request_id del pedido existente), o un Residente ya tiene esa comida en esa fecha en el pedido de otro sector (el mensaje indica persona, fecha, comida y sector)"}
                     }
                 }
             },
@@ -389,7 +389,7 @@ def swagger_spec():
                         "401": {"description": "Falta el token o es inválido"},
                         "403": {"description": "No es Jefe de Servicio o el pedido es de otro sector"},
                         "404": {"description": "El pedido no existe"},
-                        "409": {"description": "El pedido ya fue autorizado o rechazado"}
+                        "409": {"description": "El pedido ya fue autorizado o rechazado, o un Residente ya tiene esa comida en esa fecha en el pedido de otro sector (el mensaje indica persona, fecha, comida y sector)"}
                     }
                 },
                 "delete": {
