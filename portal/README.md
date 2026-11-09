@@ -51,6 +51,39 @@ npm run lint
 
 Copia `.env.example` a `.env` y ajusta `VITE_API_URL`. El archivo `.env` está ignorado por Git.
 
-Estructura del portal por módulos en `src/modules/` y piezas compartidas en `src/shared/`.
+## Estructura por módulos
 
-Manejo de errores: `ApiError` expone `status`, `message` y `errors`. Usar `shared/notifyApiError` para centralizar toasts.
+El portal está organizado por módulos para evitar conflictos entre personas:
+```
+src/
+  modules/
+    pedidos/
+      views/ components/ services/ routes.ts
+    autorizacion/
+    entrega/
+    reportes/
+  shared/
+    notifyApiError.js
+    useAsyncAction.js
+    formatDate.js
+    toIsoDate.js
+  router/
+  stores/
+```
+
+Cada módulo exporta sus rutas desde `routes.ts`. `src/router/index.ts` las importa y las agrega. Para agregar una ruta nueva, edita solo el `routes.ts` de tu módulo, manteniendo `meta.roles`, `meta.title` y `meta.menu`.
+
+## Manejo de errores
+
+La API devuelve `{ status, message, errors? }`.
+
+* `ApiError` expone `status`, `message` y `errors`.
+* Usa `shared/notifyApiError(err)` para centralizar toasts:
+  - 400 → `errors` se muestra por campo en el formulario; sin `errors` toast.
+  - 403 → "No tiene permisos..."
+  - 404 → "El recurso no existe..."
+  - 409 → toast con `message` + callback opcional `onConflict`
+  - 503 → advertencia de mantenimiento
+  - Red / 500 → error genérico con opción de reintentar
+* `useAsyncAction` evita envíos duplicados y provee `loading`.
+* Fechas: usa `shared/formatDate` y `shared/toIsoDate` para formateo consistente sin desfase de zona horaria.
