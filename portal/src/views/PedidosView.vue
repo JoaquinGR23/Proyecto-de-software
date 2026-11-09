@@ -6,6 +6,7 @@ import { listarTiposMenu } from '../services/personal'
 import { useAvisosStore } from '../stores/avisos'
 import { useAuthStore } from '../stores/auth'
 import { notifyApiError } from '../shared/notifyApiError'
+import { formatDate } from '../shared/formatDate'
 import EstadoCarga from '../components/EstadoCarga.vue'
 import EstadoVacio from '../components/EstadoVacio.vue'
 import PaginacionTabla from '../components/PaginacionTabla.vue'
@@ -30,11 +31,6 @@ const comidas = ['desayuno', 'almuerzo', 'merienda', 'cena']
 function cantidad(totales, comida) {
   const porMenu = totales[comida]
   return porMenu ? Object.values(porMenu).reduce((a, b) => a + b, 0) : 0
-}
-
-function formatearFecha(iso) {
-  const [a, m, d] = iso.split('-')
-  return `${d}/${m}/${a}`
 }
 
 async function cargar(pagina = 1) {
@@ -68,7 +64,7 @@ function menusDe(porMenu = {}) {
 
 function tituloDetalle(d) {
   const sector = auth.user?.sector?.nombre
-  const partes = [sector, formatearFecha(d.fecha)]
+  const partes = [sector, formatDate(d.fecha)]
   return partes.filter(Boolean).join(' · ')
 }
 
@@ -212,7 +208,7 @@ onMounted(async () => {
           </thead>
           <tbody>
             <tr v-for="p in pedidos" :key="p.id">
-              <td class="col-fecha">{{ formatearFecha(p.fecha) }}</td>
+              <td class="col-fecha">{{ formatDate(p.fecha) }}</td>
               <td class="col-estado">
                 <span class="badge" :class="estadoBadge[p.estado]">{{ p.estado }}</span>
               </td>
@@ -256,7 +252,7 @@ onMounted(async () => {
 
   <ModalDialogo :abierto="aEliminar !== null" titulo="Eliminar pedido" @cerrar="aEliminar = null">
     <p v-if="aEliminar">
-      ¿Confirma que desea eliminar el pedido del <strong>{{ formatearFecha(aEliminar.fecha) }}</strong>?
+      ¿Confirma que desea eliminar el pedido del <strong>{{ formatDate(aEliminar.fecha) }}</strong>?
       Esta acción no puede deshacerse.
     </p>
     <div class="filtros__acciones" style="margin-top: 16px">

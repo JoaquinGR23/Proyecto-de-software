@@ -5,7 +5,8 @@ import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import { idTipoPersonalFijo, idTipoResidente, listarPersonalActivo } from '../services/personal'
 import { fechasConPedido } from '../services/pedidos'
 import { notifyApiError } from '../shared/notifyApiError'
-import { aIso, calcularRango, formatearFecha } from '../utils/fechas'
+import { formatDate } from '../shared/formatDate'
+import { aIso, calcularRango } from '../utils/fechas'
 import TablaSeleccion from '../components/TablaSeleccion.vue'
 import RangoPedido from '../components/RangoPedido.vue'
 
@@ -40,7 +41,7 @@ const verificando = ref(false)
 let consulta = 0
 
 const ocupadasTexto = computed(() => {
-  const fechas = ocupadas.value.map(formatearFecha)
+  const fechas = ocupadas.value.map(formatDate)
   return fechas.length > 6 ? `${fechas.slice(0, 6).join(', ')} y ${fechas.length - 6} más` : fechas.join(', ')
 })
 
