@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 import { listarTiposMenu } from '../services/personal'
 import { useAvisosStore } from '../stores/avisos'
 import { useAuthStore } from '../stores/auth'
+import { notifyApiError } from '../shared/notifyApiError'
 import EstadoCarga from '../components/EstadoCarga.vue'
 import EstadoVacio from '../components/EstadoVacio.vue'
 import PaginacionTabla from '../components/PaginacionTabla.vue'
@@ -43,7 +44,7 @@ async function cargar(pagina = 1) {
     pedidos.value = r.data
     paginacion.value = r.pagination
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     cargando.value = false
   }
@@ -80,7 +81,7 @@ async function verDetalle(p) {
     detalle.value = await obtenerPedido(p.id)
   } catch (e) {
     detalle.value = null
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     cargandoDetalle.value = false
   }
@@ -99,7 +100,7 @@ async function confirmarEliminar() {
     const pagina = paginacion.value.page
     cargar(pedidos.value.length === 1 && pagina > 1 ? pagina - 1 : pagina)
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     eliminando.value = false
   }
@@ -114,7 +115,7 @@ onMounted(async () => {
   try {
     tiposMenu.value = await listarTiposMenu()
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   }
   cargar()
 })

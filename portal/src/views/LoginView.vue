@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { login } from '../services/auth'
 import { notifyApiError } from '../shared/notifyApiError'
+import { useAsyncAction } from '../shared/useAsyncAction'
 import logo from '../assets/logo-hiaep.png'
 
 const router = useRouter()
@@ -10,14 +11,16 @@ const router = useRouter()
 const email = ref('')
 const password = ref('')
 const verPassword = ref(false)
-const cargando = ref(false)
 const error = ref(null)
 
+const { run: ejecutarLogin, loading: cargando } = useAsyncAction(async () => {
+  await login(email.value, password.value)
+})
+
 async function ingresar() {
-  cargando.value = true
   error.value = null
   try {
-    await login(email.value, password.value)
+    await ejecutarLogin()
     const redirect = router.currentRoute.value.query.redirect
     const target = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
       ? redirect
@@ -29,8 +32,6 @@ async function ingresar() {
       return
     }
     notifyApiError(e)
-  } finally {
-    cargando.value = false
   }
 }
 </script>
