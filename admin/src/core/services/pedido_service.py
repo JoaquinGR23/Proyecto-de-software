@@ -1,14 +1,17 @@
+from datetime import date, datetime, time, timedelta
+import calendar
+
 from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.enums import TipoComida, Condicion
 from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.personal_repository import obtener_personal_por_id
 from src.core.Repository.pedido_repository import sector_con_comida_de_persona
 from src.core.services.validaciones import a_entero, validar_fecha_iso, validar_opcion
-from datetime import date, datetime, time, timedelta
-import calendar
+
 TIPO_PERSONAL_FIJO = 2   # id de "Personal Fijo" en tipos_personal
 TIPO_PERSONAL_RESIDENTE = 1   # id de "Residente" en tipos_personal
 HORA_CORTE = time(18, 0)   # provisorio: después sale de Ajustes (GET /configuration)
+
 # Cantidad máxima de días que puede cubrir cada tipo de carga
 PERIODICIDADES = ("diaria", "semanal", "mensual")
 
@@ -127,4 +130,3 @@ def armar_filas_pedido(comidas, usuario, fecha, orden_previo=None):
     if not filas:
         return None, "El pedido debe incluir al menos una persona"
     return filas, None
-

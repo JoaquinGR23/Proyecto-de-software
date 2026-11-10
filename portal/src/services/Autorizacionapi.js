@@ -55,7 +55,8 @@ const adaptarPedidoResumen = (raw) => ({
  *
  * Supuestos (confirmar con la API):
  *  - Cada solicitud solo puede estar autorizada (true) o no (false); lo que no se elige queda en false.
- *  - El detalle no trae `version`, `motivo` de rechazo, historial de correcciones ni si una comida
+ *  - La versión del pedido es su `updated_at`: se manda de vuelta al autorizar o rechazar.
+ *  - El detalle no trae `motivo` de rechazo, historial de correcciones ni si una comida
  *    ya se entregó: quedan vacíos / en false hasta que la API los incluya.
  */
 function adaptarDetalle(raw) {
@@ -79,7 +80,7 @@ function adaptarDetalle(raw) {
     fecha: raw.fecha,
     estado: raw.estado,
     sectorId: raw.sector_id,
-    version: raw.version,
+    version: raw.updated_at, // marca de la última modificación: la API la pide de vuelta para detectar cambios (409)
     motivo: raw.motivo ?? '',
     correcciones: raw.correcciones ?? [],
     solicitudes,
@@ -114,13 +115,13 @@ export const api = {
   async autorizar(id, { version, decisiones }) {
     await apiFetch(`/authorizations/${id}`, {
       method: 'PUT',
-      body: { version, solicitudes: decisiones.map((d) => ({ id: d.id, autorizado: d.autorizada })) },
+      body: { updated_at: version, solicitudes: decisiones.map((d) => ({ id: d.id, autorizado: d.autorizada })) },
     })
   },
 
   // POST /authorizations/{id}/reject: el motivo es obligatorio.
   async rechazar(id, { version, motivo }) {
-    await apiFetch(`/authorizations/${id}/reject`, { method: 'POST', body: { version, motivo } })
+    await apiFetch(`/authorizations/${id}/reject`, { method: 'POST', body: { updated_at: version, motivo } })
   },
 
   // GET /menu-types (todas las páginas)
