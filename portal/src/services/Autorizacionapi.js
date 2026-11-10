@@ -121,7 +121,10 @@ export const api = {
 
   // POST /authorizations/{id}/reject: el motivo es obligatorio.
   async rechazar(id, { version, motivo }) {
-    await apiFetch(`/authorizations/${id}/reject`, { method: 'POST', body: { updated_at: version, motivo } })
+    await apiFetch(`/authorizations/${id}/reject`, { 
+      method: 'POST', 
+      body: { updated_at: version, motivo_rechazo: motivo } 
+    })
   },
 
   // GET /menu-types (todas las páginas)

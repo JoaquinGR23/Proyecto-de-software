@@ -225,11 +225,17 @@ async function confirmar(decisiones) {
   }
 }
 
-async function rechazar(motivo) {
+async function rechazar(motivoTexto) {
   const p = detalle.value
+  if (!p) return
+
   enviando.value = true
   try {
-    await store.rechazar(p.id, { version: p.version, motivo })
+    // Le pasamos a Pinia el objeto con la versión (updated_at) y el motivo
+    await store.rechazar(p.id, { 
+      version: p.version, 
+      motivo: motivoTexto 
+    })
     avisar('ok', 'Pedido rechazado.')
     cerrarDetalle()
   } catch (e) {

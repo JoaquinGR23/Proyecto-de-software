@@ -42,6 +42,5 @@ export const useAutorizacionStore = defineStore('autorizacion', () => {
     await api.rechazar(id, payload)
     await cargarPedidos()
   }
-
   return { pedidos, sectores, tiposMenu, cargando, cargarPedidos, cargarTodo, obtenerPedido, autorizar, rechazar }
 })

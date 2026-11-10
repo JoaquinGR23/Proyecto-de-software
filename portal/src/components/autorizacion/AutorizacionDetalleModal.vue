@@ -121,6 +121,7 @@ function solicitarRechazar() {
     return
   }
   errorMotivo.value = ''
+  // Emitimos explícitamente la cadena de texto con el motivo
   emit('rechazar', motivo.value.trim())
 }
 </script>
@@ -240,7 +241,7 @@ function solicitarRechazar() {
           </button>
           <form v-else novalidate @submit.prevent="solicitarRechazar" class="form-group">
             <label for="motivo">Motivo del rechazo (obligatorio)</label>
-            <textarea id="motivo" v-model="motivo" rows="3" class="form-group" style="width: 100%;" required />
+            <textarea id="motivo" v-model="motivo" rows="3" class="form-control" style="width: 100%;" required />
             <p v-if="errorMotivo" style="color: var(--danger-fg); font-size: 12px; margin: 4px 0 0;">{{ errorMotivo }}</p>
             <div class="toolbar__group" style="margin-top: 10px;">
               <button type="submit" class="btn btn-danger" :disabled="enviando">Confirmar Rechazo</button>
