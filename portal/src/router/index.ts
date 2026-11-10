@@ -31,7 +31,7 @@ const router = createRouter({
           path: 'autorizaciones',
           name: 'autorizaciones',
           component: AutorizacionView,
-          meta: { title: 'Autorización de Pedidos', menu: 'Autorizaciones', roles: TODOS },
+          meta: { title: 'Autorización de Pedidos', menu: 'Autorizaciones', roles: ['Servicio de Alimentación'] },
         },
         {
           path: 'personal',
