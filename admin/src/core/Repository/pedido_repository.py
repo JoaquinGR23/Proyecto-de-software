@@ -387,26 +387,23 @@ def crear_pedidos_con_detalles(lotes: list) -> list:
         raise
     return [pedido for pedido, _ in lotes]
 
-def obtener_fechas_con_conteo_detalles(
-    fecha_desde: date, 
-    fecha_hasta: date, 
-    sector_id: int | None = None, 
+def obtener_fechas_con_conteo_pedidos(
+    fecha_desde: date,
+    fecha_hasta: date,
+    sector_id: int | None = None,
     estado: str | None = None
 ) -> list[dict]:
     """
-    Retorna el listado de fechas ordenado cronológicamente con la cantidad 
-    de solicitudes (DetallePedido) pendientes, autorizadas y rechazadas.
+    Retorna el listado de fechas ordenado cronológicamente con la cantidad
+    de pedidos pendientes (confirmados), autorizados y rechazados.
     """
     query = (
         db.session.query(
             Pedido.fecha.label("fecha"),
-            func.count(DetallePedido.id).filter(Pedido.estado == EstadoPedido.confirmado.value).label("pendientes"),
-            func.count(DetallePedido.id).filter(DetallePedido.autorizado.is_(True)).label("autorizados"),
-            func.count(DetallePedido.id).filter(
-                (DetallePedido.autorizado.is_(False)) | (Pedido.estado == EstadoPedido.rechazado.value)
-            ).label("rechazados")
+            func.count(Pedido.id).filter(Pedido.estado == EstadoPedido.confirmado.value).label("pendientes"),
+            func.count(Pedido.id).filter(Pedido.estado == EstadoPedido.autorizado.value).label("autorizados"),
+            func.count(Pedido.id).filter(Pedido.estado == EstadoPedido.rechazado.value).label("rechazados"),
         )
-        .join(DetallePedido, DetallePedido.pedido_id == Pedido.id)
         .filter(Pedido.fecha >= fecha_desde)
         .filter(Pedido.fecha <= fecha_hasta)
     )
@@ -417,7 +414,6 @@ def obtener_fechas_con_conteo_detalles(
     if estado:
         query = query.filter(Pedido.estado == estado)
 
-    # Agrupamos y ordenamos por fecha de manera ascendente
     resultados = query.group_by(Pedido.fecha).order_by(Pedido.fecha.asc()).all()
 
     return [
