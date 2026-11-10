@@ -1,5 +1,6 @@
 <script setup>
 import { ref, reactive, computed, watch, nextTick } from 'vue'
+import '@/assets/autorizacion.css'
 
 const props = defineProps({
   pedido: { type: Object, required: true },
@@ -15,8 +16,7 @@ const COMIDA_LABEL = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', merienda: 'Me
 const ESTADO_LABEL = { confirmado: 'Pendiente', autorizado: 'Autorizado', rechazado: 'Rechazado' }
 const ESTADO_BADGE = { confirmado: 'badge--accent', autorizado: 'badge--success', rechazado: 'badge--danger' }
 
-const hoy = new Date().toISOString().slice(0, 10)
-const pad = (n) => String(n).padStart(2, '0')
+const hoy = new Date().toISOString().split('T')[0]
 const fmt = (s) => {
   if (!s) return ''
   const [y, m, d] = s.split('-')
@@ -52,8 +52,9 @@ watch(
   { immediate: true },
 )
 
-/* Lógica de autorización */
+/* Lógica de autorización y permisos */
 const hayEntregadas = computed(() => !!props.pedido?.solicitudes?.some((s) => s.entregada))
+
 const motivoSoloLectura = computed(() => {
   const p = props.pedido
   if (!p) return ''
@@ -62,7 +63,14 @@ const motivoSoloLectura = computed(() => {
   if (hayEntregadas.value) return 'Hay comidas ya entregadas: la autorización no se puede corregir.'
   return ''
 })
-const puedeEditar = computed(() => !!props.pedido && !motivoSoloLectura.value)
+
+const puedeEditar = computed(() => {
+  if (!props.pedido) return false
+  if (props.pedido.fecha < hoy) return false
+  if (hayEntregadas.value) return false
+  return ['confirmado', 'autorizado'].includes(props.pedido.estado)
+})
+
 const puedeRechazar = computed(() => puedeEditar.value && props.pedido.estado === 'confirmado')
 const esCorreccion = computed(() => props.pedido?.estado === 'autorizado')
 
@@ -75,6 +83,7 @@ function decidir(s, valor) {
   if (valor === s.autorizada) delete borrador[s.id]
   else borrador[s.id] = valor
 }
+
 function aplicar(sols, valor) {
   sols.forEach((s) => decidir(s, valor))
 }
@@ -93,6 +102,7 @@ const resumen = computed(() => {
     guardadas: p.solicitudes.filter((s) => s.autorizada).length,
   }
 })
+
 const hayCambios = computed(() => Object.keys(borrador).length > 0)
 const puedeConfirmar = computed(() => (esCorreccion.value ? hayCambios.value : resumen.value?.autorizadas > 0))
 
@@ -121,7 +131,6 @@ function solicitarRechazar() {
     return
   }
   errorMotivo.value = ''
-  // Emitimos explícitamente la cadena de texto con el motivo
   emit('rechazar', motivo.value.trim())
 }
 </script>
@@ -131,7 +140,7 @@ function solicitarRechazar() {
     <div class="modal modal--ancho" role="dialog" aria-modal="true">
       <header class="modal__encabezado">
         <div>
-          <h2 id="titulo-detalle" ref="tituloDetalle" tabindex="-1" style="margin: 0 0 4px;">
+          <h2 id="titulo-detalle" ref="tituloDetalle" tabindex="-1" class="modal-titulo">
             {{ pedido.sectorNombre || `Sector ${pedido.sectorId}` }} · {{ fmt(pedido.fecha) }}
           </h2>
           <span class="badge" :class="ESTADO_BADGE[pedido.estado]">{{ etiquetaEstado(pedido.estado) }}</span>
@@ -142,42 +151,42 @@ function solicitarRechazar() {
       <div class="modal__cuerpo">
         <p v-if="motivoSoloLectura" class="nota-solo-lectura">{{ motivoSoloLectura }}</p>
 
-        <div v-if="pedido.estado === 'rechazado' && pedido.motivo" class="detalle__motivo" style="margin-bottom: 14px;">
+        <div v-if="pedido.estado === 'rechazado' && pedido.motivo" class="detalle__motivo modal-seccion-espacio">
           <strong>Motivo del rechazo:</strong> {{ pedido.motivo }}
         </div>
 
-        <div class="stats-row" style="margin-bottom: 14px;">
-          <div class="stat-card" style="padding: 12px 16px;">
+        <div class="stats-row modal-seccion-espacio">
+          <div class="stat-card modal-stat-card">
             <span class="stat-card__label">Solicitudes Pedidas</span>
-            <span class="stat-card__value" style="font-size: 20px;">{{ pedido.solicitudes.length }}</span>
+            <span class="stat-card__value modal-stat-value">{{ pedido.solicitudes.length }}</span>
           </div>
-          <div class="stat-card" style="padding: 12px 16px;">
+          <div class="stat-card modal-stat-card">
             <span class="stat-card__label">Autorizadas (Guardadas)</span>
-            <span class="stat-card__value" style="font-size: 20px;">{{ resumen.guardadas }}</span>
+            <span class="stat-card__value modal-stat-value">{{ resumen.guardadas }}</span>
           </div>
         </div>
 
         <!-- Acciones Masivas -->
-        <div v-if="puedeEditar" class="card" style="padding: 14px; margin-bottom: 14px; background: var(--bg-app);">
-          <p style="margin: 0 0 8px; font-size: 13px; color: var(--text-muted);">
+        <div v-if="puedeEditar" class="card modal-acciones-card">
+          <p class="modal-acciones-ayuda">
             Marcá las solicitudes que querés autorizar: las que no marques quedan sin autorizar.
           </p>
-          <div class="toolbar__group" style="margin-bottom: 10px;">
-            <button type="button" class="btn btn-secondary" style="height: 32px; font-size: 12px;" @click="aplicar(pedido.solicitudes, true)">Autorizar pedido completo</button>
-            <button type="button" class="btn btn-secondary" style="height: 32px; font-size: 12px;" @click="aplicar(pedido.solicitudes.filter((s) => !esExcepcion(s)), true)">Autorizar solo regulares</button>
-            <button type="button" class="btn btn-secondary" style="height: 32px; font-size: 12px;" @click="aplicar(pedido.solicitudes, false)">Desmarcar todas</button>
+          <div class="toolbar__group modal-acciones-grupo">
+            <button type="button" class="btn btn-secondary btn--sm" @click="aplicar(pedido.solicitudes, true)">Autorizar pedido completo</button>
+            <button type="button" class="btn btn-secondary btn--sm" @click="aplicar(pedido.solicitudes.filter((s) => !esExcepcion(s)), true)">Autorizar solo regulares</button>
+            <button type="button" class="btn btn-secondary btn--sm" @click="aplicar(pedido.solicitudes, false)">Desmarcar todas</button>
           </div>
 
-          <fieldset style="border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; margin: 0; background: #fff;">
-            <legend style="font-size: 12px; font-weight: 600; color: var(--text-secondary); padding: 0 4px;">Autorizar por grupo</legend>
+          <fieldset class="modal-fieldset">
+            <legend class="modal-fieldset-leyenda">Autorizar por grupo</legend>
             <div class="toolbar__group">
-              <button v-for="c in comidasDelPedido" :key="c" type="button" class="btn" :class="grupoMarcado((s) => s.comida === c) ? 'btn-primary' : 'btn-secondary'" style="height: 28px; font-size: 12px; padding: 0 10px;" @click="alternarGrupo((s) => s.comida === c)">
+              <button v-for="c in comidasDelPedido" :key="c" type="button" class="btn btn--xs" :class="grupoMarcado((s) => s.comida === c) ? 'btn-primary' : 'btn-secondary'" @click="alternarGrupo((s) => s.comida === c)">
                 {{ COMIDA_LABEL[c] }}
               </button>
-              <button type="button" class="btn" :class="grupoMarcado((s) => !esExcepcion(s)) ? 'btn-primary' : 'btn-secondary'" style="height: 28px; font-size: 12px; padding: 0 10px;" @click="alternarGrupo((s) => !esExcepcion(s))">
+              <button type="button" class="btn btn--xs" :class="grupoMarcado((s) => !esExcepcion(s)) ? 'btn-primary' : 'btn-secondary'" @click="alternarGrupo((s) => !esExcepcion(s))">
                 Regulares
               </button>
-              <button type="button" class="btn" :class="grupoMarcado(esExcepcion) ? 'btn-primary' : 'btn-secondary'" style="height: 28px; font-size: 12px; padding: 0 10px;" @click="alternarGrupo(esExcepcion)">
+              <button type="button" class="btn btn--xs" :class="grupoMarcado(esExcepcion) ? 'btn-primary' : 'btn-secondary'" @click="alternarGrupo(esExcepcion)">
                 Excepciones
               </button>
             </div>
@@ -189,7 +198,7 @@ function solicitarRechazar() {
           <table class="tabla-compacta">
             <thead>
               <tr>
-                <th v-if="puedeEditar" scope="col" style="width: 40px; text-align: center;">
+                <th v-if="puedeEditar" scope="col" class="col-center width-40">
                   <input type="checkbox" :checked="todasAutorizadas" aria-label="Autorizar todas las solicitudes" @change="aplicar(pedido.solicitudes, $event.target.checked)" />
                 </th>
                 <th scope="col">Persona</th>
@@ -200,16 +209,16 @@ function solicitarRechazar() {
                 <th scope="col">Estado</th>
               </tr>
             </thead>
-           <tbody>
-              <tr v-for="s in pedido.solicitudes" :key="s.id" :style="s.id in borrador ? 'background: var(--accent-bg);' : ''">
-                <td v-if="puedeEditar" style="text-align: center;">
+            <tbody>
+              <tr v-for="s in pedido.solicitudes" :key="s.id" :class="{ 'fila-modificada': s.id in borrador }">
+                <td v-if="puedeEditar" class="col-center">
                   <input type="checkbox" :checked="decision(s)" :aria-label="`Autorizar ${s.persona}`" @change="decidir(s, $event.target.checked)" />
                 </td>
                 <td><strong>{{ s.persona }}</strong></td>
                 <td class="is-muted">{{ s.dni }}</td>
                 <td>
                   {{ COMIDA_LABEL[s.comida] }}
-                  <span v-if="s.entregada" class="badge badge--neutral" style="margin-left: 4px;">Entregada</span>
+                  <span v-if="s.entregada" class="badge badge--neutral badge-entregada">Entregada</span>
                 </td>
                 <td>{{ nombreMenu(s.menuId) }}</td>
                 <td>
@@ -218,22 +227,21 @@ function solicitarRechazar() {
                   </span>
                 </td>
                 <td>
-                  <!-- Muestra únicamente Autorizada o No autorizada -->
                   <span class="badge" :class="badgeDecision(s)">{{ textoDecision(s) }}</span>
-                  <small v-if="s.id in borrador" style="display: block; color: var(--accent); font-weight: 600; font-size: 11px;">Cambio sin guardar</small>
+                  <small v-if="s.id in borrador" class="texto-cambio-borrador">Cambio sin guardar</small>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <ul v-if="pedido.correcciones?.length" style="margin: 14px 0 0; padding-left: 20px; font-size: 12px; color: var(--text-muted);">
+        <ul v-if="pedido.correcciones?.length" class="lista-correcciones">
           <li v-for="(c, i) in pedido.correcciones" :key="i">Corregido por {{ c.usuario }} el {{ c.fecha }} a las {{ c.hora }}.</li>
         </ul>
 
         <!-- Formulario de Rechazo -->
-        <div v-if="puedeRechazar" style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px;">
-          <p v-if="!rechazando" style="font-size: 13px; color: var(--text-muted); margin: 0 0 8px;">
+        <div v-if="puedeRechazar" class="modal-seccion-rechazo">
+          <p v-if="!rechazando" class="modal-ayuda-rechazo">
             Rechazar el pedido completo lo deja en estado «Rechazado» y ninguna de sus comidas queda autorizada.
           </p>
           <button v-if="!rechazando" type="button" class="btn btn-danger" @click="rechazando = true; confirmando = false">
@@ -241,9 +249,9 @@ function solicitarRechazar() {
           </button>
           <form v-else novalidate @submit.prevent="solicitarRechazar" class="form-group">
             <label for="motivo">Motivo del rechazo (obligatorio)</label>
-            <textarea id="motivo" v-model="motivo" rows="3" class="form-control" style="width: 100%;" required />
-            <p v-if="errorMotivo" style="color: var(--danger-fg); font-size: 12px; margin: 4px 0 0;">{{ errorMotivo }}</p>
-            <div class="toolbar__group" style="margin-top: 10px;">
+            <textarea id="motivo" v-model="motivo" rows="3" class="form-control full-width" required />
+            <p v-if="errorMotivo" class="texto-error-motivo">{{ errorMotivo }}</p>
+            <div class="toolbar__group modal-top-10">
               <button type="submit" class="btn btn-danger" :disabled="enviando">Confirmar Rechazo</button>
               <button type="button" class="btn btn-secondary" @click="rechazando = false; errorMotivo = ''">Cancelar</button>
             </div>
@@ -253,8 +261,8 @@ function solicitarRechazar() {
 
       <!-- Footer / Confirmación -->
       <footer v-if="puedeEditar && !rechazando" class="modal-footer">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-          <span style="font-size: 13.5px;">
+        <div class="modal-footer-resumen">
+          <span class="texto-resumen-totales">
             Pedidas <strong>{{ resumen.pedidas }}</strong> · Quedarían autorizadas <strong>{{ resumen.autorizadas }}</strong>
           </span>
           <template v-if="!confirmando">
@@ -267,8 +275,8 @@ function solicitarRechazar() {
           </template>
         </div>
 
-        <div v-if="confirmando" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
-          <table class="tabla-compacta" style="margin-bottom: 12px;">
+        <div v-if="confirmando" class="modal-confirmacion-bloque">
+          <table class="tabla-compacta modal-seccion-espacio-sm">
             <thead>
               <tr>
                 <th scope="col">Comida</th>
@@ -284,7 +292,7 @@ function solicitarRechazar() {
               </tr>
             </tbody>
           </table>
-          <div class="toolbar__group" style="justify-content: flex-end;">
+          <div class="toolbar__group modal-flex-end">
             <button type="button" class="btn btn-primary" :disabled="enviando" @click="solicitarConfirmar">
               {{ esCorreccion ? 'Confirmar corrección' : 'Confirmar autorización' }}
             </button>
@@ -296,29 +304,3 @@ function solicitarRechazar() {
   </div>
 </template>
 
-<style scoped>
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  padding: 16px;
-}
-.modal-footer {
-  padding: 14px 20px;
-  border-top: 1px solid var(--border);
-  background: var(--bg-card);
-  border-radius: 0 0 12px 12px;
-}
-.nota-solo-lectura {
-  background: var(--neutral-bg);
-  border-left: 4px solid var(--text-muted);
-  padding: 8px 12px;
-  border-radius: 4px;
-  font-size: 13px;
-  margin: 0 0 12px;
-}
-</style>
