@@ -1,0 +1,124 @@
+/* Estilos específicos del módulo de autorización */
+.aut-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+  font-size: 13.5px;
+}
+
+.aviso.ok {
+  background: var(--success-bg);
+  color: var(--success-fg);
+  border: 1px solid var(--success-fg);
+}
+
+.aviso.error {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+  border: 1px solid var(--danger-fg);
+}
+
+.periodo {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.nota-solo-lectura {
+  background: var(--neutral-bg);
+  border-left: 4px solid var(--text-muted);
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.calendario-caja {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  margin-bottom: 14px;
+}
+
+.calendario-caja summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.calendario {
+  max-width: 280px;
+  margin-top: 10px;
+}
+
+.cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.mes {
+  text-transform: capitalize;
+  font-size: 13.5px;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.cal-dia-nombre {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.cal-dia {
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.cal-dia.con-datos {
+  color: var(--text-primary);
+  font-weight: 700;
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.cal-dia.en-rango {
+  background: var(--accent);
+  color: #fff;
+}
+
+.banner-pend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--amber-bg);
+  color: var(--amber-fg);
+  border: 1px solid var(--amber-fg);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  margin-bottom: 18px;
+  font-size: 13.5px;
+}

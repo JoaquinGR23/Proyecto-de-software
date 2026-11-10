@@ -5,7 +5,7 @@ from src.core.Repository.pedido_repository import (
     totales_de_pedidos as repo_totales,
     autorizar_pedido_completo as repo_autorizar_completo,
     actualizar_pedido as repo_actualizar_pedido,
-    obtener_fechas_con_conteo_detalles
+    obtener_fechas_con_conteo_pedidos
 )
 from src.core.Repository.detalle_pedido_repository import (
     listar_detalles_de_pedido as repo_listar_detalles,
@@ -274,7 +274,7 @@ def obtener_fechas_autorizacion(
     if fecha_desde > fecha_hasta:
         return None, ["La fecha 'fecha_desde' no puede ser posterior a 'fecha_hasta'."]
 
-    resultados = obtener_fechas_con_conteo_detalles(
+    resultados = obtener_fechas_con_conteo_pedidos(
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
         sector_id=sector_id,

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { api } from '../services/autorizacionApi'
+import { api } from '../services/Autorizacionapi'
 
 /**
  * Store del módulo de Autorización.
