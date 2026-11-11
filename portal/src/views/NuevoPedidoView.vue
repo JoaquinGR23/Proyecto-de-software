@@ -1,17 +1,17 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAvisosStore } from '../stores/avisos'
 import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import { idTipoPersonalFijo, idTipoResidente, listarPersonalActivo, listarTiposMenu } from '../services/personal'
 import { fechasConPedido, obtenerPedido } from '../services/pedidos'
-import { aIso, calcularRango, formatearFecha } from '../utils/fechas'
+import { notifyApiError } from '../shared/notifyApiError'
+import { formatDate } from '../shared/formatDate'
+import { aIso, calcularRango } from '../utils/fechas'
 import TablaSeleccion from '../components/TablaSeleccion.vue'
 import RangoPedido from '../components/RangoPedido.vue'
 
 const router = useRouter()
 const route = useRoute()
-const avisos = useAvisosStore()
 const borrador = useBorradorPedidoStore()
 const comidas = ['desayuno', 'almuerzo', 'merienda', 'cena']
 
@@ -29,12 +29,6 @@ const resumenSeleccion = computed(() =>
 const alfabetico = (lista) =>
   [...lista].sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`, 'es'))
 
-// Con :id en la ruta se edita un pedido existente (un solo día, fecha fija)
-const pedidoId = route.params.id ? Number(route.params.id) : null
-const editando = pedidoId !== null
-if (borrador.editandoId !== pedidoId) borrador.limpiar()
-borrador.editandoId = pedidoId
-
 const manana = new Date()
 manana.setDate(manana.getDate() + 1)
 const minimo = aIso(manana)
@@ -48,7 +42,7 @@ const verificando = ref(false)
 let consulta = 0
 
 const ocupadasTexto = computed(() => {
-  const fechas = ocupadas.value.map(formatearFecha)
+  const fechas = ocupadas.value.map(formatDate)
   return fechas.length > 6 ? `${fechas.slice(0, 6).join(', ')} y ${fechas.length - 6} más` : fechas.join(', ')
 })
 
@@ -124,7 +118,7 @@ onMounted(async () => {
     borrador.registrarPersonas([...personas.value, ...residentes.value])
     if (editando && !borrador.hayPersonas) await cargarPedido()
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     cargando.value = false
   }

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import { useAvisosStore } from '../stores/avisos'
+import { notifyApiError } from '../shared/notifyApiError'
 import { cuposDelSector } from '../services/cupos'
 import { crearPedido, editarPedido } from '../services/pedidos'
 import { calcularRango, formatearFecha } from '../utils/fechas'
@@ -69,7 +70,7 @@ async function confirmar() {
     borrador.limpiar()
     router.push({ name: 'pedidos' })
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     enviando.value = false
   }
@@ -80,7 +81,7 @@ onMounted(async () => {
   try {
     cupos.value = await cuposDelSector()
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     cargando.value = false
   }

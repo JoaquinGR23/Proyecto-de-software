@@ -10,6 +10,7 @@ import {
 } from '../services/personal'
 import { erroresDeApi, hayErrores, NOMBRE_MAX, PATRON_NOMBRE_PERSONA, validarDni, validarSeleccion, validarTexto } from '../utils/validaciones'
 import { useAvisosStore } from '../stores/avisos'
+import { notifyApiError } from '../shared/notifyApiError'
 import EstadoCarga from '../components/EstadoCarga.vue'
 import EstadoVacio from '../components/EstadoVacio.vue'
 import PaginacionTabla from '../components/PaginacionTabla.vue'
@@ -36,7 +37,7 @@ async function cargar(pagina = 1) {
     personas.value = respuesta.data
     paginacion.value = respuesta.pagination
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     cargando.value = false
   }
@@ -102,7 +103,7 @@ async function guardar() {
     const deApi = erroresDeApi(e.errors)
     if (deApi.dni_existente) deApi.dni = deApi.dni_existente
     if (CAMPOS.some((c) => deApi[c])) errores.value = deApi
-    else avisos.error(e.message)
+    else notifyApiError(e)
   } finally {
     guardando.value = false
   }
@@ -116,7 +117,7 @@ async function confirmarEliminar() {
     aEliminar.value = null
     cargar(paginacion.value.page)
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     guardando.value = false
   }
@@ -128,7 +129,7 @@ onMounted(async () => {
     const tipos = await listarTiposPersonal()
     tipoFijoId = tipos.find((t) => t.nombre === 'Personal Fijo')?.id ?? null
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
     return
   }
   cargar()
