@@ -28,7 +28,10 @@ const resumenSeleccion = computed(() =>
 
 const alfabetico = (lista) =>
   [...lista].sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`, 'es'))
-
+const pedidoId = route.params.id ? Number(route.params.id) : null
+const editando = pedidoId !== null
+if (borrador.editandoId !== pedidoId) borrador.limpiar()
+borrador.editandoId = pedidoId
 const manana = new Date()
 manana.setDate(manana.getDate() + 1)
 const minimo = aIso(manana)
