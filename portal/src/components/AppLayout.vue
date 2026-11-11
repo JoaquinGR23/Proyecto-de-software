@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { logout } from '../services/auth'
+import { useAsyncAction } from '../shared/useAsyncAction'
 import logo from '../assets/logo-hiaep.png'
 
 const auth = useAuthStore()
@@ -22,10 +23,19 @@ const items = computed(() =>
   router.getRoutes().filter((r) => r.meta?.menu && r.meta.roles?.includes(rol.value)),
 )
 
+const { run: ejecutarLogout, loading: cerrandoSesion } = useAsyncAction(async () => {
+  await logout()
+})
+
 async function salir() {
   cuentaAbierta.value = false
-  await logout()
-  router.push('/login')
+  try {
+    await ejecutarLogout()
+    router.push('/login')
+  } catch (e) {
+    // 401 ya se maneja en apiFetch, otros errores se notifican
+    // Se mantiene la sesión cerrada si el logout falla, no se bloquea la UI
+  }
 }
 </script>
 
@@ -95,7 +105,7 @@ async function salir() {
             </svg>
           </button>
           <div class="account-dropdown" role="menu" :hidden="!cuentaAbierta">
-            <button type="button" class="account-dropdown__item" role="menuitem" @click="salir">
+            <button type="button" class="account-dropdown__item" role="menuitem" @click="salir" :disabled="cerrandoSesion">
               Cerrar sesión
             </button>
           </div>

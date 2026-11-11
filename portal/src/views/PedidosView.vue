@@ -5,6 +5,8 @@ import { RouterLink } from 'vue-router'
 import { listarTiposMenu } from '../services/personal'
 import { useAvisosStore } from '../stores/avisos'
 import { useAuthStore } from '../stores/auth'
+import { notifyApiError } from '../shared/notifyApiError'
+import { formatDate } from '../shared/formatDate'
 import EstadoCarga from '../components/EstadoCarga.vue'
 import EstadoVacio from '../components/EstadoVacio.vue'
 import PaginacionTabla from '../components/PaginacionTabla.vue'
@@ -31,11 +33,6 @@ function cantidad(totales, comida) {
   return porMenu ? Object.values(porMenu).reduce((a, b) => a + b, 0) : 0
 }
 
-function formatearFecha(iso) {
-  const [a, m, d] = iso.split('-')
-  return `${d}/${m}/${a}`
-}
-
 async function cargar(pagina = 1) {
   cargando.value = true
   try {
@@ -43,7 +40,7 @@ async function cargar(pagina = 1) {
     pedidos.value = r.data
     paginacion.value = r.pagination
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     cargando.value = false
   }
@@ -67,7 +64,7 @@ function menusDe(porMenu = {}) {
 
 function tituloDetalle(d) {
   const sector = auth.user?.sector?.nombre
-  const partes = [sector, formatearFecha(d.fecha)]
+  const partes = [sector, formatDate(d.fecha)]
   return partes.filter(Boolean).join(' · ')
 }
 
@@ -80,7 +77,7 @@ async function verDetalle(p) {
     detalle.value = await obtenerPedido(p.id)
   } catch (e) {
     detalle.value = null
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     cargandoDetalle.value = false
   }
@@ -99,7 +96,7 @@ async function confirmarEliminar() {
     const pagina = paginacion.value.page
     cargar(pedidos.value.length === 1 && pagina > 1 ? pagina - 1 : pagina)
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     eliminando.value = false
   }
@@ -114,7 +111,7 @@ onMounted(async () => {
   try {
     tiposMenu.value = await listarTiposMenu()
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   }
   cargar()
 })
@@ -211,7 +208,7 @@ onMounted(async () => {
           </thead>
           <tbody>
             <tr v-for="p in pedidos" :key="p.id">
-              <td class="col-fecha">{{ formatearFecha(p.fecha) }}</td>
+              <td class="col-fecha">{{ formatDate(p.fecha) }}</td>
               <td class="col-estado">
                 <span class="badge" :class="estadoBadge[p.estado]">{{ p.estado }}</span>
               </td>
@@ -255,7 +252,7 @@ onMounted(async () => {
 
   <ModalDialogo :abierto="aEliminar !== null" titulo="Eliminar pedido" @cerrar="aEliminar = null">
     <p v-if="aEliminar">
-      ¿Confirma que desea eliminar el pedido del <strong>{{ formatearFecha(aEliminar.fecha) }}</strong>?
+      ¿Confirma que desea eliminar el pedido del <strong>{{ formatDate(aEliminar.fecha) }}</strong>?
       Esta acción no puede deshacerse.
     </p>
     <div class="filtros__acciones" style="margin-top: 16px">

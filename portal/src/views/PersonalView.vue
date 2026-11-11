@@ -9,6 +9,7 @@ import {
   listarTiposPersonal,
 } from '../services/personal'
 import { useAvisosStore } from '../stores/avisos'
+import { notifyApiError } from '../shared/notifyApiError'
 import EstadoCarga from '../components/EstadoCarga.vue'
 import EstadoVacio from '../components/EstadoVacio.vue'
 import PaginacionTabla from '../components/PaginacionTabla.vue'
@@ -34,7 +35,7 @@ async function cargar(pagina = 1) {
     personas.value = respuesta.data
     paginacion.value = respuesta.pagination
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     cargando.value = false
   }
@@ -76,7 +77,7 @@ async function guardar() {
     formulario.value = null
     cargar(paginacion.value.page)
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     guardando.value = false
   }
@@ -90,7 +91,7 @@ async function confirmarEliminar() {
     aEliminar.value = null
     cargar(paginacion.value.page)
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     guardando.value = false
   }
@@ -102,7 +103,7 @@ onMounted(async () => {
     const tipos = await listarTiposPersonal()
     tipoFijoId = tipos.find((t) => t.nombre === 'Personal Fijo')?.id ?? null
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
     return
   }
   cargar()
