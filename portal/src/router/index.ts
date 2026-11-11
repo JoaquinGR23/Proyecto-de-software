@@ -3,6 +3,7 @@ import AppLayout from '../components/AppLayout.vue'
 import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
 import AutorizacionView from '../views/AutorizacionView.vue'
+import AutorizacionDetallaView from '../views/AutorizacionDetalleView.vue'
 import AccessDenied from '../views/AccessDenied.vue'
 import PersonalView from '../views/PersonalView.vue'
 import PedidosView from '../views/PedidosView.vue'
@@ -32,6 +33,12 @@ const router = createRouter({
           name: 'autorizaciones',
           component: AutorizacionView,
           meta: { title: 'Autorización de Pedidos', menu: 'Autorizaciones', roles: ['Servicio de Alimentación'] },
+        },
+        {
+          path: 'autorizaciones/:id',
+          name: 'autorizacion-detalle',
+          component: AutorizacionDetallaView,
+          meta: { roles: ['Servicio de Alimentación'] },
         },
         {
           path: 'personal',

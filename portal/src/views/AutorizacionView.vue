@@ -10,7 +10,7 @@ import { useAutorizacionStore } from '../stores/autorizacion'
 import { aIso, formatearFecha as fmt } from '../utils/fechas'
 
 import AutorizacionTabla from '../components/autorizacion/AutorizacionTabla.vue'
-import AutorizacionDetalleModal from '../components/autorizacion/AutorizacionDetalleModal.vue'
+
 
 /* Estilos específicos extraídos a un CSS independiente */
 import '../assets/autorizacion.css'
@@ -199,14 +199,8 @@ const grupos = computed(() => {
   return [...m.values()].sort((a, b) => a.orden.localeCompare(b.orden))
 })
 
-/* ───────────────────────── Acciones del Modal ───────────────────────── */
-async function abrirDetalle(id) {
-  try {
-    const p = await store.obtenerPedido(id)
-    detalle.value = { ...p, sectorNombre: nombreSector(p.sectorId) }
-  } catch (e) {
-    avisar('error', e.message || 'No se pudo cargar el pedido.')
-  }
+function abrirDetalle(id) {
+  router.push({ name: 'autorizacion-detalle', params: { id } })
 }
 
 function cerrarDetalle() { detalle.value = null }
