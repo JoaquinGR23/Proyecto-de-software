@@ -124,6 +124,12 @@ function volver() {
 }
 
 async function solicitarConfirmar() {
+
+    const mensaje = esCorreccion.value
+    ? '¿Estás seguro de que deseas guardar la corrección de esta autorización?'
+    : '¿Estás seguro de que deseas confirmar la autorización de este pedido?'
+
+  if (!confirm(mensaje)) return
   const decisiones = pedido.value.solicitudes.map((s) => ({ id: s.id, autorizada: decision(s) === true }))
   enviando.value = true
   try {
@@ -146,6 +152,9 @@ async function solicitarRechazar() {
   const textoMotivo = motivo.value.trim()
   if (!textoMotivo) {
     errorMotivo.value = 'Escribí el motivo del rechazo.'
+    return
+  }
+  if (!confirm('¿Estás seguro de que deseas rechazar este pedido completo? Esta acción no se puede deshacer.')) {
     return
   }
   errorMotivo.value = ''
