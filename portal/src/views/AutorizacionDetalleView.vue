@@ -132,14 +132,14 @@ async function recargarPorConflicto(limpiarBorrador = false) {
   }
 }
 
-const { run: solicitarConfirmar, loading: enviandoConfirmar } = useAsyncAction(async () => {
-  const mensaje = esCorreccion.value
-    ? '¿Estás seguro de que deseas guardar la corrección de esta autorización?'
-    : '¿Estás seguro de que deseas confirmar la autorización de este pedido?'
+const MAX_MOTIVO = 500
 
-  if (!confirm(mensaje)) return
+async function ejecutarConfirmacion() {
+  const decisiones = pedido.value.solicitudes.map((s) => ({
+    id: s.id,
+    autorizada: decision(s) === true,
+  }))
 
-  const decisiones = pedido.value.solicitudes.map((s) => ({ id: s.id, autorizada: decision(s) === true }))
   try {
     await store.autorizar(pedido.value.id, { version: pedido.value.version, decisiones })
     avisos.exito(esCorreccion.value ? 'Autorización corregida con éxito.' : 'Pedido autorizado.')
@@ -147,21 +147,21 @@ const { run: solicitarConfirmar, loading: enviandoConfirmar } = useAsyncAction(a
   } catch (e) {
     notifyApiError(e, {
       onConflict: () => recargarPorConflicto(true),
+      onRetry: () => ejecutarConfirmacion(),
     })
   }
+}
+
+const { run: solicitarConfirmar, loading: enviandoConfirmar } = useAsyncAction(async () => {
+  const mensaje = esCorreccion.value
+    ? '¿Estás seguro de que deseas guardar la corrección de esta autorización?'
+    : '¿Estás seguro de que deseas confirmar la autorización de este pedido?'
+
+  if (!confirm(mensaje)) return
+  await ejecutarConfirmacion()
 })
 
-const { run: solicitarRechazar, loading: enviandoRechazar } = useAsyncAction(async () => {
-  const textoMotivo = motivo.value.trim()
-  if (!textoMotivo) {
-    errorMotivo.value = 'Escribí el motivo del rechazo.'
-    return
-  }
-  if (!confirm('¿Estás seguro de que deseas rechazar este pedido completo? Esta acción no se puede deshacer.')) {
-    return
-  }
-
-  errorMotivo.value = ''
+async function ejecutarRechazo(textoMotivo) {
   try {
     await store.rechazar(pedido.value.id, {
       version: pedido.value.version,
@@ -170,10 +170,33 @@ const { run: solicitarRechazar, loading: enviandoRechazar } = useAsyncAction(asy
     avisos.exito('Pedido rechazado.')
     volver()
   } catch (e) {
+    if (e?.status === 400 && e?.errors?.motivo) {
+      errorMotivo.value = Array.isArray(e.errors.motivo) ? e.errors.motivo[0] : e.errors.motivo
+      return
+    }
     notifyApiError(e, {
       onConflict: () => recargarPorConflicto(false),
+      onRetry: () => ejecutarRechazo(textoMotivo),
     })
   }
+}
+
+const { run: solicitarRechazar, loading: enviandoRechazar } = useAsyncAction(async () => {
+  const textoMotivo = motivo.value.trim()
+  if (!textoMotivo) {
+    errorMotivo.value = 'Escribí el motivo del rechazo.'
+    return
+  }
+  if (textoMotivo.length > MAX_MOTIVO) {
+    errorMotivo.value = `El motivo no puede superar los ${MAX_MOTIVO} caracteres.`
+    return
+  }
+  if (!confirm('¿Estás seguro de que deseas rechazar este pedido completo? Esta acción no se puede deshacer.')) {
+    return
+  }
+
+  errorMotivo.value = ''
+  await ejecutarRechazo(textoMotivo)
 })
 
 const enviando = computed(() => enviandoConfirmar.value || enviandoRechazar.value)
@@ -302,11 +325,24 @@ const enviando = computed(() => enviandoConfirmar.value || enviandoRechazar.valu
         </button>
         <form v-else novalidate @submit.prevent="solicitarRechazar" class="form-group">
           <label for="motivo">Motivo del rechazo (obligatorio)</label>
-          <textarea id="motivo" v-model="motivo" rows="3" class="form-control full-width" required />
+          <textarea
+            id="motivo"
+            v-model="motivo"
+            rows="3"
+            :maxlength="MAX_MOTIVO"
+            class="form-control full-width"
+            :aria-invalid="!!errorMotivo"
+            required
+            @input="errorMotivo = ''"
+          />
           <p v-if="errorMotivo" class="texto-error-motivo">{{ errorMotivo }}</p>
           <div class="toolbar__group modal-top-10">
-            <button type="submit" class="btn btn-danger" :disabled="enviando">Confirmar Rechazo</button>
-            <button type="button" class="btn btn-secondary" @click="rechazando = false; errorMotivo = ''">Cancelar</button>
+            <button type="submit" class="btn btn-danger" :disabled="enviando">
+              {{ enviandoRechazar ? 'Rechazando...' : 'Confirmar Rechazo' }}
+            </button>
+            <button type="button" class="btn btn-secondary" :disabled="enviando" @click="rechazando = false; errorMotivo = ''">
+              Cancelar
+            </button>
           </div>
         </form>
       </div>
@@ -346,9 +382,11 @@ const enviando = computed(() => enviandoConfirmar.value || enviandoRechazar.valu
           </table>
           <div class="toolbar__group modal-flex-end">
             <button type="button" class="btn btn-primary" :disabled="enviando" @click="solicitarConfirmar">
-              {{ esCorreccion ? 'Confirmar corrección' : 'Confirmar autorización' }}
+              {{ enviandoConfirmar ? 'Guardando...' : (esCorreccion ? 'Confirmar corrección' : 'Confirmar autorización') }}
             </button>
-            <button type="button" class="btn btn-secondary" @click="confirmando = false">Volver a editar</button>
+            <button type="button" class="btn btn-secondary" :disabled="enviando" @click="confirmando = false">
+              Volver a editar
+            </button>
           </div>
         </div>
       </footer>
