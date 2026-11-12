@@ -63,8 +63,7 @@ def listar_personal_busqueda(
     activo=None,
     order_by="apellido_nombre",
     order_dir="asc",
-    es_jefe_servicio: bool = False,
-    fecha_consulta=None
+    es_jefe_servicio: bool = False
 ):
     """Lista registros de personal con opciones de filtrado, ordenamiento y paginación."""
     query = db.session.query(Personal).options(
@@ -111,9 +110,6 @@ def listar_personal_busqueda(
 
     if activo is not None:
         query = query.filter(Personal.activo == activo)
-
-    if fecha_consulta is not None:
-        query = query.filter(func.date(Personal.created_at) <= fecha_consulta)
 
     total = query.count()
 

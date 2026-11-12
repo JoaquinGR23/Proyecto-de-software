@@ -26,8 +26,8 @@ from src.core.models.pedido import Pedido
 from src.core.models.enums import EstadoPedido, TipoComida
 
 from src.core.services.ajuste_service import obtener_items_por_pagina
-from src.core.services.validaciones import calcular_total_paginas, leer_pagina
-from src.core.services.pedido_service import armar_filas_pedido, armar_fechas_pedido
+from src.core.services.validaciones import calcular_total_paginas, leer_pagina, validar_fecha_iso
+from src.core.services.pedido_service import armar_filas_pedido, armar_fechas_pedido, ConflictoPedido, validar_horario_corte
 
 pedidos_api_bp = Blueprint('pedidos_api', __name__, url_prefix='/api/v1')
 
@@ -38,7 +38,7 @@ def api_crear_pedido():
     """Crea pedidos nominados para el sector del Jefe de Servicio autenticado.
 
     Con periodicidad semanal o mensual crea un pedido por cada día libre del
-    rango; los días en que el sector ya tenía pedido se informan como omitidos.
+    rango; si algún día ya tiene pedido no se crea ninguno (409).
     """
     usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
     if usuario is None or usuario.sector_id is None:
@@ -59,15 +59,24 @@ def api_crear_pedido():
         return api_error(400, "Falta el detalle de comidas")
 
     ocupadas = fechas_con_pedido(usuario.sector_id, fechas)
-    libres = [f for f in fechas if f not in ocupadas]
-    omitidos = [f.isoformat() for f in fechas if f in ocupadas]
-    if not libres:
-        return api_error(409, "Su sector ya tiene un pedido para todas las fechas indicadas", errors={"omitidos": omitidos})
+    if ocupadas:
+        conflictos = [
+            {"fecha": f.isoformat(), "request_id": ocupadas[f]}
+            for f in fechas if f in ocupadas
+        ]
+        return api_error(
+            409,
+            "Su sector ya tiene pedido en alguna de las fechas indicadas; no se registró ningún día",
+            errors={"fechas": conflictos},
+        )
 
     lotes = []
-    for fecha in libres:
+    for fecha in fechas:
         # Cada pedido necesita sus propias filas de detalle
-        filas, mensaje = armar_filas_pedido(comidas, usuario)
+        try:
+            filas, mensaje = armar_filas_pedido(comidas, usuario, fecha)
+        except ConflictoPedido as e:
+            return api_error(409, str(e))
         if mensaje:
             return api_error(400, mensaje)
         pedido = Pedido(
@@ -90,7 +99,6 @@ def api_crear_pedido():
             {"id": p.id, "fecha": p.fecha.isoformat(), "estado": p.estado, "total_detalles": len(filas)}
             for p, filas in lotes
         ],
-        "omitidos": omitidos,
     }), 201
 
 @pedidos_api_bp.route('/requests/<int:request_id>', methods=['GET'])
@@ -118,6 +126,7 @@ def api_obtener_pedido(request_id):
             "dni": persona.dni,
             "tipo_menu_id": d.tipo_menu_id,
             "condicion": d.condicion,
+            "autorizado": d.autorizado,
         })
 
         menu = str(d.tipo_menu_id)
@@ -134,7 +143,11 @@ def api_obtener_pedido(request_id):
         "estado": pedido.estado,
         "comidas": comidas,
         "totales_pedidos": totales_pedidos,
+        "updated_at": pedido.updated_at.isoformat(),
     }
+
+    if pedido.estado == EstadoPedido.rechazado.value:
+        respuesta["motivo_rechazo"] = pedido.motivo_rechazo
 
     # Solo si Alimentación ya lo revisó, se agrega lo autorizado (aparte, sin mezclar)
     if pedido.estado != EstadoPedido.confirmado.value:
@@ -158,6 +171,9 @@ def api_modificar_pedido(request_id):
         return api_error(403, "El pedido no pertenece a tu sector")
     if pedido.estado != EstadoPedido.confirmado.value:
         return api_error(409, "Solo se puede modificar un pedido pendiente de revisión")
+    mensaje = validar_horario_corte([pedido.fecha])
+    if mensaje:
+        return api_error(400, mensaje)
 
     datos = request.get_json() or {}
     comidas = datos.get("comidas")
@@ -166,16 +182,24 @@ def api_modificar_pedido(request_id):
     nueva_fecha = pedido.fecha
 
     if datos.get("fecha"):
-        try:
-            nueva_fecha = date.fromisoformat(datos["fecha"])
-        except (ValueError, TypeError):
-            return api_error(400, "La fecha debe tener formato AAAA-MM-DD")
-        if nueva_fecha != pedido.fecha and nueva_fecha < date.today():
-            return api_error(400, "No se puede mover un pedido a una fecha pasada")
+        errores = {}
+        nueva_fecha = validar_fecha_iso(errores, "fecha", datos["fecha"], "La fecha")
+        if errores:
+            return api_error(400, " ".join(errores.values()))
+        if nueva_fecha != pedido.fecha:
+            mensaje = validar_horario_corte([nueva_fecha])
+            if mensaje:
+                return api_error(400, mensaje)
         existente = obtener_pedido(usuario.sector_id, nueva_fecha)
         if existente and existente.id != pedido.id:
             return api_error(409, "Ya existe un pedido de su sector para esa fecha")
-    filas, mensaje = armar_filas_pedido(comidas, usuario)
+    orden_previo = {}
+    for d, _ in sorted(listar_detalles_con_persona(pedido.id), key=lambda x: x[0].id):
+        orden_previo.setdefault(d.tipo_comida, []).append(d.persona_id)
+    try:
+        filas, mensaje = armar_filas_pedido(comidas, usuario, nueva_fecha, orden_previo)
+    except ConflictoPedido as e:
+        return api_error(409, str(e))
     if mensaje:
         return api_error(400, mensaje)
     pedido.fecha = nueva_fecha
@@ -205,6 +229,9 @@ def api_eliminar_pedido(request_id):
         return api_error(403, "El pedido no pertenece a su sector")
     if pedido.estado != EstadoPedido.confirmado.value:
         return api_error(409, "Solo se puede eliminar un pedido pendiente de revisión")
+    mensaje = validar_horario_corte([pedido.fecha])
+    if mensaje:
+        return api_error(400, mensaje)
 
     eliminar_pedido_con_detalles(pedido)
     return "", 204
@@ -250,8 +277,9 @@ def api_listar_pedidos():
     pedidos, total = listar_pedidos_filtrados(usuario.sector_id, filtros, pagina, por_pagina)
 
     # {pedido_id: {comida: {menu: cantidad}}}
+    # Los filtros de comida/menú solo eligen qué pedidos aparecen: los totales son los del pedido completo
     totales = {}
-    for pedido_id, comida, menu, cantidad in totales_de_pedidos([p.id for p in pedidos], filtros):
+    for pedido_id, comida, menu, cantidad in totales_de_pedidos([p.id for p in pedidos], {}):
         totales.setdefault(pedido_id, {}).setdefault(comida, {})[str(menu)] = cantidad
 
     return jsonify({
