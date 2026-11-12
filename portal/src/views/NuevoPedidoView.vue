@@ -1,16 +1,16 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAvisosStore } from '../stores/avisos'
 import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import { idTipoPersonalFijo, idTipoResidente, listarPersonalActivo } from '../services/personal'
 import { fechasConPedido } from '../services/pedidos'
-import { aIso, calcularRango, formatearFecha } from '../utils/fechas'
+import { notifyApiError } from '../shared/notifyApiError'
+import { formatDate } from '../shared/formatDate'
+import { aIso, calcularRango } from '../utils/fechas'
 import TablaSeleccion from '../components/TablaSeleccion.vue'
 import RangoPedido from '../components/RangoPedido.vue'
 
 const router = useRouter()
-const avisos = useAvisosStore()
 const borrador = useBorradorPedidoStore()
 const comidas = ['desayuno', 'almuerzo', 'merienda', 'cena']
 
@@ -41,7 +41,7 @@ const verificando = ref(false)
 let consulta = 0
 
 const ocupadasTexto = computed(() => {
-  const fechas = ocupadas.value.map(formatearFecha)
+  const fechas = ocupadas.value.map(formatDate)
   return fechas.length > 6 ? `${fechas.slice(0, 6).join(', ')} y ${fechas.length - 6} más` : fechas.join(', ')
 })
 
@@ -81,7 +81,7 @@ onMounted(async () => {
     porPagina.value = fijos.porPagina
     borrador.registrarPersonas([...personas.value, ...residentes.value])
   } catch (e) {
-    avisos.error(e.message)
+    notifyApiError(e)
   } finally {
     cargando.value = false
   }
