@@ -11,7 +11,7 @@ import { aIso } from '../utils/fechas'
 import { formatDate } from '@/shared/formatDate'
 import { notifyApiError } from '@/shared/notifyApiError'
 
-import AutorizacionTabla from '../components/autorizacion/AutorizacionTabla.vue'
+import AutorizacionTabla from '../components/AutorizacionTabla.vue'
 
 /* Estilos específicos extraídos a un CSS independiente */
 import '../assets/autorizacion.css'
