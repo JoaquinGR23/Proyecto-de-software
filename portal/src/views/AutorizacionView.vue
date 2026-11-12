@@ -7,10 +7,11 @@ import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useAutorizacionStore } from '../stores/autorizacion'
-import { aIso, formatearFecha as fmt } from '../utils/fechas'
+import { aIso } from '../utils/fechas'
+import { formatDate } from '@/shared/formatDate'
+import { notifyApiError } from '@/shared/notifyApiError'
 
 import AutorizacionTabla from '../components/autorizacion/AutorizacionTabla.vue'
-
 
 /* Estilos específicos extraídos a un CSS independiente */
 import '../assets/autorizacion.css'
@@ -63,37 +64,36 @@ const filtros = reactive({
 })
 const mesVisible = ref(fecha.value.slice(0, 7))
 
-const aviso = ref(null)
-const avisar = (tipo, texto) => { aviso.value = { tipo, texto } }
-const detalle = ref(null)
-const enviando = ref(false)
-
 /* ───────────────────────── Carga de Datos ───────────────────────── */
 const filtrosServidor = () => (filtros.condicion ? { condicion: filtros.condicion } : {})
 
-onMounted(async () => {
+async function cargarInicial() {
   try {
     await store.cargarTodo(filtrosServidor())
   } catch (e) {
-    avisar('error', e.message || 'No se pudieron cargar los datos.')
+    notifyApiError(e, { onRetry: cargarInicial })
   }
-})
+}
 
-watch(() => filtros.condicion, async () => {
+async function recargarPedidos() {
   try {
     await store.cargarPedidos(filtrosServidor())
   } catch (e) {
-    avisar('error', e.message || 'No se pudieron cargar los pedidos.')
+    notifyApiError(e, { onRetry: recargarPedidos })
   }
-})
+}
+
+onMounted(cargarInicial)
+
+watch(() => filtros.condicion, recargarPedidos)
 
 /* ───────────────────────── Navegación y Calendario ───────────────────────── */
 const rango = computed(() => (vista.value === 'diaria' ? [fecha.value, fecha.value] : [lunes(fecha.value), addDays(lunes(fecha.value), 6)]))
 const esPeriodoAnterior = computed(() => rango.value[1] < hoy)
 const etiquetaPeriodo = computed(() =>
   vista.value === 'diaria'
-    ? `${DIAS[fromISO(fecha.value).getDay()]} ${fmt(fecha.value)}`
-    : `Semana del ${fmt(rango.value[0])} al ${fmt(rango.value[1])}`,
+    ? `${DIAS[fromISO(fecha.value).getDay()]} ${formatDate(fecha.value)}`
+    : `Semana del ${formatDate(rango.value[0])} al ${formatDate(rango.value[1])}`,
 )
 
 const diasConPedidos = computed(() => new Set(pedidos.value.map((p) => p.fecha)))
@@ -182,9 +182,9 @@ const grupos = computed(() => {
       if (filtros.comida && comida !== filtros.comida) continue
       for (const [menu, cant] of Object.entries(porMenu)) {
         if (filtros.menu && String(filtros.menu) !== menu) continue
-        const etiqueta = { sector: nombreSector(p.sectorId), fecha: fmt(p.fecha), comida: COMIDA_LABEL[comida] ?? comida, menu: nombreMenu(menu) }[agruparPor.value]
+        const etiqueta = { sector: nombreSector(p.sectorId), fecha: formatDate(p.fecha), comida: COMIDA_LABEL[comida] ?? comida, menu: nombreMenu(menu) }[agruparPor.value]
         const orden = agruparPor.value === 'fecha' ? p.fecha : etiqueta
-        
+
         const cantAut = p.totalesAutorizados?.[comida]?.[menu] ?? 0
         const cantRech = p.estado === 'rechazado' ? cant : (p.estado === 'autorizado' ? cant - cantAut : 0)
 
@@ -199,58 +199,25 @@ const grupos = computed(() => {
   return [...m.values()].sort((a, b) => a.orden.localeCompare(b.orden))
 })
 
+const totalesAgrupados = computed(() =>
+  grupos.value.reduce(
+    (acc, g) => ({
+      pedidas: acc.pedidas + g.pedidas,
+      autorizadas: acc.autorizadas + g.autorizadas,
+      rechazadas: acc.rechazadas + g.rechazadas,
+    }),
+    { pedidas: 0, autorizadas: 0, rechazadas: 0 },
+  ),
+)
+
 function abrirDetalle(id) {
   router.push({ name: 'autorizacion-detalle', params: { id } })
-}
-
-function cerrarDetalle() { detalle.value = null }
-
-async function confirmar(decisiones) {
-  const p = detalle.value
-  enviando.value = true
-  try {
-    await store.autorizar(p.id, { version: p.version, decisiones })
-    avisar('ok', p.estado === 'autorizado' ? 'Autorización corregida con éxito.' : 'Pedido autorizado.')
-    cerrarDetalle()
-  } catch (e) {
-    avisar('error', e.message || 'Error al autorizar el pedido.')
-  } finally {
-    enviando.value = false
-  }
-}
-
-async function rechazar(motivoTexto) {
-  const p = detalle.value
-  if (!p) return
-
-  enviando.value = true
-  try {
-    // Le pasamos a Pinia el objeto con la versión (updated_at) y el motivo
-    await store.rechazar(p.id, { 
-      version: p.version, 
-      motivo: motivoTexto 
-    })
-    avisar('ok', 'Pedido rechazado.')
-    cerrarDetalle()
-  } catch (e) {
-    avisar('error', e.message || 'Error al rechazar el pedido.')
-  } finally {
-    enviando.value = false
-  }
 }
 </script>
 
 <template>
   <div class="aut-container">
     <h1 class="sr-only">Autorización de pedidos</h1>
-
-    <!-- Banner de Avisos -->
-    <div aria-live="polite">
-      <div v-if="aviso" class="aviso" :class="aviso.tipo" :role="aviso.tipo === 'error' ? 'alert' : 'status'">
-        <span>{{ aviso.texto }}</span>
-        <button type="button" class="btn btn-secondary btn-sm" @click="aviso = null">Cerrar</button>
-      </div>
-    </div>
 
     <div v-if="cargando" class="card" style="padding: 24px; text-align: center;">
       <p style="margin: 0; color: var(--text-muted);">Cargando pedidos…</p>
@@ -401,25 +368,14 @@ async function rechazar(motivoTexto) {
             <tfoot>
               <tr style="font-weight: 600; background: var(--border-light);">
                 <td>Total</td>
-                <td class="num">{{ totales.pedidas }}</td>
-                <td class="num">{{ totales.autorizadas }}</td>
-                <td class="num">{{ totales.rechazadas }}</td>
+                <td class="num">{{ totalesAgrupados.pedidas }}</td>
+                <td class="num">{{ totalesAgrupados.autorizadas }}</td>
+                <td class="num">{{ totalesAgrupados.rechazadas }}</td>
               </tr>
             </tfoot>
           </table>
         </div>
       </section>
     </template>
-
-    <!-- ═════════════ MODAL DETALLE ═════════════ -->
-    <AutorizacionDetalleModal
-      v-if="detalle"
-      :pedido="detalle"
-      :tipos-menu="tiposMenu"
-      :enviando="enviando"
-      @cerrar="cerrarDetalle"
-      @confirmar="confirmar"
-      @rechazar="rechazar"
-    />
   </div>
 </template>

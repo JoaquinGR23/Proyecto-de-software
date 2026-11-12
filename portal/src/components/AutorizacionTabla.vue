@@ -1,4 +1,6 @@
 <script setup>
+import { formatDate } from '@/shared/formatDate'
+
 const props = defineProps({
   filas: { type: Array, required: true },
   sectores: { type: Array, default: () => [] },
@@ -10,11 +12,6 @@ defineEmits(['abrir-detalle'])
 const ESTADO_LABEL = { confirmado: 'Pendiente', autorizado: 'Autorizado', rechazado: 'Rechazado' }
 const ESTADO_BADGE = { confirmado: 'badge--accent', autorizado: 'badge--success', rechazado: 'badge--danger' }
 
-const fmt = (s) => {
-  if (!s) return ''
-  const [y, m, d] = s.split('-')
-  return `${d}/${m}/${y}`
-}
 const nombreSector = (id) => props.sectores.find((x) => String(x.id) === String(id))?.nombre ?? `Sector ${id}`
 </script>
 
@@ -37,20 +34,18 @@ const nombreSector = (id) => props.sectores.find((x) => String(x.id) === String(
             <th scope="col" class="col-estado">Estado</th>
             <th scope="col" class="num">Pedidas</th>
             <th scope="col" class="num">Autorizadas</th>
-            <!-- SE ELIMINÓ LA COLUMNA RECHAZADAS -->
             <th scope="col" class="col-acciones">Acción</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="f in filas" :key="f.p.id">
-            <td class="col-fecha">{{ fmt(f.p.fecha) }}</td>
+            <td class="col-fecha">{{ formatDate(f.p.fecha) }}</td>
             <td><strong>{{ nombreSector(f.p.sectorId) }}</strong></td>
             <td class="col-estado">
               <span class="badge" :class="ESTADO_BADGE[f.p.estado]">{{ ESTADO_LABEL[f.p.estado] ?? f.p.estado }}</span>
             </td>
             <td class="num"><span class="cantidad">{{ f.pedidas }}</span></td>
             <td class="num"><span class="cantidad">{{ f.autorizadas }}</span></td>
-            <!-- SE ELIMINÓ LA CELDA DE RECHAZADAS -->
             <td class="col-acciones">
               <button type="button" class="btn btn-primary" style="height: 32px; font-size: 12.5px;" @click="$emit('abrir-detalle', f.p.id)">
                 {{ f.p.estado === 'confirmado' && f.p.fecha >= hoy ? 'Revisar' : 'Ver detalle' }}

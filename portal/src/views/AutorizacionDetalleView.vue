@@ -2,15 +2,19 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAutorizacionStore } from '../stores/autorizacion'
+import { useAvisosStore } from '../stores/avisos'
+import { formatDate } from '@/shared/formatDate'
+import { notifyApiError } from '@/shared/notifyApiError'
+import { useAsyncAction } from '@/shared/useAsyncAction'
 
 const route = useRoute()
 const router = useRouter()
 const store = useAutorizacionStore()
+const avisos = useAvisosStore()
 
 const pedidoId = route.params.id
 const pedido = ref(null)
 const cargando = ref(true)
-const enviando = ref(false)
 
 /* Constantes y utilidades */
 const COMIDAS = ['desayuno', 'almuerzo', 'merienda', 'cena']
@@ -19,11 +23,6 @@ const ESTADO_LABEL = { confirmado: 'Pendiente', autorizado: 'Autorizado', rechaz
 const ESTADO_BADGE = { confirmado: 'badge--accent', autorizado: 'badge--success', rechazado: 'badge--danger' }
 
 const hoy = new Date().toISOString().split('T')[0]
-const fmt = (s) => {
-  if (!s) return ''
-  const [y, m, d] = s.split('-')
-  return `${d}/${m}/${y}`
-}
 
 const nombreMenu = (id) => store.tiposMenu.find((m) => String(m.id) === String(id))?.nombre ?? `Menú ${id}`
 const etiquetaEstado = (e) => ESTADO_LABEL[e] ?? e
@@ -35,9 +34,8 @@ const confirmando = ref(false)
 const rechazando = ref(false)
 const motivo = ref('')
 const errorMotivo = ref('')
-const mensajeAviso = ref(null)
 
-onMounted(async () => {
+async function cargarDetalle() {
   cargando.value = true
   try {
     if (!store.tiposMenu.length) {
@@ -45,11 +43,13 @@ onMounted(async () => {
     }
     pedido.value = await store.obtenerPedido(pedidoId)
   } catch (e) {
-    mensajeAviso.value = { tipo: 'error', texto: 'No se pudo cargar el detalle del pedido.' }
+    notifyApiError(e, { onRetry: cargarDetalle })
   } finally {
     cargando.value = false
   }
-})
+}
+
+onMounted(cargarDetalle)
 
 /* Lógica de permisos y decisiones */
 const hayEntregadas = computed(() => !!pedido.value?.solicitudes?.some((s) => s.entregada))
@@ -123,32 +123,35 @@ function volver() {
   router.back()
 }
 
-async function solicitarConfirmar() {
+async function recargarPorConflicto(limpiarBorrador = false) {
+  try {
+    pedido.value = await store.obtenerPedido(pedidoId)
+    if (limpiarBorrador) descartarCambios()
+  } catch (err) {
+    notifyApiError(err)
+  }
+}
 
-    const mensaje = esCorreccion.value
+const { run: solicitarConfirmar, loading: enviandoConfirmar } = useAsyncAction(async () => {
+  const mensaje = esCorreccion.value
     ? '¿Estás seguro de que deseas guardar la corrección de esta autorización?'
     : '¿Estás seguro de que deseas confirmar la autorización de este pedido?'
 
   if (!confirm(mensaje)) return
+
   const decisiones = pedido.value.solicitudes.map((s) => ({ id: s.id, autorizada: decision(s) === true }))
-  enviando.value = true
   try {
     await store.autorizar(pedido.value.id, { version: pedido.value.version, decisiones })
+    avisos.exito(esCorreccion.value ? 'Autorización corregida con éxito.' : 'Pedido autorizado.')
     volver()
   } catch (e) {
-    if (e.status === 409) {
-      mensajeAviso.value = { tipo: 'error', texto: 'El pedido fue modificado por otro usuario. Se recargarán los datos.' }
-      pedido.value = await store.obtenerPedido(pedidoId)
-      descartarCambios()
-    } else {
-      mensajeAviso.value = { tipo: 'error', texto: e.message || 'Error al guardar la autorización.' }
-    }
-  } finally {
-    enviando.value = false
+    notifyApiError(e, {
+      onConflict: () => recargarPorConflicto(true),
+    })
   }
-}
+})
 
-async function solicitarRechazar() {
+const { run: solicitarRechazar, loading: enviandoRechazar } = useAsyncAction(async () => {
   const textoMotivo = motivo.value.trim()
   if (!textoMotivo) {
     errorMotivo.value = 'Escribí el motivo del rechazo.'
@@ -157,27 +160,23 @@ async function solicitarRechazar() {
   if (!confirm('¿Estás seguro de que deseas rechazar este pedido completo? Esta acción no se puede deshacer.')) {
     return
   }
+
   errorMotivo.value = ''
-  enviando.value = true
-  
   try {
-    // Le pasamos a la store/API el objeto con `motivo`
-    await store.rechazar(pedido.value.id, { 
-      version: pedido.value.version, 
-      motivo: textoMotivo 
+    await store.rechazar(pedido.value.id, {
+      version: pedido.value.version,
+      motivo: textoMotivo,
     })
+    avisos.exito('Pedido rechazado.')
     volver()
   } catch (e) {
-    if (e.status === 409) {
-      mensajeAviso.value = { tipo: 'error', texto: 'El pedido fue modificado por otro usuario. Se recargarán los datos.' }
-      pedido.value = await store.obtenerPedido(pedidoId)
-    } else {
-      mensajeAviso.value = { tipo: 'error', texto: e.message || 'Error al rechazar el pedido.' }
-    }
-  } finally {
-    enviando.value = false
+    notifyApiError(e, {
+      onConflict: () => recargarPorConflicto(false),
+    })
   }
-}
+})
+
+const enviando = computed(() => enviandoConfirmar.value || enviandoRechazar.value)
 </script>
 
 <template>
@@ -196,15 +195,11 @@ async function solicitarRechazar() {
       <header style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h1 style="margin: 0 0 6px; font-size: 22px;">
-            {{ pedido.sectorNombre || `Sector ${pedido.sectorId}` }} · {{ fmt(pedido.fecha) }}
+            {{ pedido.sectorNombre || `Sector ${pedido.sectorId}` }} · {{ formatDate(pedido.fecha) }}
           </h1>
           <span class="badge" :class="ESTADO_BADGE[pedido.estado]">{{ etiquetaEstado(pedido.estado) }}</span>
         </div>
       </header>
-
-      <div v-if="mensajeAviso" class="alert" :class="mensajeAviso.tipo === 'error' ? 'alert--danger' : 'alert--info'" style="margin-bottom: 16px;">
-        {{ mensajeAviso.texto }}
-      </div>
 
       <p v-if="motivoSoloLectura" class="nota-solo-lectura">{{ motivoSoloLectura }}</p>
 
