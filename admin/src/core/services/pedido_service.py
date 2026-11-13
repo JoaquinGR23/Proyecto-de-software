@@ -105,7 +105,8 @@ def armar_filas_pedido(comidas, usuario, fecha, orden_previo=None):
             persona = obtener_personal_por_id(persona_id)
             if persona is None:
                 return None, f"La persona {persona_id} no existe"
-            if not persona.activo:
+            # Solo al crear se exige que esté activa: al modificar, quien ya estaba puede seguir aunque se haya dado de baja
+            if not persona.activo and orden_previo is None:
                 return None, f"La persona {persona.nombre} {persona.apellido} está inactiva"
             if persona.tipo_personal_id == TIPO_PERSONAL_FIJO and persona.sector_id != usuario.sector_id:
                 return None, f"El empleado {persona.nombre} {persona.apellido} no pertenece a tu sector"

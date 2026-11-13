@@ -1,9 +1,9 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useBorradorPedidoStore } from '../stores/borradorPedido'
-import { idTipoPersonalFijo, idTipoResidente, listarPersonalActivo } from '../services/personal'
-import { fechasConPedido } from '../services/pedidos'
+import { idTipoPersonalFijo, idTipoResidente, listarPersonalActivo, listarTiposMenu } from '../services/personal'
+import { fechasConPedido, obtenerPedido } from '../services/pedidos'
 import { notifyApiError } from '../shared/notifyApiError'
 import { formatDate } from '../shared/formatDate'
 import { aIso, calcularRango } from '../utils/fechas'
@@ -11,6 +11,7 @@ import TablaSeleccion from '../components/TablaSeleccion.vue'
 import RangoPedido from '../components/RangoPedido.vue'
 
 const router = useRouter()
+const route = useRoute()
 const borrador = useBorradorPedidoStore()
 const comidas = ['desayuno', 'almuerzo', 'merienda', 'cena']
 
@@ -27,11 +28,14 @@ const resumenSeleccion = computed(() =>
 
 const alfabetico = (lista) =>
   [...lista].sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`, 'es'))
-
+const pedidoId = route.params.id ? Number(route.params.id) : null
+const editando = pedidoId !== null
+if (borrador.editandoId !== pedidoId) borrador.limpiar()
+borrador.editandoId = pedidoId
 const manana = new Date()
 manana.setDate(manana.getDate() + 1)
 const minimo = aIso(manana)
-if (!borrador.fecha || borrador.fecha < minimo) borrador.fecha = minimo
+if (!editando && (!borrador.fecha || borrador.fecha < minimo)) borrador.fecha = minimo
 
 const rango = computed(() => calcularRango(borrador.fecha, borrador.periodicidad))
 
@@ -50,7 +54,7 @@ watch(
   async (r) => {
     const actual = ++consulta
     ocupadas.value = []
-    if (!r) return
+    if (!r || editando) return
     verificando.value = true
     try {
       const fechas = await fechasConPedido(r.desdeIso, r.hastaIso)
@@ -70,6 +74,41 @@ function cancelar() {
   router.push({ name: 'pedidos' })
 }
 
+// Precarga la selección del pedido. Quienes ya no están activos siguen en el pedido:
+// se agregan a su tabla, grisados y bloqueados
+async function cargarPedido() {
+  const [pedido, tiposMenu, tipoResidente] = await Promise.all([
+    obtenerPedido(pedidoId),
+    listarTiposMenu(),
+    idTipoResidente(),
+  ])
+  const conocidas = new Set([...personas.value, ...residentes.value].map((p) => p.id))
+  const seleccion = {}
+  comidas.forEach((c) => {
+    const lista = pedido.comidas[c] ?? []
+    seleccion[c] = lista.map((x) => x.persona_id)
+    lista
+      .filter((x) => !conocidas.has(x.persona_id))
+      .forEach((x) => {
+        conocidas.add(x.persona_id)
+        const inactiva = {
+          id: x.persona_id,
+          nombre: x.nombre,
+          apellido: x.apellido,
+          dni: x.dni,
+          tipo_menu: tiposMenu.find((m) => m.id === x.tipo_menu_id)?.nombre,
+          activo: false,
+        }
+        const lugar = x.tipo_personal_id === tipoResidente ? residentes : personas
+        lugar.value = alfabetico([...lugar.value, inactiva])
+        borrador.registrarPersonas([inactiva])
+      })
+  })
+  borrador.fecha = pedido.fecha
+  borrador.periodicidad = 'diaria'
+  borrador.seleccion = seleccion
+}
+
 onMounted(async () => {
   try {
     const [fijos, resi] = await Promise.all([
@@ -80,6 +119,7 @@ onMounted(async () => {
     residentes.value = alfabetico(resi.personas)
     porPagina.value = fijos.porPagina
     borrador.registrarPersonas([...personas.value, ...residentes.value])
+    if (editando && !borrador.hayPersonas) await cargarPedido()
   } catch (e) {
     notifyApiError(e)
   } finally {
@@ -91,15 +131,15 @@ onMounted(async () => {
 <template>
   <section class="card" style="padding: 20px">
     <div class="encabezado__titulo">
-      <h2>Nuevo pedido</h2>
+      <h2>{{ editando ? 'Editar pedido' : 'Nuevo pedido' }}</h2>
       <button type="button" class="btn btn-secondary" @click="cancelar">Cancelar</button>
     </div>
     <form class="filtros" @submit.prevent>
       <div class="form-group">
         <label for="n-fecha">Fecha de inicio</label>
-        <input id="n-fecha" v-model="borrador.fecha" type="date" :min="minimo" required />
+        <input id="n-fecha" v-model="borrador.fecha" type="date" :min="minimo" :disabled="editando" required />
       </div>
-      <div class="form-group">
+      <div v-if="!editando" class="form-group">
         <label for="n-period">Periodicidad</label>
         <select id="n-period" v-model="borrador.periodicidad">
           <option value="diaria">Diaria</option>
@@ -108,7 +148,7 @@ onMounted(async () => {
         </select>
       </div>
     </form>
-    <RangoPedido v-if="rango" :rango="rango" />
+    <RangoPedido v-if="rango && !editando" :rango="rango" />
     <p v-if="ocupadas.length" class="nota-advertencia" role="alert">
       Ya tenés pedidos cargados en este período: <strong>{{ ocupadasTexto }}</strong>.
     </p>

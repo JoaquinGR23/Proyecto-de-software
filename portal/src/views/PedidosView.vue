@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { eliminarPedido, listarPedidos, obtenerPedido } from '../services/pedidos'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { listarTiposMenu } from '../services/personal'
 import { useAvisosStore } from '../stores/avisos'
 import { useAuthStore } from '../stores/auth'
@@ -14,6 +14,7 @@ import BotonIcono from '../components/BotonIcono.vue'
 import ModalDialogo from '../components/ModalDialogo.vue'
 
 const avisos = useAvisosStore()
+const router = useRouter()
 const auth = useAuthStore()
 
 const filtros = reactive({ fechaDesde: '', fechaHasta: '', tipoComida: '', estado: '', tipoMenuId: '' })
@@ -31,6 +32,15 @@ const comidas = ['desayuno', 'almuerzo', 'merienda', 'cena']
 function cantidad(totales, comida) {
   const porMenu = totales[comida]
   return porMenu ? Object.values(porMenu).reduce((a, b) => a + b, 0) : 0
+}
+
+// Para celular, todas las comidas en una línea: 'Des 2 · Alm 5'
+const abreviadas = { desayuno: 'Des', almuerzo: 'Alm', merienda: 'Mer', cena: 'Cen' }
+function resumenComidas(totales) {
+  return comidas
+    .filter((c) => cantidad(totales, c))
+    .map((c) => `${abreviadas[c]} ${cantidad(totales, c)}`)
+    .join(' · ')
 }
 
 async function cargar(pagina = 1) {
@@ -96,7 +106,13 @@ async function confirmarEliminar() {
     const pagina = paginacion.value.page
     cargar(pedidos.value.length === 1 && pagina > 1 ? pagina - 1 : pagina)
   } catch (e) {
-    notifyApiError(e)
+    // 409: el pedido cambió (por ejemplo, ya lo autorizaron): se cierra el aviso y se recarga la lista
+    notifyApiError(e, {
+      onConflict: () => {
+        aEliminar.value = null
+        cargar(paginacion.value.page)
+      },
+    })
   } finally {
     eliminando.value = false
   }
@@ -202,7 +218,8 @@ onMounted(async () => {
             <tr>
               <th scope="col" class="col-fecha">Fecha</th>
               <th scope="col" class="col-estado">Estado</th>
-              <th v-for="c in comidas" :key="c" scope="col" class="num">{{ c }}</th>
+              <th v-for="c in comidas" :key="c" scope="col" class="num col-comida">{{ c }}</th>
+              <th scope="col" class="col-resumen">Comidas</th>
               <th scope="col" class="col-acciones">Acciones</th>
             </tr>
           </thead>
@@ -215,17 +232,29 @@ onMounted(async () => {
               <td
                 v-for="c in comidas"
                 :key="c"
-                class="num"
+                class="num col-comida"
               >
                 <span v-if="cantidad(p.totales_pedidos, c)" class="cantidad">{{ cantidad(p.totales_pedidos, c) }}</span>
                 <span v-else class="is-muted">–</span>
               </td>
+              <td class="col-resumen">{{ resumenComidas(p.totales_pedidos) }}</td>
               <td class="col-acciones">
                 <BotonIcono etiqueta="Ver detalle" @click="verDetalle(p)">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
                     <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </BotonIcono>
+                <BotonIcono
+                  :etiqueta="p.estado === 'confirmado' ? 'Modificar' : 'Sólo pueden modificarse pedidos Confirmados.'"
+                  :deshabilitado="p.estado !== 'confirmado'"
+                  @click="router.push({ name: 'pedido-editar', params: { id: p.id } })"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                    <path d="m15 5 4 4" />
                   </svg>
                 </BotonIcono>
                 <BotonIcono

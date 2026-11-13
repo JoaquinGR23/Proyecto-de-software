@@ -127,6 +127,8 @@ def api_obtener_pedido(request_id):
             "tipo_menu_id": d.tipo_menu_id,
             "condicion": d.condicion,
             "autorizado": d.autorizado,
+            "activo": persona.activo,
+            "tipo_personal_id": persona.tipo_personal_id,
         })
 
         menu = str(d.tipo_menu_id)

@@ -4,6 +4,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { logout } from '../services/auth'
 import { useAsyncAction } from '../shared/useAsyncAction'
+import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import logo from '../assets/logo-hiaep.png'
 
 const auth = useAuthStore()
@@ -31,6 +32,7 @@ async function salir() {
   cuentaAbierta.value = false
   try {
     await ejecutarLogout()
+    useBorradorPedidoStore().limpiar()
     router.push('/login')
   } catch (e) {
     // 401 ya se maneja en apiFetch, otros errores se notifican

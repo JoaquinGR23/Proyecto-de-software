@@ -21,6 +21,10 @@ export function crearPedido(datos) {
   return apiFetch('/requests', { method: 'POST', body: datos })
 }
 
+export function editarPedido(id, datos) {
+  return apiFetch(`/requests/${id}`, { method: 'PUT', body: datos })
+}
+
 // Fechas (AAAA-MM-DD) del rango en las que el sector ya tiene un pedido, de cualquier estado
 export async function fechasConPedido(fechaDesde, fechaHasta) {
   const fechas = []

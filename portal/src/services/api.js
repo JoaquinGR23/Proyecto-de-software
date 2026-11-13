@@ -10,7 +10,7 @@ export class ApiError extends Error {
     constructor(status, message, errors) {
         super(message)
         this.status = status
-        this.errors = errors
+        this.errors = errors // detalle por campo que informa la API, si lo hay
     }
 }
 
