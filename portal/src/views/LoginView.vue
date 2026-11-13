@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { login } from '../services/auth'
 import { notifyApiError } from '../shared/notifyApiError'
 import { useAsyncAction } from '../shared/useAsyncAction'
+import { initialRouteByRole } from '../stores/auth'
 import logo from '../assets/logo-hiaep.png'
 
 const router = useRouter()
@@ -21,10 +22,11 @@ async function ingresar() {
   error.value = null
   try {
     await ejecutarLogin()
+    const auth = await import('../stores/auth').then(m => m.useAuthStore())
     const redirect = router.currentRoute.value.query.redirect
     const target = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
       ? redirect
-      : '/'
+      : (auth.user?.rol ? initialRouteByRole[auth.user.rol] ?? 'home' : 'home')
     router.push(target)
   } catch (e) {
     if (e?.status === 401 || e?.status === 400) {
@@ -67,7 +69,7 @@ async function ingresar() {
           <p>Ingresá con tu cuenta institucional para continuar.</p>
         </div>
 
-        <div v-if="error" class="badge badge--danger login-form__alert" role="alert">{{ error }}</div>
+        <div v-if="error" id="login-error" class="badge badge--danger login-form__alert" role="alert">{{ error }}</div>
 
         <div class="form-group">
           <label for="email">Email</label>
@@ -79,6 +81,7 @@ async function ingresar() {
             autocomplete="username"
             required
             autofocus
+            :aria-describedby="error ? 'login-error' : undefined"
           />
         </div>
 
@@ -92,6 +95,7 @@ async function ingresar() {
               placeholder="••••••••••"
               autocomplete="current-password"
               required
+              :aria-describedby="error ? 'login-error' : undefined"
             />
             <button
               type="button"
