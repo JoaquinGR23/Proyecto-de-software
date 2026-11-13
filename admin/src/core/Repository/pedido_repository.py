@@ -358,14 +358,13 @@ def sector_con_comida_de_persona(persona_id, fecha, tipo_comida, sector_id):
 
 
 
-def fechas_con_pedido(sector_id: int, fechas: list) -> set:
-    """Devuelve las fechas de la lista en las que el sector ya tiene un pedido."""
+def fechas_con_pedido(sector_id: int, fechas: list) -> dict:
     filas = (
-        db.session.query(Pedido.fecha)
+        db.session.query(Pedido.fecha, Pedido.id)
         .filter(Pedido.sector_id == sector_id, Pedido.fecha.in_(fechas))
         .all()
     )
-    return {fecha for (fecha,) in filas}
+    return {fecha: pedido_id for fecha, pedido_id in filas}
 
 
 def crear_pedidos_con_detalles(lotes: list) -> list:
