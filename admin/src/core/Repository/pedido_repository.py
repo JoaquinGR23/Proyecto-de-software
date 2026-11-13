@@ -38,7 +38,7 @@ def actualizar_pedido(id: int, **campos) -> Pedido | None:
     return pedido
 
 
-def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=None, tipo_comida=None, person_id=None):
+def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=None, tipo_comida=None, person_id=None, solo_pendientes=False):
     """Consulta las comidas autorizadas aplicando los filtros recibidos.
 
     Exige al menos un filtro (person_id alcanza por sí solo). Devuelve
@@ -57,6 +57,9 @@ def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=Non
         .outerjoin(DetalleEntrega, DetalleEntrega.detalle_pedido_id == DetallePedido.id)\
         .filter(DetallePedido.autorizado == True)\
         .filter(Pedido.estado == EstadoPedido.autorizado.value)
+    
+    if solo_pendientes:
+        query = query.filter(DetalleEntrega.id.is_(None))
 
     # Filtro directo por persona_id si viene especificado
     if person_id:

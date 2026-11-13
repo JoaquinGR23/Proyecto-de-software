@@ -77,6 +77,13 @@ const router = createRouter({
         ...pedidosRoutes,
         ...autorizacionRoutes,
         ...entregaRoutes,
+            {
+              path: '/',
+              component: AppLayout,
+              children: [
+                // ... resto de las rutas ...
+              ],
+            },
         ...reportesRoutes,
       ],
     },
