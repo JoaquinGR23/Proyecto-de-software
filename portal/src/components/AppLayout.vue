@@ -11,136 +11,100 @@ const route = useRoute()
 const router = useRouter()
 const cuentaAbierta = ref(false)
 
+const sidebarAbierta = ref(false)
+const sidebarColapsada = ref(false)
+
 const rol = computed(() => auth.user?.rol ?? '')
 const sector = computed(() => auth.user?.sector?.nombre ?? '')
 const nombre = computed(() => (auth.user ? `${auth.user.nombre} ${auth.user.apellido}` : ''))
-const iniciales = computed(() =>
-  auth.user ? `${auth.user.nombre[0]}${auth.user.apellido[0]}`.toUpperCase() : '',
-)
+const iniciales = computed(() => auth.user ? `${auth.user.nombre[0]}${auth.user.apellido[0]}`.toUpperCase() : '')
 
-// El menú sale de las rutas que declaran meta.menu y permiten el rol actual
-const items = computed(() =>
-  router.getRoutes().filter((r) => r.meta?.menu && r.meta.roles?.includes(rol.value)),
-)
+const items = computed(() => router.getRoutes().filter((r) => r.meta?.menu && r.meta.roles?.includes(rol.value)))
 
-const { run: ejecutarLogout, loading: cerrandoSesion } = useAsyncAction(async () => {
-  await logout()
-})
+const { run: ejecutarLogout, loading: cerrandoSesion } = useAsyncAction(async () => { await logout() })
 
 async function salir() {
   cuentaAbierta.value = false
-  try {
-    await ejecutarLogout()
-    router.push('/login')
-  } catch (e) {
-    // 401 ya se maneja en apiFetch, otros errores se notifican
-    // Se mantiene la sesión cerrada si el logout falla, no se bloquea la UI
-  }
+  try { await ejecutarLogout(); router.push('/login') } catch { }
 }
+
+function toggleSidebarColapsada() { sidebarColapsada.value = !sidebarColapsada.value }
+function abrirSidebar() { sidebarAbierta.value = true }
+function cerrarSidebar() { sidebarAbierta.value = false }
+
+router.afterEach(() => { if (window.innerWidth < 768) { sidebarAbierta.value = false } })
 </script>
 
 <template>
   <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Barra lateral">
+  <div class="app-shell" :class="{ 'sidebar-collapsed': sidebarColapsada, 'sidebar-open': sidebarAbierta }">
+    <div v-if="sidebarAbierta" class="sidebar-overlay" @click="cerrarSidebar" aria-hidden="true"></div>
+    <aside class="sidebar" aria-label="Barra lateral" id="sidebar">
       <div class="sidebar__brand">
-        <div class="brand-logo">
-          <img :src="logo" alt="" />
-        </div>
-        <div class="sidebar__brand-text">
-          <span class="sidebar__brand-name">Alimentación</span>
-          <span class="sidebar__brand-sub">Portal</span>
-        </div>
+        <div class="brand-logo"><img :src="logo" alt="" /></div>
+        <div class="sidebar__brand-text"><span class="sidebar__brand-name">Alimentación</span><span class="sidebar__brand-sub">Portal</span></div>
+        <button v-if="!sidebarAbierta" type="button" class="sidebar__toggle" @click="toggleSidebarColapsada" :aria-label="sidebarColapsada ? 'Expandir menú' : 'Colapsar menú'" :aria-expanded="!sidebarColapsada"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg></button>
       </div>
-
-      <nav class="sidebar__nav" aria-label="Navegación principal">
-        <RouterLink
-          v-for="item in items"
-          :key="item.name"
-          :to="{ name: item.name }"
-          class="sidebar__link"
-          active-class="is-active"
-        >
-          <span>{{ item.meta.menu }}</span>
-        </RouterLink>
-      </nav>
+      <nav class="sidebar__nav" aria-label="Navegación principal"><RouterLink v-for="item in items" :key="item.name" :to="{ name: item.name }" class="sidebar__link" active-class="is-active" @click="cerrarSidebar"><span v-if="!sidebarColapsada || sidebarAbierta">{{ item.meta.menu }}</span></RouterLink></nav>
     </aside>
-
     <div class="main">
       <header class="topbar">
-        <div>
-          <span class="topbar__title">{{ route.meta.title }}</span>
-        </div>
-
+        <button type="button" class="topbar__hamburger" @click="abrirSidebar" aria-label="Abrir menú" aria-expanded="false" aria-controls="sidebar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg></button>
+        <div><span class="topbar__title">{{ route.meta.title }}</span></div>
         <div class="topbar__account" @keydown.esc="cuentaAbierta = false">
-          <button
-            type="button"
-            class="topbar__user"
-            aria-haspopup="true"
-            :aria-expanded="cuentaAbierta"
-            @click="cuentaAbierta = !cuentaAbierta"
-          >
-            <div>
-              <span class="topbar__user-name">{{ nombre }}</span>
-              <span class="topbar__user-role">
-                {{ rol }}<template v-if="sector"> · {{ sector }}</template>
-              </span>
-            </div>
+          <button type="button" class="topbar__user" aria-haspopup="true" :aria-expanded="cuentaAbierta" @click="cuentaAbierta = !cuentaAbierta" aria-controls="account-dropdown">
+            <div><span class="topbar__user-name">{{ nombre }}</span><span class="topbar__user-role">{{ rol }}<template v-if="sector"> · {{ sector }}</template></span></div>
             <div class="topbar__avatar" aria-hidden="true">{{ iniciales }}</div>
-            <svg
-              class="topbar__chevron"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
+            <svg class="topbar__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9" /></svg>
           </button>
-          <div class="account-dropdown" role="menu" :hidden="!cuentaAbierta">
-            <button type="button" class="account-dropdown__item" role="menuitem" @click="salir" :disabled="cerrandoSesion">
-              Cerrar sesión
-            </button>
-          </div>
+          <div id="account-dropdown" class="account-dropdown" role="menu" :hidden="!cuentaAbierta"><button type="button" class="account-dropdown__item" role="menuitem" @click="salir" :disabled="cerrandoSesion">Cerrar sesión</button></div>
         </div>
       </header>
-
-      <main id="main-content" class="content" tabindex="-1">
-        <RouterView />
-      </main>
+      <main id="main-content" class="content" tabindex="-1"><RouterView /></main>
     </div>
   </div>
 </template>
 
 <style scoped>
-.brand-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  background: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+.brand-logo { width: 36px; height: 36px; border-radius: var(--radius-sm); background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.brand-logo img { width: 28px; height: auto; }
+.sidebar__toggle { background: transparent; border: none; cursor: pointer; color: var(--navy-text-muted); font-size: 20px; display: flex; align-items: center; padding: 4px; margin-left: auto; }
+.sidebar__toggle:hover { color: var(--navy-text); }
+.sidebar__brand { display: flex; align-items: center; justify-content: space-between; }
+@media (max-width: 767px) {
+  .topbar__hamburger { display: flex; align-items: center; justify-content: center; background: transparent; border: none; padding: 8px; color: var(--text-primary); }
+  .topbar__hamburger:hover { background: var(--neutral-bg); border-radius: var(--radius-sm); }
+  .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 280px; max-width: 85vw; z-index: 50; transform: translateX(-100%); transition: transform 0.25s ease; box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15); }
+  .app-shell.sidebar-open .sidebar { transform: translateX(0); }
+  .sidebar-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); z-index: 40; opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0.25s ease; }
+  .app-shell.sidebar-open .sidebar-overlay { opacity: 1; visibility: visible; }
+  .sidebar__brand { padding: 16px 24px; border-bottom: 1px solid var(--navy-border); }
+  .sidebar__nav { padding: 12px 0; }
+  .sidebar__link { padding: 14px 24px; }
 }
-.brand-logo img {
-  width: 28px;
-  height: auto;
+@media (min-width: 768px) and (max-width: 1024px) {
+  .topbar__hamburger { display: none; }
+  .sidebar { width: var(--sidebar-width); transition: width 0.2s ease; }
+  .app-shell.sidebar-collapsed .sidebar { width: 60px; }
+  .app-shell.sidebar-collapsed .sidebar__brand-text, .app-shell.sidebar-collapsed .sidebar__nav span, .app-shell.sidebar-collapsed .sidebar__footer span { display: none; }
+  .app-shell.sidebar-collapsed .sidebar__brand { justify-content: center; padding: 0 12px; }
+  .app-shell.sidebar-collapsed .sidebar__toggle { margin-left: 0; }
+  .app-shell.sidebar-collapsed .sidebar__link { justify-content: center; padding: 12px; }
 }
-@media (min-width: 861px) {
-  .sidebar {
-    padding-top: 0;
-  }
-  .sidebar__brand {
-    height: var(--topbar-height);
-    padding-bottom: 0;
-  }
+@media (min-width: 1025px) {
+  .topbar__hamburger { display: none; }
+  .sidebar { width: var(--sidebar-width); transition: width 0.2s ease; }
+  .app-shell.sidebar-collapsed .sidebar { width: 60px; }
+  .app-shell.sidebar-collapsed .sidebar__brand-text, .app-shell.sidebar-collapsed .sidebar__nav span, .app-shell.sidebar-collapsed .sidebar__footer span { display: none; }
+  .app-shell.sidebar-collapsed .sidebar__brand { justify-content: center; padding: 0 12px; }
+  .app-shell.sidebar-collapsed .sidebar__toggle { margin-left: 0; }
+  .app-shell.sidebar-collapsed .sidebar__link { justify-content: center; padding: 12px; }
 }
+.sidebar__link { min-height: 44px; display: flex; align-items: center; }
+.account-dropdown__item { min-height: 44px; display: flex; align-items: center; }
+.topbar__hamburger { min-width: 44px; min-height: 44px; }
+.sidebar__toggle { min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.skip-link { position: absolute; left: -9999px; top: 0; z-index: 100; background: var(--accent); color: #fff; padding: 10px 16px; border-radius: 0 0 var(--radius-sm) 0; font-size: 13.5px; font-weight: 600; }
+.skip-link:focus { left: 0; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .sidebar__link:focus-visible, .pagination__page:focus-visible, .account-dropdown__item:focus-visible, .topbar__hamburger:focus-visible, .sidebar__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
