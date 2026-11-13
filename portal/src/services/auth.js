@@ -1,5 +1,5 @@
 import { useAuthStore } from "../stores/auth";
-import { apiFetch } from "./api";
+import { apiFetch, ApiError } from "./api";
 
 export async function login(email, password) {
     const data = await apiFetch('/auth/login', {
@@ -18,7 +18,7 @@ export async function login(email, password) {
     const rol = user?.rol
     const rolesPermitidos = ['Jefe de Servicio', 'Servicio de Alimentación', 'Sector Comedor']
     if (!rol || !rolesPermitidos.includes(rol)) {
-        throw new Error('Los administradores deben ingresar desde la aplicación de administración.')
+        throw new ApiError(403, 'Los administradores deben ingresar desde la aplicación de administración.')
     }
 
     auth.setSession(data.token, user)

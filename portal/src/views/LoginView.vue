@@ -29,7 +29,7 @@ async function ingresar() {
       : (auth.user?.rol ? initialRouteByRole[auth.user.rol] ?? 'home' : 'home')
     router.push(target)
   } catch (e) {
-    if (e?.status === 401 || e?.status === 400) {
+    if (e?.status === 401 || e?.status === 400 || e?.status === 403) {
       error.value = e.message
       return
     }
