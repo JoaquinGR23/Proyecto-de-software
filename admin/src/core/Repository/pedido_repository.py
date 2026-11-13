@@ -186,28 +186,27 @@ def totales_de_pedidos(pedido_ids: list, filtros: dict, solo_autorizados: bool =
                           DetallePedido.tipo_menu_id).all()
 
 
-def autorizar_pedido_completo(pedido_id: int, decisiones: list, usuario_id: int):
-    """Autoriza/rechaza solicitudes de un pedido en una sola transacción.
-    decisiones: lista de dicts {"id": detalle_id, "autorizado": bool}.
-    Devuelve (True, None) si ok, (False, "conflicto") si el pedido no estaba en confirmado,
-    o lanza excepción en otros errores.
-    """
+def autorizar_pedido_completo(pedido_id: int, decisiones: list, usuario_id: int, updated_at_recibido: datetime):
+    """Autoriza/rechaza solicitudes de un pedido verificando concurrencia optimista con updated_at."""
     try:
-        # 1) UPDATE condicionado del pedido: solo si está en confirmado
+        # 1) UPDATE condicionado: estado compatible Y fecha de modificación exacta
         resultado = db.session.query(Pedido).filter(
             Pedido.id == pedido_id,
-            Pedido.estado == EstadoPedido.confirmado.value
+            Pedido.estado.in_([EstadoPedido.confirmado.value, EstadoPedido.autorizado.value]),
+            Pedido.updated_at == updated_at_recibido  # Control de concurrencia
         ).update({
             "estado": EstadoPedido.autorizado.value,
             "revisado_por": usuario_id,
             "revisado_en": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc), # Se actualiza para invalidad lecturas previas
         }, synchronize_session=False)
 
+        # Si no se afectó ninguna fila, significa que hubo un conflicto de concurrencia o estado inválido
         if resultado == 0:
             db.session.rollback()
             return False, "conflicto"
 
-        # 2) Actualizar cada detalle (filtrando también por pedido_id)
+        # 2) Actualizar cada detalle
         for decision in decisiones:
             detalle_id = decision["id"]
             autorizado = decision["autorizado"]
@@ -339,17 +338,6 @@ def resumen_entregas(filtros: dict, agrupar: list) -> list:
         consulta = consulta.group_by(*expresiones).order_by(*expresiones)
     return [dict(fila._mapping) for fila in db.session.execute(consulta)]
 
-
-def fechas_con_pedido(sector_id: int, fechas: list) -> dict:
-    """Devuelve {fecha: id_del_pedido} de las fechas de la lista en las que el sector ya tiene pedido."""
-    filas = (
-        db.session.query(Pedido.fecha, Pedido.id)
-        .filter(Pedido.sector_id == sector_id, Pedido.fecha.in_(fechas))
-        .all()
-    )
-    return {fecha: pedido_id for fecha, pedido_id in filas}
-
-
 def sector_con_comida_de_persona(persona_id, fecha, tipo_comida, sector_id):
     """Devuelve el nombre del otro sector que ya pidió esa comida para esa persona en esa fecha, o None."""
     fila = (
@@ -367,6 +355,16 @@ def sector_con_comida_de_persona(persona_id, fecha, tipo_comida, sector_id):
         .first()
     )
     return fila[0] if fila else None
+
+
+
+def fechas_con_pedido(sector_id: int, fechas: list) -> dict:
+    filas = (
+        db.session.query(Pedido.fecha, Pedido.id)
+        .filter(Pedido.sector_id == sector_id, Pedido.fecha.in_(fechas))
+        .all()
+    )
+    return {fecha: pedido_id for fecha, pedido_id in filas}
 
 
 def crear_pedidos_con_detalles(lotes: list) -> list:
@@ -387,3 +385,42 @@ def crear_pedidos_con_detalles(lotes: list) -> list:
         db.session.rollback()
         raise
     return [pedido for pedido, _ in lotes]
+
+def obtener_fechas_con_conteo_pedidos(
+    fecha_desde: date,
+    fecha_hasta: date,
+    sector_id: int | None = None,
+    estado: str | None = None
+) -> list[dict]:
+    """
+    Retorna el listado de fechas ordenado cronológicamente con la cantidad
+    de pedidos pendientes (confirmados), autorizados y rechazados.
+    """
+    query = (
+        db.session.query(
+            Pedido.fecha.label("fecha"),
+            func.count(Pedido.id).filter(Pedido.estado == EstadoPedido.confirmado.value).label("pendientes"),
+            func.count(Pedido.id).filter(Pedido.estado == EstadoPedido.autorizado.value).label("autorizados"),
+            func.count(Pedido.id).filter(Pedido.estado == EstadoPedido.rechazado.value).label("rechazados"),
+        )
+        .filter(Pedido.fecha >= fecha_desde)
+        .filter(Pedido.fecha <= fecha_hasta)
+    )
+
+    if sector_id:
+        query = query.filter(Pedido.sector_id == sector_id)
+
+    if estado:
+        query = query.filter(Pedido.estado == estado)
+
+    resultados = query.group_by(Pedido.fecha).order_by(Pedido.fecha.asc()).all()
+
+    return [
+        {
+            "fecha": r.fecha.isoformat() if isinstance(r.fecha, (date, datetime)) else str(r.fecha),
+            "pendientes": r.pendientes,
+            "autorizados": r.autorizados,
+            "rechazados": r.rechazados,
+        }
+        for r in resultados
+    ]
