@@ -6,7 +6,7 @@
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { useAutorizacionStore } from '../stores/autorizacion'
+import { useAutorizacionStore } from '../stores/Autorizacion'
 import { aIso } from '../utils/fechas'
 import { formatDate } from '@/shared/formatDate'
 import { notifyApiError } from '@/shared/notifyApiError'
