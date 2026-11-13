@@ -145,6 +145,7 @@ def api_login():
 @token_requerido
 def api_logout():
     """Confirma el cierre de sesión; el cliente descarta su token."""
+    logger = logging.getLogger(__name__)
     
     logger.info("Logout API actor_id=%s email=%s",
         request.usuario_actual["user_id"], request.usuario_actual["email"])
