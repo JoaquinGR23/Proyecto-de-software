@@ -106,7 +106,13 @@ async function confirmarEliminar() {
     const pagina = paginacion.value.page
     cargar(pedidos.value.length === 1 && pagina > 1 ? pagina - 1 : pagina)
   } catch (e) {
-    notifyApiError(e)
+    // 409: el pedido cambió (por ejemplo, ya lo autorizaron): se cierra el aviso y se recarga la lista
+    notifyApiError(e, {
+      onConflict: () => {
+        aEliminar.value = null
+        cargar(paginacion.value.page)
+      },
+    })
   } finally {
     eliminando.value = false
   }

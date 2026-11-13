@@ -117,7 +117,13 @@ async function confirmarEliminar() {
     aEliminar.value = null
     cargar(paginacion.value.page)
   } catch (e) {
-    notifyApiError(e)
+    // 409: la ficha cambió: se cierra el aviso y se recarga la lista
+    notifyApiError(e, {
+      onConflict: () => {
+        aEliminar.value = null
+        cargar(paginacion.value.page)
+      },
+    })
   } finally {
     guardando.value = false
   }
