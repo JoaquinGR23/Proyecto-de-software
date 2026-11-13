@@ -5,8 +5,8 @@ import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import { useAvisosStore } from '../stores/avisos'
 import { notifyApiError } from '../shared/notifyApiError'
 import { cuposDelSector } from '../services/cupos'
-import { crearPedido } from '../services/pedidos'
-import { calcularRango } from '../utils/fechas'
+import { crearPedido, editarPedido } from '../services/pedidos'
+import { calcularRango, formatearFecha } from '../utils/fechas'
 import RangoPedido from '../components/RangoPedido.vue'
 import EstadoCarga from '../components/EstadoCarga.vue'
 
@@ -43,19 +43,31 @@ const resumen = computed(() =>
 
 const totalExcepciones = computed(() => resumen.value.reduce((n, r) => n + r.excepciones, 0))
 
+// Vuelve al armado, sea de un pedido nuevo o del que se está editando
+function volver() {
+  const destino = borrador.editandoId
+    ? { name: 'pedido-editar', params: { id: borrador.editandoId } }
+    : { name: 'pedido-nuevo' }
+  router.push(destino)
+}
+
 async function confirmar() {
   enviando.value = true
   try {
     const comidasPedido = Object.fromEntries(
       resumen.value.map((r) => [r.comida, borrador.seleccion[r.comida]]),
     )
-    await crearPedido({
-      fecha: borrador.fecha,
-      periodicidad: borrador.periodicidad,
-      comidas: comidasPedido,
-    })
+    if (borrador.editandoId) {
+      await editarPedido(borrador.editandoId, { comidas: comidasPedido })
+    } else {
+      await crearPedido({
+        fecha: borrador.fecha,
+        periodicidad: borrador.periodicidad,
+        comidas: comidasPedido,
+      })
+    }
+    avisos.exito(borrador.editandoId ? 'Pedido modificado.' : 'Pedido creado.')
     borrador.limpiar()
-    avisos.exito('Pedido creado.')
     router.push({ name: 'pedidos' })
   } catch (e) {
     notifyApiError(e)
@@ -65,7 +77,7 @@ async function confirmar() {
 }
 
 onMounted(async () => {
-  if (!borrador.hayPersonas) return router.replace({ name: 'pedido-nuevo' })
+  if (!borrador.hayPersonas) return volver()
   try {
     cupos.value = await cuposDelSector()
   } catch (e) {
@@ -79,7 +91,8 @@ onMounted(async () => {
 <template>
   <section class="card" style="padding: 20px">
     <h2>Resumen del pedido</h2>
-    <RangoPedido v-if="rango" :rango="rango" />
+    <p v-if="borrador.editandoId">Pedido del <strong>{{ formatearFecha(borrador.fecha) }}</strong></p>
+    <RangoPedido v-else-if="rango" :rango="rango" />
     <p v-if="totalExcepciones" class="nota-advertencia" role="alert">
       {{ totalExcepciones }} {{ totalExcepciones === 1 ? 'persona quedará' : 'personas quedarán' }}
       como Excepción por superar el cupo del sector.
@@ -121,7 +134,7 @@ onMounted(async () => {
     </details>
 
     <div class="acciones-pie">
-      <button type="button" class="btn btn-secondary" @click="router.push({ name: 'pedido-nuevo' })">
+      <button type="button" class="btn btn-secondary" @click="volver">
         Volver
       </button>
       <button type="button" class="btn btn-primary" :disabled="enviando" @click="confirmar">

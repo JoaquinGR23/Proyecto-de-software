@@ -4,6 +4,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { logout } from '../services/auth'
 import { useAsyncAction } from '../shared/useAsyncAction'
+import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import logo from '../assets/logo-hiaep.png'
 
 const auth = useAuthStore()
@@ -25,7 +26,14 @@ const { run: ejecutarLogout, loading: cerrandoSesion } = useAsyncAction(async ()
 
 async function salir() {
   cuentaAbierta.value = false
-  try { await ejecutarLogout(); router.push('/login') } catch { }
+  try {
+    await ejecutarLogout()
+    useBorradorPedidoStore().limpiar()
+    router.push('/login')
+  } catch (e) {
+    // 401 ya se maneja en apiFetch, otros errores se notifican
+    // Se mantiene la sesión cerrada si el logout falla, no se bloquea la UI
+  }
 }
 
 function toggleSidebarColapsada() { sidebarColapsada.value = !sidebarColapsada.value }

@@ -8,6 +8,7 @@ import {
   listarTiposMenu,
   listarTiposPersonal,
 } from '../services/personal'
+import { erroresDeApi, hayErrores, NOMBRE_MAX, PATRON_NOMBRE_PERSONA, validarDni, validarSeleccion, validarTexto } from '../utils/validaciones'
 import { useAvisosStore } from '../stores/avisos'
 import { notifyApiError } from '../shared/notifyApiError'
 import EstadoCarga from '../components/EstadoCarga.vue'
@@ -24,6 +25,7 @@ const paginacion = ref({ page: 1, total_pages: 1, total: 0 })
 const cargando = ref(false)
 const tiposMenu = ref([])
 const formulario = ref(null)
+const errores = ref({})
 const guardando = ref(false)
 const aEliminar = ref(null)
 let tipoFijoId = null
@@ -48,11 +50,29 @@ function limpiar() {
   cargar()
 }
 
+const CAMPOS = ['dni', 'nombre', 'apellido', 'tipo_menu']
+
+function validar(f) {
+  const persona = (etiqueta) => ({
+    maximo: NOMBRE_MAX,
+    patron: PATRON_NOMBRE_PERSONA,
+    msgPatron: `${etiqueta} solo puede tener letras, espacios, apóstrofes y guiones.`,
+  })
+  return {
+    dni: validarDni(f.dni),
+    nombre: validarTexto(f.nombre, 'El nombre', persona('El nombre')),
+    apellido: validarTexto(f.apellido, 'El apellido', persona('El apellido')),
+    tipo_menu: validarSeleccion(f.tipo_menu_id, 'un tipo de menú'),
+  }
+}
+
 function nuevo() {
+  errores.value = {}
   formulario.value = { id: null, dni: '', nombre: '', apellido: '', tipo_menu_id: '' }
 }
 
 function editar(p) {
+  errores.value = {}
   formulario.value = {
     id: p.id,
     dni: p.dni,
@@ -63,6 +83,8 @@ function editar(p) {
 }
 
 async function guardar() {
+  errores.value = validar(formulario.value)
+  if (hayErrores(errores.value)) return
   const { id, ...datos } = formulario.value
   datos.tipo_personal_id = tipoFijoId
   guardando.value = true
@@ -77,7 +99,11 @@ async function guardar() {
     formulario.value = null
     cargar(paginacion.value.page)
   } catch (e) {
-    notifyApiError(e)
+    // Si la API informa errores de campos del formulario, van junto a cada campo
+    const deApi = erroresDeApi(e.errors)
+    if (deApi.dni_existente) deApi.dni = deApi.dni_existente
+    if (CAMPOS.some((c) => deApi[c])) errores.value = deApi
+    else notifyApiError(e)
   } finally {
     guardando.value = false
   }
@@ -91,7 +117,13 @@ async function confirmarEliminar() {
     aEliminar.value = null
     cargar(paginacion.value.page)
   } catch (e) {
-    notifyApiError(e)
+    // 409: la ficha cambió: se cierra el aviso y se recarga la lista
+    notifyApiError(e, {
+      onConflict: () => {
+        aEliminar.value = null
+        cargar(paginacion.value.page)
+      },
+    })
   } finally {
     guardando.value = false
   }
@@ -156,25 +188,29 @@ onMounted(async () => {
       :titulo="formulario?.id ? 'Editar personal' : 'Nuevo personal'"
       @cerrar="formulario = null"
     >
-      <form v-if="formulario" class="formulario" @submit.prevent="guardar">
+      <form v-if="formulario" class="formulario" novalidate @submit.prevent="guardar">
         <div class="form-group">
           <label for="p-dni">DNI</label>
-          <input id="p-dni" v-model="formulario.dni" type="text" inputmode="numeric" required />
+          <input id="p-dni" v-model="formulario.dni" type="text" inputmode="numeric" :aria-invalid="!!errores.dni" />
+          <p v-if="errores.dni" class="campo-error" role="alert">{{ errores.dni }}</p>
         </div>
         <div class="form-group">
           <label for="p-nombre">Nombre</label>
-          <input id="p-nombre" v-model="formulario.nombre" type="text" required />
+          <input id="p-nombre" v-model="formulario.nombre" type="text" :aria-invalid="!!errores.nombre" />
+          <p v-if="errores.nombre" class="campo-error" role="alert">{{ errores.nombre }}</p>
         </div>
         <div class="form-group">
           <label for="p-apellido">Apellido</label>
-          <input id="p-apellido" v-model="formulario.apellido" type="text" required />
+          <input id="p-apellido" v-model="formulario.apellido" type="text" :aria-invalid="!!errores.apellido" />
+          <p v-if="errores.apellido" class="campo-error" role="alert">{{ errores.apellido }}</p>
         </div>
         <div class="form-group">
           <label for="p-menu">Menú predeterminado</label>
-          <select id="p-menu" v-model="formulario.tipo_menu_id" required>
+          <select id="p-menu" v-model="formulario.tipo_menu_id" :aria-invalid="!!errores.tipo_menu">
             <option value="" disabled>Elegí un menú</option>
             <option v-for="m in tiposMenu" :key="m.id" :value="m.id">{{ m.nombre }}</option>
           </select>
+          <p v-if="errores.tipo_menu" class="campo-error" role="alert">{{ errores.tipo_menu }}</p>
         </div>
         <div class="filtros__acciones">
           <button type="submit" class="btn btn-primary" :disabled="guardando">
@@ -202,12 +238,12 @@ onMounted(async () => {
     </EstadoVacio>
     <template v-else>
       <div class="table-scroll">
-        <table class="tabla-compacta">
+        <table class="tabla-compacta tabla-personal">
           <thead>
             <tr>
               <th scope="col">Nombre y apellido</th>
               <th scope="col" class="mono">DNI</th>
-              <th scope="col">Menú predeterminado</th>
+              <th scope="col" class="col-menu">Menú</th>
               <th scope="col">Estado</th>
               <th scope="col">Acciones</th>
             </tr>
@@ -216,7 +252,7 @@ onMounted(async () => {
             <tr v-for="p in personas" :key="p.id">
               <td>{{ p.apellido }}, {{ p.nombre }}</td>
               <td class="mono is-muted">{{ p.dni }}</td>
-              <td>{{ p.tipo_menu ?? '—' }}</td>
+              <td class="col-menu">{{ p.tipo_menu ?? '—' }}</td>
               <td>
                 <span class="badge" :class="p.activo ? 'badge--success' : 'badge--neutral'">
                   {{ p.activo ? 'Activo' : 'Inactivo' }}
