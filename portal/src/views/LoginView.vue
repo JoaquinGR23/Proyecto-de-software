@@ -24,10 +24,13 @@ async function ingresar() {
     await ejecutarLogin()
     const auth = await import('../stores/auth').then(m => m.useAuthStore())
     const redirect = router.currentRoute.value.query.redirect
-    const target = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
-      ? redirect
-      : (auth.user?.rol ? initialRouteByRole[auth.user.rol] ?? 'home' : 'home')
-    router.push(target)
+    const isValidRedirect = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
+    if (isValidRedirect) {
+      router.push(redirect)
+    } else {
+      const routeName = auth.user?.rol ? initialRouteByRole[auth.user.rol] ?? 'home' : 'home'
+      router.push({ name: routeName })
+    }
   } catch (e) {
     if (e?.status === 401 || e?.status === 400 || e?.status === 403) {
       error.value = e.message
