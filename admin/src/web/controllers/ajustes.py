@@ -7,7 +7,7 @@ from src.core.services.ajuste_service import editar_ajustes
 
 ajustes_bp = Blueprint('ajustes_admin', __name__, url_prefix='/admin/ajustes')
 
-@ajustes_bp.route('/ajustes', methods=['GET'])
+@ajustes_bp.route('/', methods=['GET'])
 @login_required
 @admin_permission_required('ajustes', 'ver')
 def ajustes_form():
@@ -61,7 +61,7 @@ def ajustes_guardar():
         return render_template('admin/ajustes.html', ajustes=ajustes), 400
     except Exception:
         flash('Error interno al guardar los ajustes.', 'error')
-        return redirect(url_for('admin.ajustes_form'))
+        return redirect(url_for('ajustes_admin.ajustes_form'))
 
     return redirect(url_for('ajustes_admin.ajustes_form'))
 
