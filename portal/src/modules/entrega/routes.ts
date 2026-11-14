@@ -6,7 +6,7 @@ export const entregaRoutes = [
     path: '/kiosco',
     name: 'kiosco',
     component: KioscoEntregaView,
-    meta: { title: 'Modo Kiosco - Comedor', roles: ['Sector Comedor'] },
+    meta: { title: 'Comedor', roles: ['Sector Comedor'] },
   },
 ]
 

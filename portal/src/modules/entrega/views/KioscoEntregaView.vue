@@ -8,6 +8,8 @@ import { notifyApiError } from '../../../shared/notifyApiError'
 import { formatDate } from '../../../shared/formatDate'
 import { entregaService } from '../services/entregaService'
 import TecladoNumerico from '../components/TecladoNumerico.vue'
+import { logout } from '../../../services/auth'
+
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -22,6 +24,16 @@ function obtenerHoyIso() {
 }
 
 const fechaHoy = ref(obtenerHoyIso())
+function obtenerHoraActual() {
+  const d = new Date()
+  const hh = String(d.getHours()).padStart(2, '0')
+  const mm = String(d.getMinutes()).padStart(2, '0')
+  return `${hh}:${mm}`
+}
+
+const horaActual = ref(obtenerHoraActual())
+let relojInterval = null
+
 const COMIDAS = ['desayuno', 'almuerzo', 'merienda', 'cena']
 const comidaActual = ref('almuerzo')
 
@@ -40,6 +52,17 @@ function reiniciarInactividad() {
 }
 
 const modoBusqueda = ref('dni')
+
+const tipoRetiro = ref('individual') // 'individual' | 'grupal'
+
+function cambiarTipoRetiro(nuevoTipo) {
+  reiniciarInactividad()
+  if (tipoRetiro.value === nuevoTipo) return
+  limpiarPantalla()
+  tipoRetiro.value = nuevoTipo
+  modoBusqueda.value = nuevoTipo === 'grupal' ? 'sector' : 'dni'
+}
+
 const inputDni = ref('')
 const inputNombre = ref('')
 const sectorSeleccionado = ref('')
@@ -60,12 +83,50 @@ const modalActivo = ref(null)
 const entregasTurno = ref([])
 const resumenDia = ref([])
 
-function detectarComidaPorHora() {
-  const h = new Date().getHours()
+function horaAMinutos(hhmm) {
+  if (!hhmm || typeof hhmm !== 'string') return null
+  const [h, m] = hhmm.split(':').map(Number)
+  if (Number.isNaN(h) || Number.isNaN(m)) return null
+  return h * 60 + m
+}
+
+function detectarComidaConConfig(configData) {
+  const ahora = new Date()
+  const minsActual = ahora.getHours() * 60 + ahora.getMinutes()
+  const horarios = configData?.horarios_comidas || configData?.horarios || configData
+
+  if (horarios && typeof horarios === 'object') {
+    for (const comida of COMIDAS) {
+      const rango = horarios[comida]
+      if (!rango) continue
+      const inicio = horaAMinutos(rango.inicio || rango.desde || horarios[`${comida}_inicio`])
+      const fin = horaAMinutos(rango.fin || rango.hasta || horarios[`${comida}_fin`])
+
+      if (inicio !== null && fin !== null) {
+        if (inicio <= fin ? minsActual >= inicio && minsActual <= fin : minsActual >= inicio || minsActual <= fin) {
+          return comida
+        }
+      }
+    }
+  }
+
+  const h = ahora.getHours()
   if (h < 10) return 'desayuno'
   if (h < 15) return 'almuerzo'
   if (h < 19) return 'merienda'
   return 'cena'
+}
+
+function cambiarTurno(nuevoTurno) {
+  reiniciarInactividad()
+  if (comidaActual.value === nuevoTurno) return
+  if (carrito.value.length > 0) {
+    carrito.value = []
+    responsableId.value = null
+    avisos.info(`Se vació el retiro actual al cambiar al turno ${nuevoTurno}.`)
+  }
+  comidaActual.value = nuevoTurno
+  if (busquedaRealizada.value) ejecutarBusqueda()
 }
 
 function agruparPorPersona(filas) {
@@ -94,7 +155,10 @@ function agruparPorPersona(filas) {
 
 const { run: ejecutarBusqueda, loading: buscando } = useAsyncAction(async () => {
   reiniciarInactividad()
-  const params = { fecha: fechaHoy.value }
+  const params = { 
+    fecha: fechaHoy.value,
+    tipo_comida: comidaActual.value,
+   }
 
   if (modoBusqueda.value === 'dni') {
     if (!/^\d{7,8}$/.test(inputDni.value)) {
@@ -224,21 +288,45 @@ const { run: confirmarEntrega, loading: confirmando } = useAsyncAction(async () 
   }
 
   try {
+        await entregaService.registrarEntrega(payload)
+        avisos.exito('Entrega registrada correctamente.')
+        mostrarConfirmacion.value = false
+        setTimeout(() => {
+        limpiarPantalla()
+        }, 1500)
+    } catch (e) {
+        if (e?.status === 409) {
+        avisos.error(e.message || 'Una de las comidas seleccionadas ya fue entregada.')
+        mostrarConfirmacion.value = false
+        ejecutarBusqueda()
+        } else {
+        notifyApiError(e)
+        }
+    }
+})
+
+const { run: entregarIndividualDirecto, loading: entregandoDirecto } = useAsyncAction(async (persona, comidaObj) => {
+  reiniciarInactividad()
+  if (!comidaObj || comidaObj.entregado) return
+
+  const payload = {
+    detalle_pedido_ids: [comidaObj.detalle_id],
+    responsable_id: persona.id,
+  }
+
+  try {
     await entregaService.registrarEntrega(payload)
-    avisos.exito('Entrega registrada correctamente.')
-    mostrarConfirmacion.value = false
+    avisos.exito(`Vianda entregada a ${persona.nombre_completo}.`)
     setTimeout(() => {
       limpiarPantalla()
     }, 1500)
   } catch (e) {
     notifyApiError(e, {
-      onConflict: () => {
-        mostrarConfirmacion.value = false
-        ejecutarBusqueda()
-      },
+      onConflict: () => ejecutarBusqueda(),
     })
   }
 })
+
 
 function limpiarPantalla() {
   inputDni.value = ''
@@ -277,8 +365,8 @@ const { run: abrirModalResumen, loading: cargandoResumen } = useAsyncAction(asyn
   }
 })
 
-function cerrarSesion() {
-  auth.clearSession()
+async function cerrarSesion() {
+  await logout()
   router.push({ name: 'login' })
 }
 
@@ -292,22 +380,33 @@ async function chequearConexion() {
 }
 
 onMounted(async () => {
-  comidaActual.value = detectarComidaPorHora()
   reiniciarInactividad()
+
+  try {
+    const resConfig = await entregaService.obtenerConfiguracion()
+    comidaActual.value = detectarComidaConConfig(resConfig?.data || resConfig)
+  } catch {
+    comidaActual.value = detectarComidaConConfig(null)
+  }
 
   try {
     const resSectores = await entregaService.listarSectores()
     sectores.value = Array.isArray(resSectores) ? resSectores : resSectores?.data || []
-  } catch {
-    // Si falla sectores, no bloquea el kiosco por DNI
-  }
+  } catch {}
 
   healthInterval = setInterval(chequearConexion, 30000)
+  
+  relojInterval = setInterval(() => {
+    horaActual.value = obtenerHoraActual()
+    fechaHoy.value = obtenerHoyIso() // Por si cambia el día a las 00:00 en turno noche
+    }, 1000)
 })
+
 
 onUnmounted(() => {
   clearTimeout(inactivityTimer)
   clearInterval(healthInterval)
+  clearInterval(relojInterval)
 })
 </script>
 <template>
@@ -317,33 +416,51 @@ onUnmounted(() => {
     </div>
 
     <header class="kiosco-header">
-      <div class="header-izq">
-        <span class="badge-fecha">📅 {{ formatDate(fechaHoy) }}</span>
-        <div class="selector-turno">
-          <label for="turno-select">Turno:</label>
-          <select id="turno-select" v-model="comidaActual" class="select-turno">
-            <option v-for="c in COMIDAS" :key="c" :value="c">
-              {{ c.charAt(0).toUpperCase() + c.slice(1) }}
-            </option>
-          </select>
+    <div class="header-izq">
+        <div class="kiosco-brand">
+        <strong>Sector Comedor</strong>
+        <span>Entrega de Pedidos</span>
         </div>
-      </div>
+        <div class="pills-turno">
+        <button
+            v-for="c in COMIDAS"
+            :key="c"
+            type="button"
+            :class="['pill-turno', { activo: comidaActual === c }]"
+            @click="cambiarTurno(c)"
+        >
+            {{ c.charAt(0).toUpperCase() + c.slice(1) }}
+        </button>
+        </div>
+    </div>
 
-      <div class="header-der">
-        <button type="button" class="btn-header" @click="abrirModalEntregas">
-          📋 Entregas del turno
-        </button>
-        <button type="button" class="btn-header" @click="abrirModalResumen">
-          📊 Totales del día
-        </button>
-        <button type="button" class="btn-header btn-salir" @click="cerrarSesion">
-          Salir
-        </button>
-      </div>
+    <div class="header-der">
+        <span class="badge-fecha">📅 {{ formatDate(fechaHoy) }} · 🕒 {{ horaActual }} hs</span>
+        <button type="button" class="btn-header" @click="abrirModalEntregas">📋 Entregas del turno</button>
+        <button type="button" class="btn-header" @click="abrirModalResumen">📊 Totales del día</button>
+        <button type="button" class="btn-header btn-salir" @click="cerrarSesion">Salir</button>
+    </div>
     </header>
 
     <main class="kiosco-main">
       <section class="panel-busqueda">
+        <div class="selector-modo-retiro">
+            <button
+                type="button"
+                :class="['btn-modo', { activo: tipoRetiro === 'individual' }]"
+                @click="cambiarTipoRetiro('individual')"
+            >
+                👤 Persona individual
+            </button>
+            <button
+                type="button"
+                :class="['btn-modo', { activo: tipoRetiro === 'grupal' }]"
+                @click="cambiarTipoRetiro('grupal')"
+            >
+                👥 Retiro múltiple / Grupo
+            </button>
+        </div>
+
         <div class="tabs-busqueda">
           <button
             type="button"
@@ -414,52 +531,53 @@ onUnmounted(() => {
             </button>
           </div>
 
-          <article v-for="grupo in personasEncontradas" :key="grupo.persona.id" class="card-persona">
-            <div class="persona-info">
-              <strong>{{ grupo.persona.nombre_completo }}</strong>
-              <span>DNI: {{ grupo.persona.dni }} · {{ grupo.persona.sector }}</span>
-            </div>
-
-            <div class="grid-comidas">
-              <div
-                v-for="c in COMIDAS"
-                :key="c"
-                :class="[
-                  'chip-comida',
-                  !grupo.comidas[c]
-                    ? 'estado-no-autorizada'
-                    : grupo.comidas[c].entregado
-                      ? 'estado-entregada'
-                      : estaEnCarrito(grupo.comidas[c].detalle_id)
-                        ? 'estado-seleccionada'
-                        : 'estado-pendiente',
-                ]"
-                @click="toggleComidaCarrito(grupo.persona, grupo.comidas[c])"
-              >
-                <div class="chip-titulo">
-                  <span v-if="!grupo.comidas[c]">⛔</span>
-                  <span v-else-if="grupo.comidas[c].entregado">✔️</span>
-                  <span v-else-if="estaEnCarrito(grupo.comidas[c].detalle_id)">☑️</span>
-                  <span v-else>🟢</span>
-                  <strong>{{ c.toUpperCase() }}</strong>
+            <article
+            v-for="grupo in personasEncontradas"
+            :key="grupo.persona.id"
+            :class="[
+                'card-persona-unica',
+                !grupo.comidas[comidaActual]
+                ? 'borde-no-autorizada'
+                : grupo.comidas[comidaActual].entregado
+                    ? 'borde-entregada'
+                    : estaEnCarrito(grupo.comidas[comidaActual].detalle_id)
+                    ? 'borde-seleccionada'
+                    : 'borde-pendiente',
+            ]"
+            @click="toggleComidaCarrito(grupo.persona, grupo.comidas[comidaActual])"
+            >
+                <div class="persona-datos">
+                    <strong>{{ grupo.persona.nombre_completo }}</strong>
+                    <span>{{ grupo.persona.sector }} · DNI {{ grupo.persona.dni }}</span>
                 </div>
 
-                <div v-if="!grupo.comidas[c]" class="chip-detalle">No autorizada</div>
-                <template v-else>
-                  <div class="chip-menu">Menú: {{ grupo.comidas[c].tipo_menu }}</div>
-                  <div class="chip-detalle">
-                    {{
-                      grupo.comidas[c].entregado
-                        ? 'Ya entregada'
-                        : estaEnCarrito(grupo.comidas[c].detalle_id)
-                          ? 'Seleccionada'
-                          : 'Autorizada pendiente'
-                    }}
-                  </div>
-                </template>
-              </div>
-            </div>
-          </article>
+                <div class="persona-badges">
+                    <span v-if="!grupo.comidas[comidaActual]" class="badge-estado estado-no-autorizada">
+                    ⛔ No autorizada
+                    </span>
+                    <template v-else>
+                    <span v-if="grupo.comidas[comidaActual].entregado" class="badge-estado estado-entregada">
+                        ✔️ Ya entregada
+                    </span>
+                    <span v-else-if="estaEnCarrito(grupo.comidas[comidaActual].detalle_id)" class="badge-estado estado-seleccionada">
+                        ☑️ Agregada al retiro
+                    </span>
+                    <span v-else class="badge-estado estado-pendiente">
+                        ✓ Autorizado ({{ comidaActual }})
+                    </span>
+                    <span class="badge-menu">{{ grupo.comidas[comidaActual].tipo_menu }}</span>
+                    <button
+                        v-if="tipoRetiro === 'individual' && grupo.comidas[comidaActual] && !grupo.comidas[comidaActual].entregado"
+                        type="button"
+                        class="btn-entregar-directo"
+                        :disabled="entregandoDirecto"
+                        @click.stop="entregarIndividualDirecto(grupo.persona, grupo.comidas[comidaActual])"
+                        >
+                        {{ entregandoDirecto ? 'Entregando...' : '✓ Entregar vianda' }}
+                    </button>
+                    </template>
+                </div>
+            </article>
         </div>
       </section>
 
@@ -676,6 +794,7 @@ onUnmounted(() => {
   border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
+  min-height:48px;
 }
 .btn-salir {
   background: #991b1b;
@@ -742,6 +861,7 @@ onUnmounted(() => {
   border-radius: 8px;
   font-size: 1rem;
   width: 100%;
+  min-height: 48px;
 }
 .btn-primario {
   background: #0f766e;
@@ -945,4 +1065,117 @@ onUnmounted(() => {
   color: #64748b;
   padding: 24px 12px;
 }
+.kiosco-brand {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.kiosco-brand span {
+  font-size: 0.8rem;
+  opacity: 0.9;
+}
+.pills-turno {
+  display: flex;
+  background: #115e59;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 4px;
+}
+.pill-turno {
+  background: transparent;
+  color: #ccfbf1;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pill-turno.activo {
+  background: white;
+  color: #0f766e;
+}
+.card-persona-unica {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 2px solid #e2e8f0;
+  background: #ffffff;
+}
+.persona-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.persona-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.badge-estado {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.badge-menu {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 600;
+  font-size: 0.85rem;
+  border: 1px solid #cbd5e1;
+}
+.borde-pendiente {
+  border-color: #22c55e;
+  cursor: pointer;
+}
+.borde-seleccionada {
+  border-color: #eab308;
+  background: #fefce8;
+  cursor: pointer;
+}
+.borde-entregada,
+.borde-no-autorizada {
+  opacity: 0.8;
+  cursor: not-allowed;
+}
+.kiosco-main.modo-una-columna {
+  grid-template-columns: 1fr;
+  max-width: 780px;
+  width: 100%;
+  margin: 0 auto;
+}
+.selector-modo-retiro {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.btn-modo {
+  flex: 1;
+  padding: 12px;
+  border-radius: 10px;
+  border: 2px solid #cbd5e1;
+  background: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-modo.activo {
+  background: #0f766e;
+  color: white;
+  border-color: #0f766e;
+}
+.btn-entregar-directo {
+  background: #0f766e;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 </style>

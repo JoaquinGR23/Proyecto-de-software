@@ -11,18 +11,18 @@ export const entregaService = {
     if (params.tipo_comida) query.append('tipo_comida', params.tipo_comida)
     if (params.solo_pendientes) query.append('solo_pendientes', 'true')
 
-    return apiFetch(`/api/v1/authorized-meals?${query.toString()}`)
+    return apiFetch(`/authorized-meals?${query.toString()}`)
   },
 
   // Consulta las comidas de una persona puntual en una fecha
   obtenerComidasPersona(personId, fecha) {
     const query = fecha ? `?fecha=${fecha}` : ''
-    return apiFetch(`/api/v1/authorized-meals/${personId}${query}`)
+    return apiFetch(`/authorized-meals/${personId}${query}`)
   },
 
   // Registra una entrega simple o múltiple
   registrarEntrega(payload) {
-    return apiFetch('/api/v1/deliveries', {
+    return apiFetch('/deliveries', {
       method: 'POST',
       body: payload,
     })
@@ -34,7 +34,7 @@ export const entregaService = {
     if (params.fecha) query.append('fecha', params.fecha)
     if (params.tipo_comida) query.append('tipo_comida', params.tipo_comida)
     if (params.page) query.append('page', params.page)
-    return apiFetch(`/api/v1/deliveries?${query.toString()}`)
+    return apiFetch(`/deliveries?${query.toString()}`)
   },
 
   // Obtiene totales autorizados vs entregados por comida y menú
@@ -42,21 +42,26 @@ export const entregaService = {
     const query = new URLSearchParams()
     if (fecha) query.append('fecha', fecha)
     if (tipoComida) query.append('tipo_comida', tipoComida)
-    return apiFetch(`/api/v1/deliveries/summary?${query.toString()}`)
+    return apiFetch(`/deliveries/summary?${query.toString()}`)
   },
 
   // Lista sectores activos para el filtro de retiro por sector
   listarSectores() {
-    return apiFetch('/api/v1/sectors')
+    return apiFetch('/sectors')
   },
 
   // Obtiene horarios de comidas configurados
   obtenerConfiguracion() {
-    return apiFetch('/api/v1/configuration')
+    return apiFetch('/configuration')
   },
 
-  // Verifica estado de conexión con la API
-  verificarHealth() {
-    return apiFetch('/api/v1/sectors')
+  // Verifica estado de conexión con la API (con fallback si /health aún no existe)
+  async verificarHealth() {
+    try {
+      return await apiFetch('/health')
+    } catch {
+      return await apiFetch('/sectors')
+    }
   },
+
 }
