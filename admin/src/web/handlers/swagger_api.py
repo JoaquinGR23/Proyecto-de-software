@@ -100,6 +100,8 @@ def swagger_spec():
                 "get": {
                     "tags": ["Usuarios y sistema"],
                     "summary": "Verificar estado de la API",
+                    "security": [],
+                    "description": "Endpoint público, sin token. Responde 200 mientras el servidor esté funcionando y sirve para verificar que hay conexión con la API. No indica si el sitio está habilitado; para eso se consulta /configuration. También responde 200 en modo mantenimiento.",
                     "responses": {"200": {"description": "API Activa"}}
                 }
             },
@@ -1522,6 +1524,8 @@ def swagger_spec():
                 "get": {
                     "tags": ["Sectores y datos generales"],
                     "summary": "Consultar los parámetros generales del sistema",
+                    "security": [],
+                    "description": "Endpoint público. Siempre responde 200, incluso en mantenimiento. Si no existe configuración guardada se devuelven valores por defecto. Las horas están en formato HH:MM 24h. Cada franja incluye la hora de inicio y NO incluye la de fin: inicio <= hora < fin. horario_corte es la hora límite del día anterior para pedidos del día siguiente.",
                     "responses": {
                         "200": {
                             "description": "Parámetros generales obtenidos con éxito",
@@ -1530,15 +1534,49 @@ def swagger_spec():
                                     "schema": {
                                         "type": "object",
                                         "properties": {
-                                            "items_por_pagina": {"type": "integer", "example": 10},
-                                            "sitio_deshabilitado": {"type": "boolean", "example": False},
-                                            "mensaje_mantenimiento": {"type": "string", "example": "El sitio se encuentra en mantenimiento."}
+                                            "items_por_pagina": {"type": "integer", "example": 25, "description": "Cantidad de ítems por página en listados"},
+                                            "sitio_deshabilitado": {"type": "boolean", "example": False, "description": "Indica si el sitio está en modo mantenimiento"},
+                                            "mensaje_mantenimiento": {"type": "string", "example": "El sitio se encuentra en mantenimiento. Por favor, vuelva más tarde.", "description": "Mensaje mostrado a usuarios cuando el sitio está deshabilitado"},
+                                            "horarios_comidas": {
+                                                "type": "object",
+                                                "description": "Franjas horarias de comidas. Cada franja incluye inicio y excluye fin: inicio <= hora < fin, formato HH:MM",
+                                                "properties": {
+                                                    "desayuno": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "inicio": {"type": "string", "example": "07:00"},
+                                                            "fin": {"type": "string", "example": "09:00"}
+                                                        }
+                                                    },
+                                                    "almuerzo": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "inicio": {"type": "string", "example": "12:00"},
+                                                            "fin": {"type": "string", "example": "14:00"}
+                                                        }
+                                                    },
+                                                    "merienda": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "inicio": {"type": "string", "example": "16:00"},
+                                                            "fin": {"type": "string", "example": "17:30"}
+                                                        }
+                                                    },
+                                                    "cena": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "inicio": {"type": "string", "example": "20:00"},
+                                                            "fin": {"type": "string", "example": "21:30"}
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "horario_corte": {"type": "string", "example": "18:00", "description": "Hora límite del día anterior para pedidos del día siguiente. Formato HH:MM"}
                                         }
                                     }
                                 }
                             }
-                        },
-                        "401": {"description": "No autorizado (token no enviado o inválido)"}
+                        }
                     }
                 }
             },

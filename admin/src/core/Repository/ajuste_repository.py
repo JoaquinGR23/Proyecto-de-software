@@ -1,7 +1,20 @@
 from src.core.database import db
 from src.core.models.ajuste import Ajustes
 
-CAMPOS_PERMITIDOS = {"items_por_pagina", "sitio_deshabilitado", "mensaje_mantenimiento"}
+CAMPOS_PERMITIDOS = {
+    "items_por_pagina",
+    "sitio_deshabilitado",
+    "mensaje_mantenimiento",
+    "desayuno_inicio",
+    "desayuno_fin",
+    "almuerzo_inicio",
+    "almuerzo_fin",
+    "merienda_inicio",
+    "merienda_fin",
+    "cena_inicio",
+    "cena_fin",
+    "horario_corte",
+}
 
 
 def obtener_ajustes() -> Ajustes | None:

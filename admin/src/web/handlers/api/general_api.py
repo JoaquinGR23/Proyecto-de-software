@@ -42,19 +42,34 @@ def listar_tipos_personal_api():
     return jsonify(resultado), 200
 
 @general_api_bp.route('/configuration', methods=['GET'])
-@token_requerido
 def get_configuration():
     """Devuelve los parámetros generales del sistema."""
     ajustes = obtener_ajustes()
+    def fmt(t):
+        return t.strftime("%H:%M") if t else "00:00"
     if ajustes is None:
         return jsonify({
             "items_por_pagina": 25,
             "sitio_deshabilitado": False,
-            "mensaje_mantenimiento": "El sitio se encuentra en mantenimiento. Por favor, vuelva más tarde."
+            "mensaje_mantenimiento": "El sitio se encuentra en mantenimiento. Por favor, vuelva más tarde.",
+            "horarios_comidas": {
+                "desayuno": {"inicio": "07:00", "fin": "09:00"},
+                "almuerzo": {"inicio": "12:00", "fin": "14:00"},
+                "merienda": {"inicio": "16:00", "fin": "17:30"},
+                "cena": {"inicio": "20:00", "fin": "21:30"}
+            },
+            "horario_corte": "18:00"
         }), 200
 
     return jsonify({
         "items_por_pagina": ajustes.items_por_pagina,
         "sitio_deshabilitado": ajustes.sitio_deshabilitado,
-        "mensaje_mantenimiento": ajustes.mensaje_mantenimiento
+        "mensaje_mantenimiento": ajustes.mensaje_mantenimiento,
+        "horarios_comidas": {
+            "desayuno": {"inicio": fmt(ajustes.desayuno_inicio), "fin": fmt(ajustes.desayuno_fin)},
+            "almuerzo": {"inicio": fmt(ajustes.almuerzo_inicio), "fin": fmt(ajustes.almuerzo_fin)},
+            "merienda": {"inicio": fmt(ajustes.merienda_inicio), "fin": fmt(ajustes.merienda_fin)},
+            "cena": {"inicio": fmt(ajustes.cena_inicio), "fin": fmt(ajustes.cena_fin)}
+        },
+        "horario_corte": fmt(ajustes.horario_corte)
     }), 200

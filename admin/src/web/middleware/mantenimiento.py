@@ -6,8 +6,8 @@ PRIVADO_EXCEPTED_ENDPOINTS = {
     "auth.login",
     "auth.authenticate",
     "auth.logout",
-    "admin.ajustes_form",
-    "admin.ajustes_guardar",
+    "ajustes_admin.ajustes_form",
+    "ajustes_admin.ajustes_guardar",
 }
 
 
@@ -46,9 +46,9 @@ def registrar_mantenimiento_middleware(app):
         # Mantenimiento activo: comportamiento app privada
         if es_admin:
             # Admin autenticado: redirige a ajustes con flash (salvo que ya esté en ajustes)
-            if request.endpoint not in {"admin.ajustes_form", "admin.ajustes_guardar"}:
+            if request.endpoint not in {"ajustes_admin.ajustes_form", "ajustes_admin.ajustes_guardar"}:
                 flash("El sitio está en mantenimiento. Podés reactivarlo desde acá.", "warning")
-                return redirect(url_for("admin.ajustes_form"))
+                return redirect(url_for("ajustes_admin.ajustes_form"))
             return None  # Ya está en ajustes_form/guardar, deja pasar
 
         # Sin sesión o usuario no admin: muestra página de mantenimiento 503

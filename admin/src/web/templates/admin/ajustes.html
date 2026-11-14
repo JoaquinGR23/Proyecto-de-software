@@ -7,32 +7,85 @@
 {% block content %}
 <div class="card">
   <form method="post" class="form-grid" novalidate>
-
-    <!-- Items por página -->
-    <div class="form-group">
-      <label for="items_por_pagina">Items por página <span class="required">*</span></label>
-      <input type="number" id="items_por_pagina" name="items_por_pagina" 
-             value="{{ ajustes.items_por_pagina if ajustes else 25 }}" 
-             min="1" max="25" required>
-      <span class="form-hint">Número de elementos que se muestran por página en los listados (1-25)</span>
+    <!-- General -->
+    <div class="form-group" style="grid-column: span 2;">
+      <div class="section-header section-general">General</div>
     </div>
 
-    <!-- Sitio deshabilitado -->
-    <div class="form-group form-group--checkbox">
+    <div class="form-group {% if errors.get('items_por_pagina') %}has-error{% endif %}">
+      <label for="items_por_pagina">Items por página <span class="required">*</span></label>
+      <input type="number" id="items_por_pagina" name="items_por_pagina"
+             value="{{ form_data.get('items_por_pagina') or (ajustes.items_por_pagina if ajustes else 25) }}"
+             min="1" max="25" required>
+      <span class="form-hint">Número de elementos que se muestran por página en los listados (1-25)</span>
+      {% if errors.get('items_por_pagina') %}<span class="error">{{ errors['items_por_pagina'] }}</span>{% endif %}
+    </div>
+
+    <div class="form-group form-group--checkbox" style="grid-column: span 2;">
       <label class="checkbox-label">
-        <input type="checkbox" id="sitio_deshabilitado" name="sitio_deshabilitado" 
-               {% if ajustes and ajustes.sitio_deshabilitado %}checked{% endif %}>
+        <input type="checkbox" id="sitio_deshabilitado" name="sitio_deshabilitado"
+               {% if form_data.get('sitio_deshabilitado') or (ajustes and ajustes.sitio_deshabilitado) %}checked{% endif %}>
         <span class="checkbox-custom"></span>
         <span class="checkbox-text">Sitio en mantenimiento (deshabilitado para usuarios no administradores)</span>
       </label>
       <span class="form-hint">Al activar, solo los administradores y la pantalla de ajustes podrán acceder al sistema.</span>
     </div>
 
-    <!-- Mensaje de mantenimiento -->
-    <div class="form-group">
+    <div class="form-group {% if errors.get('mensaje_mantenimiento') %}has-error{% endif %}" style="grid-column: span 2;">
       <label for="mensaje_mantenimiento">Mensaje de mantenimiento <span class="required">*</span></label>
-      <textarea id="mensaje_mantenimiento" name="mensaje_mantenimiento" rows="4" required>{{ ajustes.mensaje_mantenimiento if ajustes else 'El sitio se encuentra en mantenimiento. Por favor, vuelva más tarde.' }}</textarea>
+      <textarea id="mensaje_mantenimiento" name="mensaje_mantenimiento" rows="4" required>{{ form_data.get('mensaje_mantenimiento') or (ajustes.mensaje_mantenimiento if ajustes else 'El sitio se encuentra en mantenimiento. Por favor, vuelva más tarde.') }}</textarea>
       <span class="form-hint">Mensaje que verán los usuarios cuando el sitio esté en modo mantenimiento.</span>
+      {% if errors.get('mensaje_mantenimiento') %}<span class="error">{{ errors['mensaje_mantenimiento'] }}</span>{% endif %}
+    </div>
+
+    <!-- Horarios de comidas -->
+    <div class="form-group" style="grid-column: span 2;">
+      <div class="section-header section-comidas">Horarios de comidas</div>
+    </div>
+
+    <div class="form-group" style="grid-column: span 2;">
+      <div class="form-hint" style="margin-bottom:1rem;">
+        Cada franja incluye la hora de inicio y no incluye la de fin. Si una comida termina a las 09:00 y la siguiente empieza a las 09:00, es válido: a las 09:00 en punto corresponde a la siguiente. Las franjas no pueden superponerse.
+      </div>
+    </div>
+
+    {% set comidas = [
+      ('desayuno','Desayuno','07:00','09:00'),
+      ('almuerzo','Almuerzo','12:00','14:00'),
+      ('merienda','Merienda','16:00','17:30'),
+      ('cena','Cena','20:00','21:30')
+    ] %}
+    {% for nombre, label, def_ini, def_fin in comidas %}
+    <div class="form-group" style="grid-column: span 2;">
+      <div class="meal-tag meal-{{ nombre }}">{{ label }}</div>
+      <div style="display:flex; gap:20px; align-items:flex-start;">
+        <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
+          <label for="{{ nombre }}_inicio">{{ label }} inicio <span class="required">*</span></label>
+          <input type="time" id="{{ nombre }}_inicio" name="{{ nombre }}_inicio" required
+                 value="{{ form_data.get(nombre~'_inicio') or (ajustes and ajustes[ nombre ~ '_inicio'] and ajustes[ nombre ~ '_inicio'].strftime('%H:%M') ) or def_ini }}">
+          {% if errors.get(nombre~'_inicio') %}<span class="error">{{ errors[nombre~'_inicio'] }}</span>{% endif %}
+        </div>
+        <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
+          <label for="{{ nombre }}_fin">{{ label }} fin <span class="required">*</span></label>
+          <input type="time" id="{{ nombre }}_fin" name="{{ nombre }}_fin" required
+                 value="{{ form_data.get(nombre~'_fin') or (ajustes and ajustes[ nombre ~ '_fin'] and ajustes[ nombre ~ '_fin'].strftime('%H:%M') ) or def_fin }}">
+          {% if errors.get(nombre~'_fin') %}<span class="error">{{ errors[nombre~'_fin'] }}</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- Horario de corte -->
+    <div class="form-group" style="grid-column: span 2;">
+      <div class="section-header section-corte">Horario de corte</div>
+    </div>
+
+    <div class="form-group {% if errors.get('horario_corte') %}has-error{% endif %}" style="grid-column: span 2;">
+      <label for="horario_corte">Horario de corte <span class="required">*</span></label>
+      <input type="time" id="horario_corte" name="horario_corte" required
+             value="{{ form_data.get('horario_corte') or (ajustes and ajustes.horario_corte and ajustes.horario_corte.strftime('%H:%M')) or '18:00' }}">
+      <span class="form-hint">Hora límite del día anterior para pedidos del día siguiente.</span>
+      {% if errors.get('horario_corte') %}<span class="error">{{ errors['horario_corte'] }}</span>{% endif %}
     </div>
 
     <div class="form-actions">
