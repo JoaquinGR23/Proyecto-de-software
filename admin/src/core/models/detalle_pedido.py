@@ -1,5 +1,5 @@
 from src.core.database import Base
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey, UniqueConstraint
 
 class DetallePedido(Base):
@@ -14,6 +14,7 @@ class DetallePedido(Base):
     condicion: Mapped[str] = mapped_column(nullable=False)
     autorizado: Mapped[bool] = mapped_column(nullable=False, default=False)
 
+    persona: Mapped["Personal"] = relationship(lazy="joined")
     __table_args__ = (
         UniqueConstraint("pedido_id", "persona_id", "tipo_comida", name="uq_detalle_pedido_persona_comida"),
     )

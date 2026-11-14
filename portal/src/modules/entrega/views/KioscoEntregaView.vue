@@ -51,6 +51,11 @@ function reiniciarInactividad() {
   }, 60000)
 }
 
+function capitalizar(texto) {
+  if (!texto) return ''
+  return texto.charAt(0).toUpperCase() + texto.slice(1).toLowerCase()
+}
+
 const modoBusqueda = ref('dni')
 
 const tipoRetiro = ref('individual') // 'individual' | 'grupal'
@@ -82,6 +87,25 @@ const mostrarConfirmacion = ref(false)
 const modalActivo = ref(null)
 const entregasTurno = ref([])
 const resumenDia = ref([])
+const filtroComidaResumen = ref('todas')
+const filtroMenuResumen = ref('todos')
+
+const menusDisponiblesResumen = computed(() => {
+  const setMenus = new Set(resumenDia.value.map((f) => f.menu).filter(Boolean))
+  return Array.from(setMenus)
+})
+
+const resumenDiaFiltrado = computed(() => {
+  return resumenDia.value.filter((f) => {
+    const okComida =
+      filtroComidaResumen.value === 'todas' ||
+      f.comida?.toLowerCase() === filtroComidaResumen.value
+    const okMenu =
+      filtroMenuResumen.value === 'todos' ||
+      f.menu === filtroMenuResumen.value
+    return okComida && okMenu
+  })
+})
 
 function horaAMinutos(hhmm) {
   if (!hhmm || typeof hhmm !== 'string') return null
@@ -357,6 +381,9 @@ const { run: abrirModalEntregas, loading: cargandoEntregas } = useAsyncAction(as
 
 const { run: abrirModalResumen, loading: cargandoResumen } = useAsyncAction(async () => {
   modalActivo.value = 'resumen'
+  filtroComidaResumen.value = 'todas'
+  filtroMenuResumen.value = 'todos'
+  modalActivo.value = 'resumen'
   try {
     const res = await entregaService.obtenerResumenDia(fechaHoy.value)
     resumenDia.value = res?.data?.reporte || []
@@ -520,7 +547,7 @@ onUnmounted(() => {
         <div v-if="buscando" class="estado-vacio">Consultando autorizaciones...</div>
 
         <div v-else-if="busquedaRealizada && personasEncontradas.length === 0" class="estado-vacio">
-          No se encontraron comidas autorizadas para esta búsqueda hoy.
+            No se encontraron comidas autorizadas para la búsqueda ingresada en el turno <strong>{{ comidaActual }}</strong>.
         </div>
 
         <div v-else-if="personasEncontradas.length > 0" class="lista-resultados">
@@ -563,7 +590,7 @@ onUnmounted(() => {
                         ☑️ Agregada al retiro
                     </span>
                     <span v-else class="badge-estado estado-pendiente">
-                        ✓ Autorizado ({{ comidaActual }})
+                        ✓ Autorizado ({{ capitalizar(comidaActual) }})
                     </span>
                     <span class="badge-menu">{{ grupo.comidas[comidaActual].tipo_menu }}</span>
                     <button
@@ -657,7 +684,7 @@ onUnmounted(() => {
         <p>Verificá el detalle antes de registrar:</p>
         <ul class="resumen-confirmacion">
           <li v-for="item in carrito" :key="item.detalle_id">
-            <strong>{{ item.persona_nombre }}</strong> — {{ item.tipo_comida }} (Menú {{ item.tipo_menu }})
+            <strong>{{ item.persona_nombre }}</strong> — {{ capitalizar(item.tipo_comida) }} (Menú {{ item.tipo_menu }})
           </li>
         </ul>
         <p class="responsable-resumen">
@@ -685,68 +712,96 @@ onUnmounted(() => {
     <div v-if="modalActivo === 'entregas'" class="modal-backdrop">
       <div class="modal-card modal-ancho">
         <div class="modal-top">
-          <h3>Entregas realizadas ({{ comidaActual }} - {{ formatDate(fechaHoy) }})</h3>
+          <h3>Entregas realizadas ({{ capitalizar(comidaActual) }} - {{ formatDate(fechaHoy) }})</h3>
           <button type="button" class="btn-quitar" @click="modalActivo = null">✕</button>
         </div>
         <div v-if="cargandoEntregas">Cargando entregas...</div>
         <div v-else-if="entregasTurno.length === 0">No hay entregas registradas en este turno todavía.</div>
         <table v-else class="tabla-kiosco">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Hora</th>
-              <th>Responsable</th>
-              <th>Viandas entregadas</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="ent in entregasTurno" :key="ent.id">
-              <td>#{{ ent.id }}</td>
-              <td>{{ ent.entregado_en?.slice(11, 16) }} hs</td>
-              <td>
-                <span v-if="ent.responsable_tercero">
-                  {{ ent.responsable_tercero.nombre }} {{ ent.responsable_tercero.apellido }} (DNI {{ ent.responsable_tercero.dni }})
-                </span>
-                <span v-else>Personal ID #{{ ent.responsable_id }}</span>
-              </td>
-              <td>{{ ent.detalles_pedido_ids?.length || 1 }} vianda(s)</td>
-            </tr>
-          </tbody>
+            <thead>
+                <tr>
+                <th>ID</th>
+                <th>Hora</th>
+                <th>Responsable del retiro</th>
+                <th>Personas / Viandas</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="ent in entregasTurno" :key="ent.id">
+                    <td>#{{ ent.id }}</td>
+                        <td>{{ ent.entregado_en?.slice(11, 16) }} hs</td>
+                        <td>
+                            <span v-if="ent.responsable_tercero">
+                            {{ ent.responsable_tercero.nombre }} {{ ent.responsable_tercero.apellido }} (DNI {{ ent.responsable_tercero.dni }})
+                            </span>
+                            <span v-else>
+                            {{ ent.responsable_nombre_completo || `Personal ID #${ent.responsable_id}` }}
+                            </span>
+                        </td>
+                    <td>
+                        <span v-if="ent.personas && ent.personas.length > 0">
+                        {{ ent.personas.join(', ') }} ({{ ent.personas.length }})
+                        </span>
+                        <span v-else>{{ ent.detalles_pedido_ids?.length || 1 }} vianda(s)</span>
+                    </td>
+                </tr>
+            </tbody>
         </table>
+
       </div>
     </div>
 
     <div v-if="modalActivo === 'resumen'" class="modal-backdrop">
-      <div class="modal-card modal-ancho">
-        <div class="modal-top">
-          <h3>Totales del día ({{ formatDate(fechaHoy) }})</h3>
-          <button type="button" class="btn-quitar" @click="modalActivo = null">✕</button>
-        </div>
+        <div class="modal-card modal-ancho">
+            <div class="modal-top">
+            <h3>Totales del día ({{ formatDate(fechaHoy) }})</h3>
+            <button type="button" class="btn-quitar" @click="modalActivo = null">✕</button>
+            </div>
+
+            <div class="filtros-resumen">
+            <select v-model="filtroComidaResumen" class="select-filtro-kiosco" aria-label="Filtrar por comida">
+                <option value="todas">Comida: Todas</option>
+                <option v-for="c in COMIDAS" :key="c" :value="c">
+                {{ c.charAt(0).toUpperCase() + c.slice(1) }}
+                </option>
+            </select>
+
+            <select v-model="filtroMenuResumen" class="select-filtro-kiosco" aria-label="Filtrar por menú">
+                <option value="todos">Menú: Todos</option>
+                <option v-for="m in menusDisponiblesResumen" :key="m" :value="m">
+                {{ m }}
+                </option>
+            </select>
+            </div>
+
+
         <div v-if="cargandoResumen">Calculando totales...</div>
-        <div v-else-if="resumenDia.length === 0">No hay datos autorizados para hoy.</div>
-        <table v-else class="tabla-kiosco">
-          <thead>
-            <tr>
-              <th>Comida</th>
-              <th>Menú</th>
-              <th>Autorizados</th>
-              <th>Entregados</th>
-              <th>Pendientes</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(fila, idx) in resumenDia" :key="idx">
-              <td>{{ fila.comida }}</td>
-              <td>{{ fila.menu }}</td>
-              <td>{{ fila.total_autorizados }}</td>
-              <td>{{ fila.total_entregados }}</td>
-              <td>{{ fila.total_autorizados - fila.total_entregados }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <div v-else-if="resumenDiaFiltrado.length === 0">No hay datos autorizados para este filtro.</div>
+        <div v-else class="tabla-scroll">
+            <table class="tabla-kiosco">
+                <thead>
+                <tr>
+                    <th>Comida</th>
+                    <th>Menú</th>
+                    <th>Autorizados</th>
+                    <th>Entregados</th>
+                    <th>Pendientes</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr v-for="(fila, idx) in resumenDiaFiltrado" :key="idx">
+                    <td>{{ capitalizar(fila.comida) }}</td>
+                    <td>{{ fila.menu }}</td>
+                    <td><strong>{{ fila.total_autorizados }}</strong></td>
+                    <td>{{ fila.total_entregados }}</td>
+                    <td>{{ fila.total_autorizados - fila.total_entregados }}</td>
+                </tr>
+                </tbody>
+                    </table>
+            </div>
+        </div>
     </div>
-  </div>
+    </div>
 </template>
 
 <style scoped>
@@ -1028,7 +1083,7 @@ onUnmounted(() => {
   width: 100%;
 }
 .modal-ancho {
-  max-width: 720px;
+  max-width: 820px;
 }
 .modal-top {
   display: flex;
@@ -1049,7 +1104,9 @@ onUnmounted(() => {
 .tabla-kiosco th,
 .tabla-kiosco td {
   border-bottom: 1px solid #e2e8f0;
-  padding: 8px;
+  display: table-cell !important;
+  white-space: nowrap;
+  padding: 10px 12px;
   text-align: left;
 }
 .btn-quitar {
@@ -1177,5 +1234,62 @@ onUnmounted(() => {
   font-weight: 700;
   cursor: pointer;
 }
-
+.tabla-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.filtros-resumen {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.btn-filtro-sm {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-filtro-sm.activo {
+  background: #0f766e;
+  color: white;
+  border-color: #0f766e;
+}
+.modal-card {
+  box-sizing: border-box;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.tabla-kiosco {
+  width: 100%;
+  min-width: 0 !important;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.tabla-kiosco th,
+.tabla-kiosco td {
+  padding: 8px 6px;
+  white-space: normal;
+  word-break: break-word;
+}
+.filtros-resumen {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.select-filtro-kiosco {
+  flex: 1;
+  min-width: 160px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  font-size: 1rem;
+  font-weight: 600;
+}
 </style>

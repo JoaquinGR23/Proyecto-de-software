@@ -27,11 +27,24 @@ def api_listar_entregas():
 
     resultado = []
     for e in entregas:
+        resp_nombre = None
+        if e.responsable_id and getattr(e, 'responsable', None):
+            resp_nombre = f"{e.responsable.nombre} {e.responsable.apellido} (DNI {e.responsable.dni})"
+
+        personas_retiro = []
+        if hasattr(e, 'detalles_entrega'):
+            for d in e.detalles_entrega:
+                if getattr(d, 'detalle_pedido', None) and getattr(d.detalle_pedido, 'persona', None):
+                    p = d.detalle_pedido.persona
+                    personas_retiro.append(f"{p.nombre} {p.apellido}")
+
         resultado.append({
             "id": e.id,
             "entregado_en": e.entregado_en.isoformat() if e.entregado_en else None,
             "entregado_por": e.entregado_por,
             "responsable_id": e.responsable_id,
+            "responsable_nombre_completo": resp_nombre,
+            "personas": personas_retiro,
             "responsable_tercero": {
                 "dni": e.responsable_dni,
                 "nombre": e.responsable_nombre,
@@ -39,6 +52,7 @@ def api_listar_entregas():
             } if e.responsable_dni or e.responsable_nombre or e.responsable_apellido else None,
             "detalles_pedido_ids": [d.detalle_pedido_id for d in e.detalles_entrega] if hasattr(e, 'detalles_entrega') else []
         })
+
 
     per_page = obtener_items_por_pagina()
     return jsonify({
