@@ -3,7 +3,7 @@ from flask import Blueprint, render_template, redirect, url_for, request, flash,
 from src.core.services.session_service import login_required
 from src.core.services.permisos_service import admin_permission_required
 from src.core.Repository.ajuste_repository import obtener_ajustes
-from src.core.services.ajuste_service import editar_ajustes
+from src.core.services.ajuste_service import editar_ajustes, AjusteValidationError
 
 ajustes_bp = Blueprint('ajustes_admin', __name__, url_prefix='/admin/ajustes')
 
@@ -13,7 +13,7 @@ ajustes_bp = Blueprint('ajustes_admin', __name__, url_prefix='/admin/ajustes')
 def ajustes_form():
     """Muestra el formulario de ajustes del sistema."""
     ajustes = obtener_ajustes()
-    return render_template('admin/ajustes.html', ajustes=ajustes)
+    return render_template('admin/ajustes.html', ajustes=ajustes, errors={}, form_data={})
 
 @ajustes_bp.route('/', methods=['POST'])
 @login_required
@@ -55,10 +55,14 @@ def ajustes_guardar():
         )
 
         flash('Ajustes guardados correctamente.', 'success')
+    except AjusteValidationError as e:
+        flash('Hay campos con errores. Revisalos.', 'error')
+        ajustes = obtener_ajustes()
+        return render_template('admin/ajustes.html', ajustes=ajustes, errors=e.errors, form_data=request.form), 400
     except ValueError as e:
         flash(str(e), 'error')
         ajustes = obtener_ajustes()
-        return render_template('admin/ajustes.html', ajustes=ajustes), 400
+        return render_template('admin/ajustes.html', ajustes=ajustes, errors={}, form_data=request.form), 400
     except Exception:
         flash('Error interno al guardar los ajustes.', 'error')
         return redirect(url_for('ajustes_admin.ajustes_form'))

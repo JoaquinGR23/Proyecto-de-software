@@ -634,3 +634,41 @@ button.account-dropdown__item {
 .sidebar__brand--row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
 .sidebar__brand-group { display: flex; align-items: center; gap: 10px; }
 .sidebar__toggle { background: transparent; border: none; cursor: pointer; color: var(--navy-text-muted); font-size: 20px; display: flex; align-items: center; padding: 4px; margin-left: auto; }
+
+/* Errores de formulario */
+.form-group.has-error input,
+.form-group.has-error select,
+.form-group.has-error textarea {
+  border-color: var(--danger-fg);
+}
+.error {
+  color: var(--danger-fg);
+  font-size: 12.5px;
+  margin-top: 4px;
+}
+
+/* Distintivo de secciones en Ajustes */
+.section-header {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+  margin: 12px 0 8px 0;
+}
+.section-general { background: var(--accent-bg); color: var(--accent); }
+.section-comidas { background: var(--amber-bg); color: var(--amber-fg); }
+.section-corte { background: var(--success-bg); color: var(--success-fg); }
+
+/* Distintivo por comida */
+.meal-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.meal-desayuno { background: #E6F1FB; color: #185FA5; }   /* acento azul */
+.meal-almuerzo { background: #FBEEDA; color: #8A5A0B; }   /* ámbar */
+.meal-merienda { background: #E2F0E9; color: #0F6E56; }   /* éxito verde */
+.meal-cena { background: #F7DEDE; color: #A32D2D; }       /* peligro rojo */
