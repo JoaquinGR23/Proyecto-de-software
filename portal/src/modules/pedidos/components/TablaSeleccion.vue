@@ -1,8 +1,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import EstadoCarga from './EstadoCarga.vue'
-import EstadoVacio from './EstadoVacio.vue'
-import PaginacionTabla from './PaginacionTabla.vue'
+import EstadoCarga from '@/components/EstadoCarga.vue'
+import EstadoVacio from '@/components/EstadoVacio.vue'
+import PaginacionTabla from '@/components/PaginacionTabla.vue'
 
 const props = defineProps({
   titulo: { type: String, required: true },
