@@ -1,3 +1,4 @@
+import re
 from datetime import date
 from src.core.Repository import entrega_repository
 from src.core.Repository.menu_repository import obtener_tipo_menu_por_id
@@ -26,66 +27,112 @@ def listar_entregas_service(filtros):
     return entregas, total, page, calcular_total_paginas(total, per_page)
 
 def registrar_entrega_multiple(data, usuario_actual_id):
-    """Registra una entrega múltiple de forma atómica con validaciones completas.
-
-    Valida cuerpo, responsable activo, tipo de comida, menú opcional y
-    pre-chequea entregas previas. Crea Entrega y DetalleEntrega en una sola
-    transacción.
-    """
+    """Registra una entrega múltiple cumpliendo todas las reglas de Etapa 2."""
     logger = logging.getLogger("entrega_service.registrar_entrega_multiple")
 
-    # 0. Validación de cuerpo básico
     if not isinstance(data, dict):
         raise ValueError("El cuerpo de la petición debe ser un objeto JSON.")
-    person_ids = data.get('person_ids')
-    if not isinstance(person_ids, list) or not person_ids:
-        raise ValueError("Debe incluir al menos una persona para registrar la entrega.")
-    person_ids_int = [a_entero(pid) for pid in person_ids]
-    if None in person_ids_int:
-        raise ValueError("person_ids debe contener solo enteros.")
-    if len(set(person_ids_int)) != len(person_ids_int):
-        raise ValueError("La lista de personas contiene IDs duplicados.")
 
-    errores = {}
-    tipo_comida = validar_opcion(errores, "tipo_comida", data.get('tipo_comida'),
-                                 {e.value for e in TipoComida}, "tipo_comida", obligatorio=True)
-    responsable_id_int = validar_entero(errores, "responsable_id", data.get('responsable_id'),
-                                        "responsable_id", minimo=1)
-    tipo_menu_id_int = validar_entero(errores, "tipo_menu_id", data.get('tipo_menu_id'),
-                                      "tipo_menu_id", minimo=1, obligatorio=False)
-    if errores:
-        raise ValueError(" ".join(errores.values()))
+    detalle_ids_raw = data.get('detalle_pedido_ids')
+    person_ids_raw = data.get('person_ids')
 
-    # 1. Validar responsable antes de tocar la lógica de negocio
-    responsable = obtener_personal_por_id(responsable_id_int)
-    if not responsable or not responsable.activo:
-        raise ValueError("El responsable indicado no existe o no está activo.")
+    detalles_a_validar = []  # lista de tuplas (DetallePedido, Pedido, Personal)
+    personas_involucradas = set()
 
-    # 2. Validar que tipo_menu_id exista (si se envió)
-    if tipo_menu_id_int is not None and obtener_tipo_menu_por_id(tipo_menu_id_int) is None:
-        raise ValueError(f"tipo_menu_id {tipo_menu_id_int} no existe.")
+    # Modo A (Recomendado Etapa 2): lista de detalle_pedido_ids (permite distintas personas y comidas juntas)
+    if detalle_ids_raw is not None:
+        if not isinstance(detalle_ids_raw, list) or not detalle_ids_raw:
+            raise ValueError("detalle_pedido_ids debe ser una lista no vacía.")
+        detalle_ids = [a_entero(did) for did in detalle_ids_raw]
+        if None in detalle_ids or len(set(detalle_ids)) != len(detalle_ids):
+            raise ValueError("detalle_pedido_ids contiene valores inválidos o duplicados.")
 
-    detalles_pedido_validos = []
+        filas = entrega_repository.obtener_detalles_pedido_por_ids(detalle_ids)
+        if len(filas) != len(detalle_ids):
+            raise ValueError("Uno o más detalles de pedido solicitados no existen.")
 
-    # 3. Validar cada persona: autorización, menú opcional y ya entregado
-    for p_id in person_ids_int:
-        detalle_pedido = entrega_repository.buscar_autorizacion_hoy(p_id, tipo_comida)
-        if not detalle_pedido or not detalle_pedido.autorizado:
-            raise ValueError(f"La persona con ID {p_id} no cuenta con autorización vigente para la comida '{tipo_comida}' hoy.")
-        if tipo_menu_id_int is not None and detalle_pedido.tipo_menu_id != tipo_menu_id_int:
-            raise ValueError(f"La persona con ID {p_id} tiene menú autorizado distinto al solicitado.")
-        if entrega_repository.verificar_ya_entregado(detalle_pedido.id):
-            raise KeyError(f"La comida para la persona con ID {p_id} ya fue entregada.")
-        detalles_pedido_validos.append(detalle_pedido)
+        for dp, pedido, persona in filas:
+            detalles_a_validar.append((dp, pedido, persona))
+            personas_involucradas.add(persona.id)
 
-    # 4. Transacción atómica
+    # Modo B (Compatibilidad Etapa 1): person_ids + tipo_comida
+    elif person_ids_raw is not None:
+        if not isinstance(person_ids_raw, list) or not person_ids_raw:
+            raise ValueError("Debe incluir al menos una persona para registrar la entrega.")
+        person_ids_int = [a_entero(pid) for pid in person_ids_raw]
+        if None in person_ids_int or len(set(person_ids_int)) != len(person_ids_int):
+            raise ValueError("person_ids contiene valores inválidos o duplicados.")
+
+        errores = {}
+        tipo_comida = validar_opcion(
+            errores, "tipo_comida", data.get('tipo_comida'),
+            {e.value for e in TipoComida}, "tipo_comida", obligatorio=True
+        )
+        if errores:
+            raise ValueError(" ".join(errores.values()))
+
+        for p_id in person_ids_int:
+            persona = obtener_personal_por_id(p_id)
+            nombre_p = f"{persona.nombre} {persona.apellido}" if persona else f"ID {p_id}"
+            dp = entrega_repository.buscar_autorizacion_hoy(p_id, tipo_comida)
+            if not dp:
+                raise ValueError(f"{nombre_p} no tiene autorización vigente para {tipo_comida} hoy.")
+            detalles_a_validar.append((dp, dp.pedido, persona))
+            personas_involucradas.add(p_id)
+    else:
+        raise ValueError("Debe enviar detalle_pedido_ids o person_ids.")
+
+    # 1. Validar autorización, fecha actual y si ya fue entregada (409)
+    hoy = date.today()
+    for dp, pedido, persona in detalles_a_validar:
+        nombre_p = f"{persona.nombre} {persona.apellido}"
+        if pedido.fecha != hoy or pedido.estado != "autorizado" or not dp.autorizado:
+            raise ValueError(f"{nombre_p} no tiene autorización vigente para {dp.tipo_comida} hoy.")
+        if entrega_repository.verificar_ya_entregado(dp.id):
+            raise KeyError(f"{nombre_p} ya tiene registrado el retiro de {dp.tipo_comida} para hoy.")
+
+    # 2. Validar responsable (persona incluida o tercero)
+    responsable_id_raw = data.get('responsable_id')
+    tercero_raw = data.get('responsable_tercero')
+
+    responsable_id_int = None
+    tercero_limpio = None
+
+    if responsable_id_raw is not None:
+        responsable_id_int = a_entero(responsable_id_raw)
+        if not responsable_id_int or responsable_id_int < 1:
+            raise ValueError("responsable_id inválido.")
+        responsable = obtener_personal_por_id(responsable_id_int)
+        if not responsable or not responsable.activo:
+            raise ValueError("El responsable indicado no existe o no está activo.")
+    elif tercero_raw is not None:
+        if not isinstance(tercero_raw, dict):
+            raise ValueError("responsable_tercero debe ser un objeto con dni, nombre y apellido.")
+        dni = str(tercero_raw.get("dni", "")).strip()
+        nombre = str(tercero_raw.get("nombre", "")).strip()
+        apellido = str(tercero_raw.get("apellido", "")).strip()
+
+        if not re.fullmatch(r"\d{7,8}", dni):
+            raise ValueError("El DNI del responsable tercero debe tener 7 u 8 dígitos numéricos.")
+        if not nombre or not apellido:
+            raise ValueError("Nombre y apellido del responsable tercero son obligatorios.")
+        tercero_limpio = {"dni": dni, "nombre": nombre, "apellido": apellido}
+    else:
+        if len(personas_involucradas) > 1:
+            raise ValueError("Cuando el retiro incluye varias personas es obligatorio designar un responsable.")
+        responsable_id_int = next(iter(personas_involucradas))
+
+    # 3. Guardar entrega atómica (ignorando cualquier menú que haya enviado el cliente)
     try:
         return entrega_repository.guardar_entrega_con_detalles(
-            usuario_actual_id, responsable_id_int,
-            [dp.id for dp in detalles_pedido_validos])
+            entregado_por=usuario_actual_id,
+            detalle_pedido_ids=[dp.id for dp, _, _ in detalles_a_validar],
+            responsable_id=responsable_id_int,
+            responsable_tercero=tercero_limpio
+        )
     except IntegrityError as e:
         logger.warning("IntegrityError al registrar entrega: %s", e)
-        raise KeyError("La entrega no pudo completarse por conflicto de integridad.")
+        raise KeyError("La entrega no pudo completarse porque una de las comidas ya fue retirada.")
     except Exception:
         logger.exception("Error inesperado al registrar entrega múltiple")
         raise
