@@ -547,14 +547,14 @@ onUnmounted(() => {
         <div v-if="buscando" class="estado-vacio">Consultando autorizaciones...</div>
 
         <div v-else-if="busquedaRealizada && personasEncontradas.length === 0" class="estado-vacio">
-            No se encontraron comidas autorizadas para la búsqueda ingresada en el turno <strong>{{ comidaActual }}</strong>.
+            No se encontraron comidas autorizadas para la búsqueda ingresada en el turno <strong>{{ capitalizar(comidaActual) }}</strong>.
         </div>
 
         <div v-else-if="personasEncontradas.length > 0" class="lista-resultados">
           <div v-if="modoBusqueda === 'sector'" class="barra-masiva">
             <span>{{ personasEncontradas.length }} persona(s) con viandas pendientes</span>
             <button type="button" class="btn-secundario-sm" @click="seleccionarTodasPendientesSector">
-              Seleccionar todos ({{ comidaActual }})
+              Seleccionar todos ({{ capitalizar(comidaActual) }})
             </button>
           </div>
 
@@ -590,7 +590,7 @@ onUnmounted(() => {
                         ☑️ Agregada al retiro
                     </span>
                     <span v-else class="badge-estado estado-pendiente">
-                        ✓ Autorizado ({{ capitalizar(comidaActual) }})
+                        ✓ Autorizado 
                     </span>
                     <span class="badge-menu">{{ grupo.comidas[comidaActual].tipo_menu }}</span>
                     <button
