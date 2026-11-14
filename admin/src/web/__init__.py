@@ -56,7 +56,7 @@ from src.web.handlers.api.resumenes_api import resumenes_api_bp
 from src.web.handlers.api.sectores_api import sectores_api_bp
 from src.web.handlers.api.usuarios_api import usuarios_api_bp
 from src.web.handlers.swagger_api import swagger_api_bp
-
+from src.web.handlers.api.almuerzos_residentes_api import almuerzos_residentes_api_bp
 
 
 server_session = Session()
@@ -99,7 +99,8 @@ def create_app(env="development", static_folder="../../static"):
     app.register_blueprint(tipos_menu_bp)
     app.register_blueprint(usuarios_api_bp)
     app.register_error_handler(HTTPException, error.http_exception)
-
+    app.register_blueprint(almuerzos_residentes_api_bp)
+    
     # --- CONFIGURACIÓN GLOBAL DE SWAGGER ---
     SWAGGER_URL = '/docs'  # URL donde vas a entrar a ver los botones
     API_URL = '/api/v1/swagger.json'  # Dónde busca la API el mapa de botones
