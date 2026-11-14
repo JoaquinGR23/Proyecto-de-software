@@ -1,7 +1,9 @@
 import { useAvisosStore } from '../stores/avisos'
+import { useConfigStore } from '../stores/config'
 
 export function notifyApiError(err, opciones = {}) {
   const avisos = useAvisosStore()
+  const config = useConfigStore()
   const status = err?.status
 
   // 400 con errors por campo se maneja en el formulario, si no hay errors se toast
@@ -36,6 +38,9 @@ export function notifyApiError(err, opciones = {}) {
   }
 
   if (status === 503) {
+    if (err?.maintenance || config.mantenimientoActiva) {
+      return
+    }
     avisos.advertencia(err?.message || 'Servicio en mantenimiento.')
     return
   }
