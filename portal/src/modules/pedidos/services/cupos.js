@@ -1,4 +1,4 @@
-import { apiFetch } from './api'
+import { apiFetch } from '@/services/api'
 
 // Cupos del sector como { almuerzo: 5, cena: 4 }
 export async function cuposDelSector() {

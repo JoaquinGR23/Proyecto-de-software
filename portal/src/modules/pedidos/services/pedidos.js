@@ -1,4 +1,4 @@
-import { apiFetch } from './api'
+import { apiFetch } from '@/services/api'
 
 export function listarPedidos({ fechaDesde, fechaHasta, tipoComida, estado, tipoMenuId, page } = {}) {
   const params = new URLSearchParams()

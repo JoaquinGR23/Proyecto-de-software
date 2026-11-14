@@ -1,4 +1,4 @@
-import { apiFetch } from './api'
+import { apiFetch } from '@/services/api'
 
 export function listarPersonal({ nombre, dni, activo, tipoPersonal, page } = {}) {
   const params = new URLSearchParams()
