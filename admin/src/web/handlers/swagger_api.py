@@ -100,6 +100,8 @@ def swagger_spec():
                 "get": {
                     "tags": ["Usuarios y sistema"],
                     "summary": "Verificar estado de la API",
+                    "security": [],
+                    "description": "Endpoint público, sin token. Responde 200 mientras el servidor esté funcionando y sirve para verificar que hay conexión con la API. No indica si el sitio está habilitado; para eso se consulta /configuration. También responde 200 en modo mantenimiento.",
                     "responses": {"200": {"description": "API Activa"}}
                 }
             },
