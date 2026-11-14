@@ -22,6 +22,7 @@ const router = createRouter({
   routes: [
     { path: '/login', name: 'login', component: LoginView },
     { path: '/acceso-denegado', name: 'acceso-denegado', component: AccessDenied },
+    ...entregaRoutes,
     {
       path: '/',
       component: AppLayout,
@@ -76,7 +77,6 @@ const router = createRouter({
         },
         ...pedidosRoutes,
         ...autorizacionRoutes,
-        ...entregaRoutes,
         ...reportesRoutes,
       ],
     },
@@ -97,7 +97,12 @@ router.beforeEach((to) => {
     return { name: 'login', query: redirect ? { redirect } : {} }
   }
 
-  if (isAuth && to.name === 'login') {
+  // Si ya está logueado e intenta ir a /login o cae en /home siendo Sector Comedor, lo mandamos directo al kiosco
+  if (isAuth && (to.name === 'login' || (to.name === 'home' && userRole === 'Sector Comedor'))) {
+    if (userRole === 'Sector Comedor') {
+      // Asegurate de que este 'path' o 'name' coincida con tu src/modules/entrega/routes.ts
+      return { path: entregaRoutes[0]?.path || '/kiosco' }
+    }
     return { name: 'home' }
   }
 

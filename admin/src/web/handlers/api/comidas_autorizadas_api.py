@@ -37,6 +37,7 @@ def consultar_comidas_autorizadas_api():
     nombre = request.args.get('nombre', type=str)
     sector_id = request.args.get('sector', type=int)
     tipo_comida = request.args.get('tipo_comida', type=str)
+    solo_pendientes = request.args.get('solo_pendientes', 'false').lower() == 'true' 
 
     # Validar fecha si se proporciona
     if fecha:
@@ -52,7 +53,8 @@ def consultar_comidas_autorizadas_api():
         dni=dni,
         nombre=nombre,
         sector_id=sector_id,
-        tipo_comida=tipo_comida
+        tipo_comida=tipo_comida,
+        solo_pendientes=solo_pendientes
     )
 
     if not exito:

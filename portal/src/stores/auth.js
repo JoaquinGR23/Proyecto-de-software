@@ -6,7 +6,7 @@ import { readToken, writeToken, clearToken } from './storage'
 export const initialRouteByRole = {
   'Jefe de Servicio': 'home',
   'Servicio de Alimentación': 'home',
-  'Sector Comedor': 'home',
+  'Sector Comedor': 'kiosco',
 }
 
 export const useAuthStore = defineStore('auth', () => {
