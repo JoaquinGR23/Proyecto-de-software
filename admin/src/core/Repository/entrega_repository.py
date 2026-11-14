@@ -1,3 +1,4 @@
+from src.core.models.personal import Personal
 from src.core.database import db
 from src.core.models.entrega import Entrega
 from src.core.models.detalle_entrega import DetalleEntrega
@@ -128,18 +129,40 @@ def buscar_autorizacion_hoy(person_id, tipo_comida) -> DetallePedido:
     )
     return db.session.scalar(stmt)
 
-def guardar_entrega_con_detalles(entregado_por: int, responsable_id: int,
-                                 detalle_pedido_ids: list[int]) -> Entrega:
+def obtener_detalles_pedido_por_ids(detalle_ids: list[int]) -> list[tuple[DetallePedido, Pedido, Personal]]:
+    """Obtiene los detalles de pedido junto con su pedido y persona asociados."""
+    stmt = (
+        select(DetallePedido, Pedido, Personal)
+        .join(Pedido, Pedido.id == DetallePedido.pedido_id)
+        .join(Personal, Personal.id == DetallePedido.persona_id)
+        .where(DetallePedido.id.in_(detalle_ids))
+    )
+    return db.session.execute(stmt).all()
+
+def guardar_entrega_con_detalles(entregado_por: int, 
+                                 detalle_pedido_ids: list[int],
+                                 responsable_id: int | None = None,
+                                 responsable_tercero: dict | None = None,
+                                 ) -> Entrega:
     """Crea la entrega y sus detalles en una sola transacción.
     Si algo falla hace rollback y vuelve a lanzar la excepción.
     """
     try:
-        entrega = Entrega(entregado_por=entregado_por, responsable_id=responsable_id)
+        tercero = responsable_tercero or {}
+        entrega = Entrega(
+            entregado_por=entregado_por, 
+            responsable_id=responsable_id,
+            responsable_dni=tercero.get("dni"),
+            responsable_nombre=tercero.get("nombre"),
+            responsable_apellido=tercero.get("apellido")
+        )
         db.session.add(entrega)
         db.session.flush()
         for detalle_pedido_id in detalle_pedido_ids:
-            db.session.add(DetalleEntrega(entrega_id=entrega.id,
-                                          detalle_pedido_id=detalle_pedido_id))
+            db.session.add(DetalleEntrega(
+                entrega_id=entrega.id,
+                detalle_pedido_id=detalle_pedido_id
+            ))
         db.session.commit()
         return entrega
     except Exception:

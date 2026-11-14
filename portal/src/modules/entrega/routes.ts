@@ -1,2 +1,12 @@
 // Rutas del módulo entrega
-export const entregaRoutes = []
+import KioscoEntregaView from './views/KioscoEntregaView.vue'
+
+export const entregaRoutes = [
+  {
+    path: '/kiosco',
+    name: 'kiosco',
+    component: KioscoEntregaView,
+    meta: { title: 'Comedor', roles: ['Sector Comedor'] },
+  },
+]
+
