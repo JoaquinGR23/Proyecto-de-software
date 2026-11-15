@@ -4,6 +4,23 @@ from logging.handlers import RotatingFileHandler
 import os
 from datetime import timedelta
 
+def _parse_positive_int(env_name: str, default: int) -> int:
+    """Parsea un entero positivo desde entorno con fallback y log warning."""
+    raw = environ.get(env_name)
+    if raw is None:
+        return default
+    try:
+        val = int(raw)
+        if val <= 0:
+            raise ValueError
+        return val
+    except ValueError:
+        logging.getLogger(__name__).warning(
+            "Variable de entorno %s con valor inválido '%s', usando default %s",
+            env_name, raw, default
+        )
+        return default
+
 class Config:
     """Configuración base para la aplicación Flask."""
     TESTING = False
@@ -33,6 +50,10 @@ class Config:
         'CORS_ORIGINS',
         'http://localhost:5173,https://grupo16.proyecto2026.linti.unlp.edu.ar'
     ).split(',')
+
+    # JWT expiración por rol
+    JWT_EXP_HOURS = _parse_positive_int('JWT_EXP_HOURS', 2)
+    JWT_EXP_HOURS_COMEDOR = _parse_positive_int('JWT_EXP_HOURS_COMEDOR', 10)
 
 
 class ProductionConfig(Config):

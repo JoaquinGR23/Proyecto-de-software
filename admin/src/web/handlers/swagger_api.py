@@ -224,8 +224,10 @@ def swagger_spec():
                         }
                     },
                     "responses": {
-                        "200": {"description": "Autenticación exitosa"},
-                        "401": {"description": "Usuario o contraseña incorrectos | Usuario inactivo"}
+                        "200": {"description": "Autenticación exitosa. Devuelve token y datos del usuario"},
+                        "401": {"description": "Usuario o contraseña incorrectos | Usuario inactivo"},
+                        "403": {"description": "Los administradores deben ingresar desde la aplicación de administración"},
+                        "503": {"description": "Sitio en mantenimiento"}
                     }
                 }
             },
