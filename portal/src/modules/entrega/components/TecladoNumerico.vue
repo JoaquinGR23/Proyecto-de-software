@@ -57,48 +57,4 @@ function limpiar() {
   </div>
 </template>
 
-<style scoped>
-.teclado-kiosco {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-width: 340px;
-}
-.teclado-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-.btn-tecla {
-  height: 58px;
-  font-size: 1.4rem;
-  font-weight: 600;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #1e293b;
-  cursor: pointer;
-  user-select: none;
-}
-.btn-tecla:active:not(:disabled) {
-  background: #e2e8f0;
-}
-.btn-secundario {
-  font-size: 1rem;
-  background: #f1f5f9;
-}
-.btn-buscar-dni {
-  height: 52px;
-  font-size: 1.1rem;
-  font-weight: 600;
-  border: none;
-  border-radius: 10px;
-  background: #0f766e;
-  color: white;
-  cursor: pointer;
-}
-.btn-buscar-dni:disabled {
-  background: #94a3b8;
-  cursor: not-allowed;
-}
-</style>
+<style scoped src="@/assets/tecladoNumerico.css"></style>
