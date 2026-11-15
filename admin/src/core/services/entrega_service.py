@@ -27,7 +27,9 @@ def listar_entregas_service(filtros):
     return entregas, total, page, calcular_total_paginas(total, per_page)
 
 def registrar_entrega_multiple(data, usuario_actual_id):
-    """Registra una entrega múltiple cumpliendo todas las reglas de Etapa 2."""
+    """Registra múltiples entregas de una sola vez, ya sea por detalle_pedido_ids o por person_ids + tipo_comida.
+    Devuelve la entrega creada si todo es válido, o lanza ValueError/KeyError con un mensaje de error si algo falla.
+    """
     logger = logging.getLogger("entrega_service.registrar_entrega_multiple")
 
     if not isinstance(data, dict):
