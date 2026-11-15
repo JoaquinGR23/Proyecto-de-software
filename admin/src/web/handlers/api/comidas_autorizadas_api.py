@@ -2,6 +2,7 @@ from datetime import date
 from flask import Blueprint, jsonify, request
 from .autenticacion_api import token_requerido, api_permission_required
 from .errores_api import api_error
+from .exportacion_csv import exportar_comidas_autorizadas_csv
 
 from src.core.Repository.pedido_repository import (
     obtener_comidas_autorizadas,
@@ -25,11 +26,18 @@ def consultar_comidas_autorizadas_api():
         nombre (str): Nombre o apellido del integrante del personal.
         sector (int): ID del sector a filtrar.
         tipo_comida (str): Tipo de comida.
+        formato (str): opcional. Con "csv" exporta el listado completo (exige fecha_desde y fecha_hasta).
 
     Respuestas:
         200 OK: Lista JSON con el detalle de las comidas autorizadas, personas y menús.
         400 Bad Request: si no se envía ningún filtro
     """
+
+    # Exportación a CSV (formato=csv): listado completo, sin paginación. Lo resuelve exportacion_csv.py;
+    # devuelve None si no se pidió CSV y el endpoint sigue con su respuesta JSON.
+    respuesta_csv = exportar_comidas_autorizadas_csv()
+    if respuesta_csv is not None:
+        return respuesta_csv
 
     # 1. Captura de parámetros HTTP
     fecha = request.args.get('fecha', type=str)
