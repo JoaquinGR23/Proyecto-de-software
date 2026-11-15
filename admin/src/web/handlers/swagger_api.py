@@ -1606,6 +1606,69 @@ def swagger_spec():
                     }
                 }
             },
+                        "/api/v1/resident-lunches": {
+                "post": {
+                    "tags": ["Autorizaciones (Servicio de Alimentación)"],
+                    "summary": "Generar los almuerzos autorizados de los residentes (Servicio de Alimentación)",
+                    "description": "Genera una solicitud de almuerzo ya autorizada por cada Residente activo y cada fecha del rango, en el pedido de esa fecha del sector Residentes (si el pedido ya existe, solo agrega los residentes que faltan). No consume cupos. Omite, con el motivo, a quienes ya tienen almuerzo ese día en otro sector o ya generado. Registra el usuario, la fecha y la hora de la operación. Todo se guarda en una sola transacción.",
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "fecha_desde": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "description": "Primer día (AAAA-MM-DD). No puede ser una fecha pasada",
+                                            "example": "2026-11-16"
+                                        },
+                                        "fecha_hasta": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "description": "Opcional. Último día del rango; si se omite se genera solo fecha_desde",
+                                            "example": "2026-11-17"
+                                        },
+                                        "excluir_person_ids": {
+                                            "type": "array",
+                                            "items": {"type": "integer"},
+                                            "description": "Opcional. person_id de los residentes a excluir",
+                                            "example": [4]
+                                        }
+                                    },
+                                    "required": ["fecha_desde"]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {"description": "No se generó ningún almuerzo (por ejemplo, ya estaban generados). Devuelve la lista de omitidos con el motivo"},
+                        "201": {
+                            "description": "Almuerzos generados. Devuelve sector_id, fecha_desde, fecha_hasta, la cantidad generada y la lista de omitidos (person_id, apellido, nombre, fecha y motivo)",
+                            "content": {
+                                "application/json": {
+                                    "example": {
+                                        "status": "success",
+                                        "data": {
+                                            "sector_id": 3,
+                                            "fecha_desde": "2026-11-16",
+                                            "fecha_hasta": "2026-11-17",
+                                            "generados": 3,
+                                            "omitidos": [
+                                                {"person_id": 4, "apellido": "Fernández", "nombre": "Carlos", "fecha": "2026-11-17", "motivo": "Ya tiene almuerzo en el sector Sector 1."}
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "400": {"description": "Body vacío, fechas inválidas o pasadas, rango invertido, excluir_person_ids mal formado, o no existe el sector Residentes (o está inactivo)"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"}
+                    }
+                }
+            },
             "/api/v1/summaries/requests": {
                 "get": {
                     "tags": ["Resúmenes"],
