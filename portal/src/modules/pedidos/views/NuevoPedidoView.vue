@@ -3,14 +3,15 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import { idTipoPersonalFijo, idTipoResidente, listarPersonalActivo, listarTiposMenu } from '../services/personal'
-import { fechasConPedido, obtenerPedido } from '../services/pedidos'
+import { obtenerPedido, pedidosDelRango } from '../services/pedidos'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { formatDate } from '@/shared/formatDate'
 import { calcularRango, primeraFechaPedible } from '@/utils/fechas'
-import { obtenerHorarioCorte } from '../services/configuracion'
+import { useCorteStore } from '../stores/corte'
 import { cuposDelSector } from '../services/cupos'
 import TablaSeleccion from '../components/TablaSeleccion.vue'
 import RangoPedido from '../components/RangoPedido.vue'
+import BotonIcono from '@/components/BotonIcono.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -29,8 +30,8 @@ const editando = pedidoId !== null
 if (borrador.editandoId !== pedidoId) borrador.limpiar()
 borrador.editandoId = pedidoId
 // Horario de corte "HH:MM". Mientras no llega, la fecha mínima es mañana
-const corte = ref(null)
-const minimo = computed(() => primeraFechaPedible(corte.value))
+const corteStore = useCorteStore()
+const minimo = computed(() => primeraFechaPedible(corteStore.corte))
 // Cupo por comida ({ almuerzo: 5, ... }) y cómo va quedando con lo elegido
 const cupos = ref({})
 const estadoCupos = computed(() =>
@@ -53,15 +54,16 @@ watch(minimo, (m) => {
 
 const rango = computed(() => calcularRango(borrador.fecha, borrador.periodicidad))
 
-// Fechas del período que ya tienen pedido: el backend rechaza toda la carga si hay alguna
+// Pedidos del período que ya existen ({ fecha, id, estado }): el backend rechaza toda la carga si hay alguno
 const ocupadas = ref([])
+const ocupadasVisibles = computed(() => ocupadas.value.slice(0, 6))
 const verificando = ref(false)
 let consulta = 0
 
-const ocupadasTexto = computed(() => {
-  const fechas = ocupadas.value.map(formatDate)
-  return fechas.length > 6 ? `${fechas.slice(0, 6).join(', ')} y ${fechas.length - 6} más` : fechas.join(', ')
-})
+// Lleva a editar el pedido existente (se descarta el que se estaba armando)
+function editarExistente(pedido) {
+  router.push({ name: 'pedido-editar', params: { id: pedido.id } })
+}
 
 watch(
   rango,
@@ -71,8 +73,8 @@ watch(
     if (!r || editando) return
     verificando.value = true
     try {
-      const fechas = await fechasConPedido(r.desdeIso, r.hastaIso)
-      if (actual === consulta) ocupadas.value = fechas
+      const pedidos = await pedidosDelRango(r.desdeIso, r.hastaIso)
+      if (actual === consulta) ocupadas.value = pedidos
     } catch {
       // si falla la verificación, el backend igual valida al confirmar
     } finally {
@@ -125,13 +127,12 @@ async function cargarPedido() {
 
 onMounted(async () => {
   try {
-    const [fijos, resi, corteCfg, cuposCfg] = await Promise.all([
+    corteStore.cargar()
+    const [fijos, resi, cuposCfg] = await Promise.all([
       idTipoPersonalFijo().then(listarPersonalActivo),
       idTipoResidente().then(listarPersonalActivo),
-      obtenerHorarioCorte().catch(() => null),
       cuposDelSector().catch(() => ({})),
     ])
-    corte.value = corteCfg
     cupos.value = cuposCfg
     personas.value = alfabetico(fijos.personas)
     residentes.value = alfabetico(resi.personas)
@@ -169,22 +170,40 @@ onMounted(async () => {
       </div>
     </form>
     <div class="avisos">
-      <div v-if="corte" class="rango rango--neutro">
+      <div v-if="corteStore.corte" class="rango rango--neutro">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
           <path d="M12 6v6l4 2" />
         </svg>
-        <span>Horario de corte: <strong>{{ corte }} hs</strong> del día anterior</span>
+        <span>Horario de corte: <strong>{{ corteStore.corte }} hs</strong> del día anterior</span>
       </div>
       <RangoPedido v-if="rango && !editando" :rango="rango" />
     </div>
     <p v-if="fechaVencida" class="nota-advertencia" role="alert">
       El horario de corte para esa fecha ya pasó. Elegí el {{ formatDate(minimo) }} o una fecha posterior.
     </p>
-    <p v-if="ocupadas.length" class="nota-advertencia" role="alert">
-      Ya tenés pedidos cargados en este período: <strong>{{ ocupadasTexto }}</strong>.
-    </p>
+    <div v-if="ocupadas.length" class="nota-advertencia" role="alert">
+      <p>Ya tenés pedidos cargados en este período. Editá el existente o elegí otras fechas. Al editar se descarta el pedido que estás armando.</p>
+      <ul class="ocupadas">
+        <li v-for="o in ocupadasVisibles" :key="o.id">
+          <span>{{ formatDate(o.fecha) }}</span>
+          <span class="badge badge--neutral">{{ o.estado }}</span>
+          <BotonIcono
+            :etiqueta="corteStore.puedeModificar(o) ? 'Editar este pedido' : corteStore.motivoBloqueo(o, 'modificarse')"
+            :deshabilitado="!corteStore.puedeModificar(o)"
+            @click="editarExistente(o)"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+              <path d="m15 5 4 4" />
+            </svg>
+          </BotonIcono>
+        </li>
+      </ul>
+      <p v-if="ocupadas.length > ocupadasVisibles.length">y {{ ocupadas.length - ocupadasVisibles.length }} más.</p>
+    </div>
   </section>
 
  <section class="cupos" aria-label="Cupos del sector">

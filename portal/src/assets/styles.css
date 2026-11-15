@@ -825,6 +825,11 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 .avisos { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 .avisos > .rango { margin-top: 0; flex: 1 1 300px; }
 
+/* Pedidos ya cargados en el período (con su botón Editar) */
+.ocupadas { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ocupadas li { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.ocupadas .badge { text-transform: capitalize; }
+
 /* Cupos del sector por comida */
 .cupos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
 .cupo { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 8px; background: var(--neutral-bg); color: var(--text-primary); }

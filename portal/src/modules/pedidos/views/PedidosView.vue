@@ -7,8 +7,7 @@ import { useAvisosStore } from '@/stores/avisos'
 import { useAuthStore } from '@/stores/auth'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { formatDate } from '@/shared/formatDate'
-import { corteVencido } from '@/utils/fechas'
-import { obtenerHorarioCorte } from '../services/configuracion'
+import { useCorteStore } from '../stores/corte'
 import EstadoCarga from '@/components/EstadoCarga.vue'
 import EstadoVacio from '@/components/EstadoVacio.vue'
 import PaginacionTabla from '@/components/PaginacionTabla.vue'
@@ -26,17 +25,7 @@ const paginacion = ref({ page: 1, total_pages: 1, total: 0 })
 const cargando = ref(false)
 const masFiltros = ref(false)
 
-// Horario de corte "HH:MM". Se modifica o elimina solo un pedido Confirmado y antes de su corte
-const corte = ref(null)
-const vencido = (p) => !!corte.value && corteVencido(p.fecha, corte.value)
-const puedeModificar = (p) => p.estado === 'confirmado' && !vencido(p)
-
-// accion: 'modificarse' o 'eliminarse'
-function motivoBloqueo(p, accion) {
-  return p.estado !== 'confirmado'
-    ? `Sólo pueden ${accion} pedidos Confirmados.`
-    : `Ya pasó el horario de corte (${corte.value} hs del día anterior).`
-}
+const corteStore = useCorteStore()
 
 const estadoBadge = { confirmado: 'badge--accent', autorizado: 'badge--success', rechazado: 'badge--danger' }
 
@@ -138,7 +127,7 @@ function limpiar() {
 }
 
 onMounted(async () => {
-  obtenerHorarioCorte().then((c) => { corte.value = c }).catch(() => {})
+  corteStore.cargar()
   try {
     tiposMenu.value = await listarTiposMenu()
   } catch (e) {
@@ -202,14 +191,14 @@ onMounted(async () => {
         </button>
       </div>
     </form>
-    <div v-if="corte" class="avisos">
+    <div v-if="corteStore.corte" class="avisos">
       <div class="rango rango--neutro">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
           <path d="M12 6v6l4 2" />
         </svg>
-        <span>Horario de corte: <strong>{{ corte }} hs</strong> del día anterior. Pasada esa hora, el pedido ya no se puede modificar ni eliminar.</span>
+        <span>Horario de corte: <strong>{{ corteStore.corte }} hs</strong> del día anterior. Pasada esa hora, el pedido ya no se puede modificar ni eliminar.</span>
       </div>
     </div>
   </section>
@@ -272,8 +261,8 @@ onMounted(async () => {
                   </svg>
                 </BotonIcono>
                 <BotonIcono
-                  :etiqueta="puedeModificar(p) ? 'Modificar' : motivoBloqueo(p, 'modificarse')"
-                  :deshabilitado="!puedeModificar(p)"
+                  :etiqueta="corteStore.puedeModificar(p) ? 'Modificar' : corteStore.motivoBloqueo(p, 'modificarse')"
+                  :deshabilitado="!corteStore.puedeModificar(p)"
                   @click="router.push({ name: 'pedido-editar', params: { id: p.id } })"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -283,9 +272,9 @@ onMounted(async () => {
                   </svg>
                 </BotonIcono>
                 <BotonIcono
-                  :etiqueta="puedeModificar(p) ? 'Eliminar' : motivoBloqueo(p, 'eliminarse')"
+                  :etiqueta="corteStore.puedeModificar(p) ? 'Eliminar' : corteStore.motivoBloqueo(p, 'eliminarse')"
                   peligro
-                  :deshabilitado="!puedeModificar(p)"
+                  :deshabilitado="!corteStore.puedeModificar(p)"
                   @click="aEliminar = p"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"

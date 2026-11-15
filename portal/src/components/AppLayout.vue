@@ -98,7 +98,7 @@ router.afterEach(() => { if (window.innerWidth < 768) { sidebarAbierta.value = f
           <div id="account-dropdown" class="account-dropdown" role="menu" :hidden="!cuentaAbierta"><button type="button" class="account-dropdown__item" role="menuitem" @click="salir" :disabled="cerrandoSesion">Cerrar sesión</button></div>
         </div>
       </header>
-      <main id="main-content" class="content" tabindex="-1"><RouterView /></main>
+      <main id="main-content" class="content" tabindex="-1"><RouterView :key="route.fullPath" /></main>
     </div>
   </div>
   </div>
