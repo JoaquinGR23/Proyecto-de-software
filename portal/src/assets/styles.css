@@ -821,6 +821,19 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 .rango svg { flex: none; }
 .rango__fechas { display: flex; flex-wrap: wrap; gap: 4px 6px; flex: 1; }
 .rango .badge { background: #fff; color: inherit; }
+.rango--neutro { background: var(--neutral-bg); color: var(--text-primary); }
+.avisos { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.avisos > .rango { margin-top: 0; flex: 1 1 300px; }
+
+/* Cupos del sector por comida */
+.cupos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.cupo { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 8px; background: var(--neutral-bg); color: var(--text-primary); }
+.cupo__comida { font-size: 12px; text-transform: capitalize; color: var(--neutral-fg); }
+.cupo__cifra { font-size: 22px; line-height: 1.2; }
+.cupo__detalle { font-size: 12px; }
+.cupo--excedido { background: var(--amber-bg); color: var(--amber-fg); }
+.cupo--excedido .cupo__comida { color: inherit; }
+@media (max-width: 767px) { .cupos { grid-template-columns: repeat(2, 1fr); } }
 
 /* Marcar toda una columna */
 .marcar-todos { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }

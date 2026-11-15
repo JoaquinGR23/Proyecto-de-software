@@ -33,3 +33,19 @@ export function formatearFecha(iso) {
   const [a, m, d] = iso.split('-')
   return `${d}/${m}/${a}`
 }
+
+// Un pedido para una fecha se cierra a la hora de corte ("HH:MM") del día anterior
+export function corteVencido(fechaIso, corte) {
+  const [a, m, d] = fechaIso.split('-').map(Number)
+  const [h, min] = corte.split(':').map(Number)
+  return new Date() >= new Date(a, m - 1, d - 1, h, min)
+}
+
+// Primera fecha que todavía se puede pedir: mañana, o pasado mañana si el corte de hoy ya pasó
+export function primeraFechaPedible(corte) {
+  const f = new Date()
+  do {
+    f.setDate(f.getDate() + 1)
+  } while (corte && corteVencido(aIso(f), corte))
+  return aIso(f)
+}

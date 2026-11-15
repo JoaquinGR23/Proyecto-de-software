@@ -6,7 +6,9 @@ import { idTipoPersonalFijo, idTipoResidente, listarPersonalActivo, listarTiposM
 import { fechasConPedido, obtenerPedido } from '../services/pedidos'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { formatDate } from '@/shared/formatDate'
-import { aIso, calcularRango } from '@/utils/fechas'
+import { calcularRango, primeraFechaPedible } from '@/utils/fechas'
+import { obtenerHorarioCorte } from '../services/configuracion'
+import { cuposDelSector } from '../services/cupos'
 import TablaSeleccion from '../components/TablaSeleccion.vue'
 import RangoPedido from '../components/RangoPedido.vue'
 
@@ -20,22 +22,34 @@ const residentes = ref([])
 const porPagina = ref(10)
 const cargando = ref(true)
 
-const resumenSeleccion = computed(() =>
-  comidas
-    .filter((c) => borrador.seleccion[c].length)
-    .map((c) => `${c} ${borrador.seleccion[c].length}`),
-)
-
 const alfabetico = (lista) =>
   [...lista].sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`, 'es'))
 const pedidoId = route.params.id ? Number(route.params.id) : null
 const editando = pedidoId !== null
 if (borrador.editandoId !== pedidoId) borrador.limpiar()
 borrador.editandoId = pedidoId
-const manana = new Date()
-manana.setDate(manana.getDate() + 1)
-const minimo = aIso(manana)
-if (!editando && (!borrador.fecha || borrador.fecha < minimo)) borrador.fecha = minimo
+// Horario de corte "HH:MM". Mientras no llega, la fecha mínima es mañana
+const corte = ref(null)
+const minimo = computed(() => primeraFechaPedible(corte.value))
+// Cupo por comida ({ almuerzo: 5, ... }) y cómo va quedando con lo elegido
+const cupos = ref({})
+const estadoCupos = computed(() =>
+  comidas.map((c) => {
+    const cupo = cupos.value[c] ?? 0
+    const elegidas = borrador.seleccion[c].length
+    return {
+      comida: c,
+      cupo,
+      disponibles: Math.max(cupo - elegidas, 0),
+      regulares: Math.min(elegidas, cupo),
+      excepciones: Math.max(elegidas - cupo, 0),
+    }
+  }),
+)
+const fechaVencida = computed(() => !editando && !!borrador.fecha && borrador.fecha < minimo.value)
+watch(minimo, (m) => {
+  if (!editando && (!borrador.fecha || borrador.fecha < m)) borrador.fecha = m
+}, { immediate: true })
 
 const rango = computed(() => calcularRango(borrador.fecha, borrador.periodicidad))
 
@@ -111,10 +125,14 @@ async function cargarPedido() {
 
 onMounted(async () => {
   try {
-    const [fijos, resi] = await Promise.all([
+    const [fijos, resi, corteCfg, cuposCfg] = await Promise.all([
       idTipoPersonalFijo().then(listarPersonalActivo),
       idTipoResidente().then(listarPersonalActivo),
+      obtenerHorarioCorte().catch(() => null),
+      cuposDelSector().catch(() => ({})),
     ])
+    corte.value = corteCfg
+    cupos.value = cuposCfg
     personas.value = alfabetico(fijos.personas)
     residentes.value = alfabetico(resi.personas)
     porPagina.value = fijos.porPagina
@@ -129,6 +147,8 @@ onMounted(async () => {
 </script>
 
 <template>
+
+
   <section class="card" style="padding: 20px">
     <div class="encabezado__titulo">
       <h2>{{ editando ? 'Editar pedido' : 'Nuevo pedido' }}</h2>
@@ -148,14 +168,33 @@ onMounted(async () => {
         </select>
       </div>
     </form>
-    <RangoPedido v-if="rango && !editando" :rango="rango" />
+    <div class="avisos">
+      <div v-if="corte" class="rango rango--neutro">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 6v6l4 2" />
+        </svg>
+        <span>Horario de corte: <strong>{{ corte }} hs</strong> del día anterior</span>
+      </div>
+      <RangoPedido v-if="rango && !editando" :rango="rango" />
+    </div>
+    <p v-if="fechaVencida" class="nota-advertencia" role="alert">
+      El horario de corte para esa fecha ya pasó. Elegí el {{ formatDate(minimo) }} o una fecha posterior.
+    </p>
     <p v-if="ocupadas.length" class="nota-advertencia" role="alert">
       Ya tenés pedidos cargados en este período: <strong>{{ ocupadasTexto }}</strong>.
     </p>
-    <p v-if="resumenSeleccion.length" class="resumen-seleccion">
-      Seleccionado:
-      <span class="badge badge--accent">{{ resumenSeleccion.join(' · ') }}</span>
-    </p>
+  </section>
+
+ <section class="cupos" aria-label="Cupos del sector">
+    <div v-for="c in estadoCupos" :key="c.comida" class="cupo" :class="{ 'cupo--excedido': c.excepciones }">
+      <span class="cupo__comida">{{ c.comida }}</span>
+      <strong class="cupo__cifra">{{ c.disponibles }}/{{ c.cupo }}</strong>
+      <span class="cupo__detalle">
+        {{ c.regulares }} Regular<template v-if="c.excepciones"> · {{ c.excepciones }} Excepción</template>
+      </span>
+    </div>
   </section>
 
   <TablaSeleccion
@@ -182,7 +221,7 @@ onMounted(async () => {
     <button
       type="button"
       class="btn btn-primary"
-      :disabled="!borrador.hayPersonas || !borrador.fecha || verificando || ocupadas.length > 0"
+      :disabled="!borrador.hayPersonas || !borrador.fecha || verificando || ocupadas.length > 0 || fechaVencida"
       @click="router.push({ name: 'pedido-resumen' })"
     >
       Revisar pedido
