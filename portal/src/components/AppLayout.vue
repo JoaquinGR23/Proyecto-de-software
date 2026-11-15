@@ -1,10 +1,11 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { logout } from '../services/auth'
 import { useAsyncAction } from '../shared/useAsyncAction'
-import { useBorradorPedidoStore } from '../stores/borradorPedido'
+import { useBorradorPedidoStore } from '../modules/pedidos/stores/borradorPedido'
+import { apiFetch } from '../services/api'
 import logo from '../assets/logo-hiaep.png'
 
 const auth = useAuthStore()
@@ -23,6 +24,30 @@ const iniciales = computed(() => auth.user ? `${auth.user.nombre[0]}${auth.user.
 const items = computed(() => router.getRoutes().filter((r) => r.meta?.menu && r.meta.roles?.includes(rol.value)))
 
 const { run: ejecutarLogout, loading: cerrandoSesion } = useAsyncAction(async () => { await logout() })
+
+const loadingUser = ref(!!auth.token && !auth.user)
+
+async function reintentarUsuario() {
+  if (!auth.token) return
+  loadingUser.value = true
+  try {
+    const user = await apiFetch('/auth/me', { handle401: false })
+    auth.setSession(auth.token, user)
+  } catch (e) {
+    const err = e
+    if (err?.status === 401 || err?.status === 403) {
+      auth.clearSession()
+    }
+  } finally {
+    loadingUser.value = false
+  }
+}
+
+onMounted(() => {
+  if (auth.token && !auth.user) {
+    reintentarUsuario()
+  }
+})
 
 async function salir() {
   cuentaAbierta.value = false
@@ -44,10 +69,15 @@ router.afterEach(() => { if (window.innerWidth < 768) { sidebarAbierta.value = f
 </script>
 
 <template>
-  <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-  <div class="app-shell" :class="{ 'sidebar-collapsed': sidebarColapsada, 'sidebar-open': sidebarAbierta }">
-    <div v-if="sidebarAbierta" class="sidebar-overlay" @click="cerrarSidebar" aria-hidden="true"></div>
-    <aside class="sidebar" aria-label="Barra lateral" id="sidebar">
+  <div v-if="auth.isAuthenticated && !auth.user && !loadingUser" class="error-state">
+    <p>No se pudo cargar el usuario</p>
+    <button @click="reintentarUsuario">Reintentar</button>
+  </div>
+  <div v-else>
+    <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+    <div class="app-shell" :class="{ 'sidebar-collapsed': sidebarColapsada, 'sidebar-open': sidebarAbierta }">
+      <div v-if="sidebarAbierta" class="sidebar-overlay" @click="cerrarSidebar" aria-hidden="true"></div>
+      <aside class="sidebar" aria-label="Barra lateral" id="sidebar">
       <div class="sidebar__brand">
         <div class="brand-logo"><img :src="logo" alt="" /></div>
         <div class="sidebar__brand-text"><span class="sidebar__brand-name">Alimentación</span><span class="sidebar__brand-sub">Portal</span></div>
@@ -70,6 +100,7 @@ router.afterEach(() => { if (window.innerWidth < 768) { sidebarAbierta.value = f
       </header>
       <main id="main-content" class="content" tabindex="-1"><RouterView /></main>
     </div>
+  </div>
   </div>
 </template>
 
@@ -115,4 +146,22 @@ router.afterEach(() => { if (window.innerWidth < 768) { sidebarAbierta.value = f
 .skip-link { position: absolute; left: -9999px; top: 0; z-index: 100; background: var(--accent); color: #fff; padding: 10px 16px; border-radius: 0 0 var(--radius-sm) 0; font-size: 13.5px; font-weight: 600; }
 .skip-link:focus { left: 0; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .sidebar__link:focus-visible, .pagination__page:focus-visible, .account-dropdown__item:focus-visible, .topbar__hamburger:focus-visible, .sidebar__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  gap: 1rem;
+  text-align: center;
+}
+.error-state button {
+  min-height: 44px;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
 </style>

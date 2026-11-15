@@ -8,14 +8,14 @@ import {
   listarTiposMenu,
   listarTiposPersonal,
 } from '../services/personal'
-import { erroresDeApi, hayErrores, NOMBRE_MAX, PATRON_NOMBRE_PERSONA, validarDni, validarSeleccion, validarTexto } from '../utils/validaciones'
-import { useAvisosStore } from '../stores/avisos'
-import { notifyApiError } from '../shared/notifyApiError'
-import EstadoCarga from '../components/EstadoCarga.vue'
-import EstadoVacio from '../components/EstadoVacio.vue'
-import PaginacionTabla from '../components/PaginacionTabla.vue'
-import BotonIcono from '../components/BotonIcono.vue'
-import ModalDialogo from '../components/ModalDialogo.vue'
+import { erroresDeApi, hayErrores, NOMBRE_MAX, PATRON_NOMBRE_PERSONA, validarDni, validarSeleccion, validarTexto } from '@/utils/validaciones'
+import { useAvisosStore } from '@/stores/avisos'
+import { notifyApiError } from '@/shared/notifyApiError'
+import EstadoCarga from '@/components/EstadoCarga.vue'
+import EstadoVacio from '@/components/EstadoVacio.vue'
+import PaginacionTabla from '@/components/PaginacionTabla.vue'
+import BotonIcono from '@/components/BotonIcono.vue'
+import ModalDialogo from '@/components/ModalDialogo.vue'
 
 const avisos = useAvisosStore()
 
