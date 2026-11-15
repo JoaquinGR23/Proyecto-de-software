@@ -2,7 +2,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAutorizacionStore } from '../stores/Autorizacion'
-import { useAvisosStore } from '../stores/avisos'
+import { useAvisosStore } from '@/stores/avisos'
 import { formatDate } from '@/shared/formatDate'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { useAsyncAction } from '@/shared/useAsyncAction'
