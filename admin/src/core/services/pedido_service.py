@@ -1,18 +1,18 @@
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 import calendar
 
 from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.enums import TipoComida, Condicion
+from src.core.Repository.ajuste_repository import obtener_ajustes
 from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.personal_repository import obtener_personal_por_id
 from src.core.Repository.pedido_repository import sector_con_comida_de_persona
 from src.core.services.validaciones import a_entero, validar_fecha_iso, validar_opcion
 
-TIPO_PERSONAL_FIJO = 2   # id de "Personal Fijo" en tipos_personal
-TIPO_PERSONAL_RESIDENTE = 1   # id de "Residente" en tipos_personal
-HORA_CORTE = time(18, 0)   # provisorio: después sale de Ajustes (GET /configuration)
-
-# Cantidad máxima de días que puede cubrir cada tipo de carga
+TIPO_PERSONAL_FIJO = 2  
+TIPO_PERSONAL_RESIDENTE = 1 
+HORA_CORTE_POR_DEFECTO = time(18, 0)  
+ZONA_ARGENTINA = timezone(timedelta(hours=-3)) 
 PERIODICIDADES = ("diaria", "semanal", "mensual")
 
 
@@ -37,10 +37,17 @@ def _fecha_fin_pedido(desde, periodicidad):
     return date(anio, mes, dia) - timedelta(days=1)
 
 
+def obtener_horario_corte():
+    """Devuelve el horario de corte configurado en Ajustes (18:00 si no hay ajustes)."""
+    ajustes = obtener_ajustes()
+    return ajustes.horario_corte if ajustes else HORA_CORTE_POR_DEFECTO
+
+
 def validar_horario_corte(fechas):
     """Devuelve un mensaje con las fechas que ya pasaron o superaron su horario de corte, o None."""
-    ahora = datetime.now()
-    vencidas = [f for f in fechas if ahora >= datetime.combine(f - timedelta(days=1), HORA_CORTE)]
+    corte = obtener_horario_corte()
+    ahora = datetime.now(ZONA_ARGENTINA).replace(tzinfo=None)
+    vencidas = [f for f in fechas if ahora >= datetime.combine(f - timedelta(days=1), corte)]
     if vencidas:
         return "Ya pasó la fecha o el horario de corte para: " + ", ".join(f.isoformat() for f in vencidas)
     return None
