@@ -2,13 +2,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBorradorPedidoStore } from '../stores/borradorPedido'
-import { useAvisosStore } from '../stores/avisos'
-import { notifyApiError } from '../shared/notifyApiError'
+import { useAvisosStore } from '@/stores/avisos'
+import { notifyApiError } from '@/shared/notifyApiError'
 import { cuposDelSector } from '../services/cupos'
 import { crearPedido, editarPedido } from '../services/pedidos'
-import { calcularRango, formatearFecha } from '../utils/fechas'
+import { calcularRango, formatearFecha } from '@/utils/fechas'
 import RangoPedido from '../components/RangoPedido.vue'
-import EstadoCarga from '../components/EstadoCarga.vue'
+import EstadoCarga from '@/components/EstadoCarga.vue'
 
 const router = useRouter()
 const borrador = useBorradorPedidoStore()

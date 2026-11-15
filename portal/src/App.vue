@@ -10,7 +10,7 @@ import MantenimientoView from './views/MantenimientoView.vue'
 
 const config = useConfigStore()
 const auth = useAuthStore()
-let pollTimer = null
+let pollTimer: ReturnType<typeof setInterval> | null = null
 
 async function rehidratarUsuario() {
   if (!auth.token || auth.user) return

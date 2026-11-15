@@ -26,6 +26,7 @@ def crear_detalle_entrega(detalle_entrega: DetalleEntrega) -> DetalleEntrega:
     return detalle_entrega
 
 def listar_entregas():
+    "Devuelve todas las entregas registradas sin filtros ni paginación."
     return db.session.scalars(select(Entrega)).unique().all()
 
 def listar_entregas_con_filtros(fecha=None, tipo_comida=None, page=1, per_page=25):
@@ -52,11 +53,13 @@ def listar_entregas_con_filtros(fecha=None, tipo_comida=None, page=1, per_page=2
     return entregas, total
 
 def verificar_ya_entregado(detalle_pedido_id) -> bool:
+    """Verifica si un detalle de pedido ya fue entregado."""
     # Si ya existe en la tabla detalle_entregas, significa que ya se retiró
     stmt = select(DetalleEntrega).where(DetalleEntrega.detalle_pedido_id == detalle_pedido_id)
     return db.session.scalar(stmt) is not None
 
 def obtener_resumen_totales(fecha, tipo_comida=None):
+    """Obtiene un resumen de totales de autorizados y entregados para una fecha dada."""
     # 1. Consulta para contar autorizados agrupados por comida y menú
     stmt_aut = (
         select(DetallePedido.tipo_comida, TipoMenu.nombre, func.count(DetallePedido.id))
@@ -104,6 +107,7 @@ def obtener_resumen_totales(fecha, tipo_comida=None):
     }
 
 def obtener_entrega_por_id(delivery_id) -> Entrega:
+    """Obtiene una entrega por su ID. Devuelve None si no existe."""
     # Esta es la forma oficial y segura de buscar por ID en SQLAlchemy 2.0
     stmt = select(Entrega).where(Entrega.id == delivery_id)
     return db.session.scalar(stmt)

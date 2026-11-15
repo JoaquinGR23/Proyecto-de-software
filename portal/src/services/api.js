@@ -15,6 +15,10 @@ export class ApiError extends Error {
     }
 }
 
+/**
+ * @param {string} path
+ * @param {{ method?: string, body?: any, token?: string | null, handle401?: boolean }} [opciones]
+ */
 export async function apiFetch(path, {method = 'GET', body, token, handle401 = true } = {}) {
     const auth = useAuthStore()
     const config = useConfigStore()

@@ -1351,12 +1351,36 @@ def swagger_spec():
                             "required": False,
                             "schema": {"type": "string"},
                             "description": "Tipo de comida (p. ej. Almuerzo, Cena)"
+                        },
+                        {
+                            "name": "formato",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string", "enum": ["json", "csv"]},
+                            "description": "Con csv devuelve el listado completo, sin paginación, como archivo CSV: una fila por persona (y sector) con apellido y nombre, DNI, sector, desayuno, almuerzo, merienda, cena (cantidad de comidas autorizadas en el rango) y tipo de menú. Solo Servicio de Alimentación; exige fecha_desde y fecha_hasta. Aplica los filtros dni, nombre, sector y tipo_comida."
+                        },
+                        {
+                            "name": "fecha_desde",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string", "format": "date"},
+                            "description": "Inicio del rango (YYYY-MM-DD). Obligatorio con formato=csv."
+                        },
+                        {
+                            "name": "fecha_hasta",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string", "format": "date"},
+                            "description": "Fin del rango (YYYY-MM-DD). Obligatorio con formato=csv."
                         }
                     ],
                     "responses": {
                         "200": {
-                            "description": "Lista de comidas autorizadas obtenida con éxito",
+                            "description": "Lista de comidas autorizadas obtenida con éxito. Con formato=csv se descarga como archivo CSV (text/csv)",
                             "content": {
+                                "text/csv": {
+                                    "schema": {"type": "string"}
+                                },
                                 "application/json": {
                                     "schema": {
                                         "type": "array",
@@ -1391,7 +1415,7 @@ def swagger_spec():
                             }
                         },
                         "400": {
-                            "description": "Error en los parámetros enviados",
+                            "description": "Error en los parámetros enviados. Con formato=csv: falta el rango de fechas o el formato no es csv/json",
                             "content": {
                                 "application/json": {
                                     "schema": {
@@ -1404,7 +1428,7 @@ def swagger_spec():
                             }
                         },
                         "401": {"description": "No autorizado (token no enviado o inválido)"},
-                        "403": {"description": "Acceso prohibido (falta de permisos)"}
+                        "403": {"description": "Acceso prohibido (falta de permisos). Con formato=csv, solo Servicio de Alimentación"}
                     }
                 }
             },
@@ -1608,6 +1632,69 @@ def swagger_spec():
                     }
                 }
             },
+                        "/api/v1/resident-lunches": {
+                "post": {
+                    "tags": ["Autorizaciones (Servicio de Alimentación)"],
+                    "summary": "Generar los almuerzos autorizados de los residentes (Servicio de Alimentación)",
+                    "description": "Genera una solicitud de almuerzo ya autorizada por cada Residente activo y cada fecha del rango, en el pedido de esa fecha del sector Residentes (si el pedido ya existe, solo agrega los residentes que faltan). No consume cupos. Omite, con el motivo, a quienes ya tienen almuerzo ese día en otro sector o ya generado. Registra el usuario, la fecha y la hora de la operación. Todo se guarda en una sola transacción.",
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "fecha_desde": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "description": "Primer día (AAAA-MM-DD). No puede ser una fecha pasada",
+                                            "example": "2026-11-16"
+                                        },
+                                        "fecha_hasta": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "description": "Opcional. Último día del rango; si se omite se genera solo fecha_desde",
+                                            "example": "2026-11-17"
+                                        },
+                                        "excluir_person_ids": {
+                                            "type": "array",
+                                            "items": {"type": "integer"},
+                                            "description": "Opcional. person_id de los residentes a excluir",
+                                            "example": [4]
+                                        }
+                                    },
+                                    "required": ["fecha_desde"]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {"description": "No se generó ningún almuerzo (por ejemplo, ya estaban generados). Devuelve la lista de omitidos con el motivo"},
+                        "201": {
+                            "description": "Almuerzos generados. Devuelve sector_id, fecha_desde, fecha_hasta, la cantidad generada y la lista de omitidos (person_id, apellido, nombre, fecha y motivo)",
+                            "content": {
+                                "application/json": {
+                                    "example": {
+                                        "status": "success",
+                                        "data": {
+                                            "sector_id": 3,
+                                            "fecha_desde": "2026-11-16",
+                                            "fecha_hasta": "2026-11-17",
+                                            "generados": 3,
+                                            "omitidos": [
+                                                {"person_id": 4, "apellido": "Fernández", "nombre": "Carlos", "fecha": "2026-11-17", "motivo": "Ya tiene almuerzo en el sector Sector 1."}
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "400": {"description": "Body vacío, fechas inválidas o pasadas, rango invertido, excluir_person_ids mal formado, o no existe el sector Residentes (o está inactivo)"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"}
+                    }
+                }
+            },
             "/api/v1/summaries/requests": {
                 "get": {
                     "tags": ["Resúmenes"],
@@ -1620,14 +1707,23 @@ def swagger_spec():
                         {"name": "tipo_comida", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}},
                         {"name": "tipo_menu_id", "in": "query", "required": False, "schema": {"type": "integer"}},
+                        {"name": "estado", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["confirmado", "autorizado", "rechazado"]},
+                         "description": "Estado del pedido al que pertenecen las comidas."},
+                        {"name": "condicion", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["regular", "excepcion", "todas"]},
+                         "description": "Filtra por condición de la solicitud. Los almuerzos de residentes no son Regular ni Excepción: solo aparecen con todas (o sin el filtro)."},
+                        {"name": "formato", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["json", "csv"]},
+                         "description": "Con csv devuelve el mismo resultado como archivo CSV (UTF-8, separador coma, mismos totales y agrupamientos que el JSON). Exige fecha_desde y fecha_hasta, y rol Servicio de Alimentación."},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
-                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu. Ej: semana,comida"}
+                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"}
                     ],
                     "responses": {
-                        "200": {"description": "Totales de comidas pedidas (total, regulares y excepciones), agrupados según agrupar_por"},
-                        "400": {"description": "Filtros inválidos, o Jefe de Servicio sin sector asignado"},
+                        "200": {"description": "Totales de comidas pedidas (total, regulares, excepciones y residentes), agrupados según agrupar_por. Con formato=csv se descarga como archivo CSV (text/csv)"},
+                        "400": {"description": "Filtros inválidos, o Jefe de Servicio sin sector asignado. Con formato=csv: falta el rango de fechas o formato distinto de csv/json."},
                         "401": {"description": "Token ausente o inválido"},
-                        "403": {"description": "Rol sin permiso (por ejemplo, Sector Comedor)"}
+                        "403": {"description": "Rol sin permiso (por ejemplo, Sector Comedor). Con formato=csv, solo Servicio de Alimentación"}
                     }
                 }
             },
@@ -1642,12 +1738,21 @@ def swagger_spec():
                         {"name": "tipo_comida", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}},
                         {"name": "tipo_menu_id", "in": "query", "required": False, "schema": {"type": "integer"}},
+                        {"name": "estado", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["confirmado", "autorizado", "rechazado"]},
+                         "description": "Estado del pedido al que pertenecen las comidas."},
+                        {"name": "condicion", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["regular", "excepcion", "todas"]},
+                         "description": "Filtra por condición de la solicitud. Los almuerzos de residentes no son Regular ni Excepción: solo aparecen con todas (o sin el filtro)."},
+                        {"name": "formato", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["json", "csv"]},
+                         "description": "Con csv devuelve el mismo resultado como archivo CSV (UTF-8, separador coma, mismos totales y agrupamientos que el JSON). Exige fecha_desde y fecha_hasta, y rol Servicio de Alimentación."},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
-                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu. Ej: semana,comida"}
+                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"}
                     ],
                     "responses": {
-                        "200": {"description": "Totales pedidas, autorizadas y diferencia, agrupados según agrupar_por"},
-                        "400": {"description": "Filtros inválidos"},
+                        "200": {"description": "Totales pedidas, autorizadas y diferencia, con el desglose en regulares, excepciones y residentes, agrupados según agrupar_por. Con formato=csv se descarga como archivo CSV (text/csv)"},
+                        "400": {"description": "Filtros, condición o agrupamiento inválidos. Con formato=csv: falta el rango de fechas o formato distinto de csv/json."},
                         "401": {"description": "Token ausente o inválido"},
                         "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"}
                     }
@@ -1664,12 +1769,21 @@ def swagger_spec():
                         {"name": "tipo_comida", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}},
                         {"name": "tipo_menu_id", "in": "query", "required": False, "schema": {"type": "integer"}},
+                        {"name": "estado", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["confirmado", "autorizado", "rechazado"]},
+                         "description": "Estado del pedido al que pertenecen las comidas."},
+                        {"name": "condicion", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["regular", "excepcion", "todas"]},
+                         "description": "Filtra por condición de la solicitud. Los almuerzos de residentes no son Regular ni Excepción: solo aparecen con todas (o sin el filtro)."},
+                        {"name": "formato", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["json", "csv"]},
+                         "description": "Con csv devuelve el mismo resultado como archivo CSV (UTF-8, separador coma, mismos totales y agrupamientos que el JSON). Exige fecha_desde y fecha_hasta, y rol Servicio de Alimentación."},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
-                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu. Ej: semana,comida"}
+                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"}
                     ],
                     "responses": {
-                        "200": {"description": "Totales autorizadas, entregadas y diferencia, agrupados según agrupar_por"},
-                        "400": {"description": "Filtros inválidos"},
+                        "200": {"description": "Totales autorizadas, entregadas y diferencia, con el desglose en regulares, excepciones y residentes, agrupados según agrupar_por. Con formato=csv se descarga como archivo CSV (text/csv)"},
+                        "400": {"description": "Filtros, condición o agrupamiento inválidos. Con formato=csv: falta el rango de fechas o formato distinto de csv/json."},
                         "401": {"description": "Token ausente o inválido"},
                         "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"}
                     }

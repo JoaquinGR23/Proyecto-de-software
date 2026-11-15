@@ -4,7 +4,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { logout } from '../services/auth'
 import { useAsyncAction } from '../shared/useAsyncAction'
-import { useBorradorPedidoStore } from '../stores/borradorPedido'
+import { useBorradorPedidoStore } from '../modules/pedidos/stores/borradorPedido'
 import { apiFetch } from '../services/api'
 import logo from '../assets/logo-hiaep.png'
 
