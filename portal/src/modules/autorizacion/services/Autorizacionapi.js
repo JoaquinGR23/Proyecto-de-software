@@ -8,7 +8,7 @@
  * Los almuerzos de residentes (POST /resident-lunches) los implementa otra persona:
  * la vista solo tiene un botón sin acción.
  */
-import { apiFetch } from './api'
+import { apiFetch } from '@/services/api'
 
 const MAX_PAGINAS = 100 // tope de seguridad para no quedar en un bucle infinito
 

@@ -8,14 +8,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useAutorizacionStore } from '../stores/Autorizacion'
 import { api } from '../services/Autorizacionapi' // TODO: ajustar la ruta según dónde esté el servicio
-import { aIso } from '../utils/fechas'
+import { aIso } from '@/utils/fechas'
 import { formatDate } from '@/shared/formatDate'
 import { notifyApiError } from '@/shared/notifyApiError'
 
 import AutorizacionTabla from '../components/AutorizacionTabla.vue'
 
 /* Estilos específicos extraídos a un CSS independiente */
-import '../assets/autorizacion.css'
+import '@/assets/autorizacion.css'
 
 /* ───────────────────────── Constantes y utilidades ───────────────────────── */
 const pad = (n) => String(n).padStart(2, '0')
