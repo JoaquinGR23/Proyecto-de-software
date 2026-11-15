@@ -1,4 +1,3 @@
-"""Consultas de los resúmenes de pedidos, autorizaciones y entregas."""
 from sqlalchemy import Date, cast, func, literal_column, select
 
 from src.core.database import db
