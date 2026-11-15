@@ -16,6 +16,20 @@ def _get_secret_key():
     """Obtiene la SECRET_KEY desde la configuración de la app actual."""
     return current_app.config["SECRET_KEY"]
 
+def _build_user_payload(usuario):
+    """Construye el payload del usuario para /auth/me y /auth/login."""
+    sector_data = None
+    if getattr(usuario, 'sector', None):
+        sector_data = {"id": usuario.sector.id, "nombre": usuario.sector.nombre}
+    return {
+        "id": usuario.id,
+        "nombre": usuario.nombre,
+        "apellido": usuario.apellido,
+        "email": usuario.email,
+        "rol": usuario.rol.nombre,
+        "sector": sector_data
+    }
+
 
 def token_requerido(f):
     """Decorador que exige un token JWT válido y un usuario vigente; responde 401 si no se cumple.
@@ -96,7 +110,7 @@ def status():
 
 @autenticacion_api_bp.route('/auth/login', methods=['POST'])
 def api_login():
-    """Autentica con email y contraseña y devuelve un token JWT con vigencia de 2 horas.
+    """Autentica con email y contraseña y devuelve un token JWT.
 
     Si el sitio está en mantenimiento (ajustes.sitio_deshabilitado=True), responde 503
     ANTES de validar credenciales.
@@ -122,22 +136,39 @@ def api_login():
         logger.warning("Login API fallo email=%s motivo=credenciales_invalidas", email)
         return api_error(401, "Usuario o contraseña incorrectos")
     if not user.activo:
+        logger.warning("Login API fallo email=%s motivo=usuario_inactivo", email)
         return api_error(401, "Usuario inactivo")
+
+    # Bloquear Administrador después de validar credenciales para no revelar existencia
+    if user.rol.nombre == 'Administrador':
+        logger.warning("Login API bloqueado por rol Administrador email=%s", email)
+        return api_error(403, "Los administradores deben ingresar desde la aplicación de administración.")
+
+    # Elegir expiración según rol
+    rol_nombre = user.rol.nombre
+    if rol_nombre == 'Sector Comedor':
+        exp_hours = current_app.config.get('JWT_EXP_HOURS_COMEDOR', 10)
+    else:
+        exp_hours = current_app.config.get('JWT_EXP_HOURS', 2)
+
     # La API no usa session. Genera un Token JWT y lo devuelve
     token = jwt.encode({
         "user_id": user.id,
         "email": user.email,
         "rol": user.rol.nombre,
         "rol_id": user.rol_id,
-        "exp": datetime.now(timezone.utc) + timedelta(hours=2)
+        "exp": datetime.now(timezone.utc) + timedelta(hours=exp_hours)
     }, _get_secret_key(), algorithm="HS256")
 
-    logger.info("Login API éxito actor_id=%d email=%s rol=%s", user.id, user.email, user.rol.nombre)
+    user_payload = _build_user_payload(user)
+
+    logger.info("Login API éxito actor_id=%d email=%s rol=%s exp_hours=%d", user.id, user.email, user.rol.nombre, exp_hours)
 
     return jsonify({
         "status": "success",
         "message": "Autenticación exitosa",
-        "token": token
+        "token": token,
+        "user": user_payload
     }), 200
 
 
@@ -164,18 +195,4 @@ def api_me():
     if usuario is None or not usuario.activo:
         return api_error(401, "Usuario inexistente o bloqueado")
 
-    sector_data = None
-    if usuario.sector:
-        sector_data = {
-            "id": usuario.sector.id, 
-            "nombre": usuario.sector.nombre
-        }
-
-    return jsonify({
-        "id": usuario.id,
-        "nombre": usuario.nombre,
-        "apellido": usuario.apellido,
-        "email": usuario.email,
-        "rol": usuario.rol.nombre,
-        "sector": sector_data,
-    }), 200
+    return jsonify(_build_user_payload(usuario)), 200
