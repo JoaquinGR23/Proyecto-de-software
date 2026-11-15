@@ -1618,11 +1618,17 @@ def swagger_spec():
                         {"name": "tipo_comida", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}},
                         {"name": "tipo_menu_id", "in": "query", "required": False, "schema": {"type": "integer"}},
+                        {"name": "estado", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["confirmado", "autorizado", "rechazado"]},
+                         "description": "Estado del pedido al que pertenecen las comidas."},
+                        {"name": "condicion", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["regular", "excepcion", "todas"]},
+                         "description": "Filtra por condición de la solicitud. Los almuerzos de residentes no son Regular ni Excepción: solo aparecen con todas (o sin el filtro)."},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
-                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu. Ej: semana,comida"}
+                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"}
                     ],
                     "responses": {
-                        "200": {"description": "Totales de comidas pedidas (total, regulares y excepciones), agrupados según agrupar_por"},
+                        "200": {"description": "Totales de comidas pedidas (total, regulares, excepciones y residentes), agrupados según agrupar_por"},
                         "400": {"description": "Filtros inválidos, o Jefe de Servicio sin sector asignado"},
                         "401": {"description": "Token ausente o inválido"},
                         "403": {"description": "Rol sin permiso (por ejemplo, Sector Comedor)"}
@@ -1640,12 +1646,18 @@ def swagger_spec():
                         {"name": "tipo_comida", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}},
                         {"name": "tipo_menu_id", "in": "query", "required": False, "schema": {"type": "integer"}},
+                        {"name": "estado", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["confirmado", "autorizado", "rechazado"]},
+                         "description": "Estado del pedido al que pertenecen las comidas."},
+                        {"name": "condicion", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["regular", "excepcion", "todas"]},
+                         "description": "Filtra por condición de la solicitud. Los almuerzos de residentes no son Regular ni Excepción: solo aparecen con todas (o sin el filtro)."},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
-                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu. Ej: semana,comida"}
+                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"}
                     ],
                     "responses": {
-                        "200": {"description": "Totales pedidas, autorizadas y diferencia, agrupados según agrupar_por"},
-                        "400": {"description": "Filtros inválidos"},
+                        "200": {"description": "Totales pedidas, autorizadas y diferencia, con el desglose en regulares, excepciones y residentes, agrupados según agrupar_por"},
+                        "400": {"description": "Filtros, condición o agrupamiento inválidos"},
                         "401": {"description": "Token ausente o inválido"},
                         "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"}
                     }
@@ -1662,12 +1674,18 @@ def swagger_spec():
                         {"name": "tipo_comida", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["desayuno", "almuerzo", "merienda", "cena"]}},
                         {"name": "tipo_menu_id", "in": "query", "required": False, "schema": {"type": "integer"}},
+                        {"name": "estado", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["confirmado", "autorizado", "rechazado"]},
+                         "description": "Estado del pedido al que pertenecen las comidas."},
+                        {"name": "condicion", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["regular", "excepcion", "todas"]},
+                         "description": "Filtra por condición de la solicitud. Los almuerzos de residentes no son Regular ni Excepción: solo aparecen con todas (o sin el filtro)."},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
-                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu. Ej: semana,comida"}
+                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"}
                     ],
                     "responses": {
-                        "200": {"description": "Totales autorizadas, entregadas y diferencia, agrupados según agrupar_por"},
-                        "400": {"description": "Filtros inválidos"},
+                        "200": {"description": "Totales autorizadas, entregadas y diferencia, con el desglose en regulares, excepciones y residentes, agrupados según agrupar_por"},
+                        "400": {"description": "Filtros, condición o agrupamiento inválidos"},
                         "401": {"description": "Token ausente o inválido"},
                         "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"}
                     }

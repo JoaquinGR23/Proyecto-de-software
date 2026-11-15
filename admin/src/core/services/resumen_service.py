@@ -1,7 +1,7 @@
 from datetime import date
 
-from src.core.models.enums import TipoComida
-from src.core.Repository import pedido_repository as repo
+from src.core.models.enums import EstadoPedido, TipoComida
+from src.core.Repository import resumen_repository as repo
 from src.core.Repository.menu_repository import obtener_tipo_menu_por_id
 from src.core.Repository.sectores_repository import obtener_sector_por_id
 from src.core.services.validaciones import (
@@ -11,7 +11,8 @@ from src.core.services.validaciones import (
 )
 
 PERIODOS = ("dia", "semana", "mes")
-AGRUPACIONES = PERIODOS + ("sector", "comida", "tipo_menu")
+AGRUPACIONES = PERIODOS + ("sector", "comida", "tipo_menu", "condicion")
+CONDICIONES = ("regular", "excepcion", "todas")
 
 
 def validar_filtros_resumen(args, sector_forzado=None):
@@ -59,6 +60,19 @@ def validar_filtros_resumen(args, sector_forzado=None):
             errores["tipo_menu_id"] = "El tipo de menú no existe."
         filtros["tipo_menu_id"] = menu_id
 
+    if args.get("estado"):
+        filtros["estado"] = validar_opcion(
+            errores, "estado", args["estado"],
+            {e.value for e in EstadoPedido}, "El estado del pedido",
+        )
+
+    if args.get("condicion"):
+        # Se acepta con o sin tilde (excepcion / excepción) y en cualquier mayúscula
+        condicion = args["condicion"].strip().lower().replace("ó", "o")
+        filtros["condicion"] = validar_opcion(
+            errores, "condicion", condicion, CONDICIONES, "La condición",
+        )
+
     agrupar = [a.strip() for a in args.get("agrupar_por", "").split(",") if a.strip()]
     invalidos = [a for a in agrupar if a not in AGRUPACIONES]
     if invalidos:
@@ -71,9 +85,13 @@ def validar_filtros_resumen(args, sector_forzado=None):
     return filtros, agrupar, errores
 
 
-MEDIDAS_PEDIDOS = ("total", "regulares", "excepciones")
-MEDIDAS_AUTORIZACIONES = ("pedidas", "autorizadas", "diferencia")
-MEDIDAS_ENTREGAS = ("autorizadas", "entregadas", "diferencia")
+# Los almuerzos de residentes no son Regular ni Excepción: se informan aparte en "residentes".
+# El total de pedidos es regulares + excepciones + residentes.
+MEDIDAS_PEDIDOS = ("total", "regulares", "excepciones", "residentes")
+# En autorizaciones y entregas, regulares/excepciones/residentes desglosan las comidas
+# pedidas y las autorizadas respectivamente (la base de cada resumen).
+MEDIDAS_AUTORIZACIONES = ("pedidas", "autorizadas", "diferencia", "regulares", "excepciones", "residentes")
+MEDIDAS_ENTREGAS = ("autorizadas", "entregadas", "diferencia", "regulares", "excepciones", "residentes")
 
 
 def _armar_resultado(filtros: dict, agrupar: list, filas: list, medidas: tuple) -> dict:
