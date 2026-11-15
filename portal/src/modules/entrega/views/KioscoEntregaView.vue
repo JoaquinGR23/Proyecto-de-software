@@ -83,6 +83,14 @@ const terceroDni = ref('')
 const terceroNombre = ref('')
 const terceroApellido = ref('')
 const mostrarConfirmacion = ref(false)
+const entregaIndividualPendiente = ref(null) // Guarda { persona, comida } antes de confirmar
+
+function abrirConfirmacionIndividual(persona, comidaObj) {
+  reiniciarInactividad()
+  if (!comidaObj || comidaObj.entregado) return
+  entregaIndividualPendiente.value = { persona, comida: comidaObj }
+}
+
 
 const modalActivo = ref(null)
 const entregasTurno = ref([])
@@ -340,19 +348,38 @@ const { run: entregarIndividualDirecto, loading: entregandoDirecto } = useAsyncA
 
   try {
     await entregaService.registrarEntrega(payload)
+    entregaIndividualPendiente.value = null
     avisos.exito(`Vianda entregada a ${persona.nombre_completo}.`)
     setTimeout(() => {
       limpiarPantalla()
     }, 1500)
   } catch (e) {
+    entregaIndividualPendiente.value = null
     notifyApiError(e, {
       onConflict: () => ejecutarBusqueda(),
     })
   }
 })
 
+function pasarIndividualATercero() {
+  if (!entregaIndividualPendiente.value) return
+  const { persona, comida } = entregaIndividualPendiente.value
+  entregaIndividualPendiente.value = null
+  tipoRetiro.value = 'grupal'
+  carrito.value = [{
+    detalle_id: comida.detalle_id,
+    persona_id: persona.id,
+    persona_nombre: persona.nombre_completo,
+    persona_dni: persona.dni,
+    tipo_comida: comida.tipo_comida,
+    tipo_menu: comida.tipo_menu,
+  }]
+  tipoResponsable.value = 'tercero'
+  responsableId.value = null
+}
 
 function limpiarPantalla() {
+  tipoRetiro.value = 'individual'
   inputDni.value = ''
   inputNombre.value = ''
   personasEncontradas.value = []
@@ -364,6 +391,7 @@ function limpiarPantalla() {
   terceroNombre.value = ''
   terceroApellido.value = ''
   mostrarConfirmacion.value = false
+  entregaIndividualPendiente.value = null
 }
 
 const { run: abrirModalEntregas, loading: cargandoEntregas } = useAsyncAction(async () => {
@@ -594,14 +622,15 @@ onUnmounted(() => {
                     </span>
                     <span class="badge-menu">{{ grupo.comidas[comidaActual].tipo_menu }}</span>
                     <button
-                        v-if="tipoRetiro === 'individual' && grupo.comidas[comidaActual] && !grupo.comidas[comidaActual].entregado"
-                        type="button"
-                        class="btn-entregar-directo"
-                        :disabled="entregandoDirecto"
-                        @click.stop="entregarIndividualDirecto(grupo.persona, grupo.comidas[comidaActual])"
-                        >
-                        {{ entregandoDirecto ? 'Entregando...' : '✓ Entregar vianda' }}
+                      v-if="tipoRetiro === 'individual' && grupo.comidas[comidaActual] && !grupo.comidas[comidaActual].entregado"
+                      type="button"
+                      class="btn-entregar-directo"
+                      :disabled="entregandoDirecto"
+                      @click.stop="abrirConfirmacionIndividual(grupo.persona, grupo.comidas[comidaActual])"
+                    >
+                      ✓ Entregar vianda
                     </button>
+
                     </template>
                 </div>
             </article>
@@ -703,6 +732,45 @@ onUnmounted(() => {
           </button>
           <button type="button" class="btn-primario" :disabled="confirmando" @click="confirmarEntrega">
             {{ confirmando ? 'Registrando...' : 'Confirmar entrega' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="entregaIndividualPendiente" class="modal-backdrop">
+      <div class="modal-card">
+        <h3>Confirmar retiro individual</h3>
+        <p>
+          ¿Confirmás que <strong>{{ entregaIndividualPendiente.persona.nombre_completo }}</strong>
+          (DNI {{ entregaIndividualPendiente.persona.dni }}) retira personalmente su
+          <strong>{{ capitalizar(entregaIndividualPendiente.comida.tipo_comida) }}</strong>
+          (Menú {{ entregaIndividualPendiente.comida.tipo_menu }})?
+        </p>
+
+        <div class="modal-acciones" style="flex-wrap: wrap;">
+          <button
+            type="button"
+            class="btn-secundario-sm"
+            :disabled="entregandoDirecto"
+            @click="entregaIndividualPendiente = null"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn-secundario-sm"
+            :disabled="entregandoDirecto"
+            @click="pasarIndividualATercero"
+          >
+            👤 Retira un tercero
+          </button>
+          <button
+            type="button"
+            class="btn-primario"
+            :disabled="entregandoDirecto"
+            @click="entregarIndividualDirecto(entregaIndividualPendiente.persona, entregaIndividualPendiente.comida)"
+          >
+            {{ entregandoDirecto ? 'Registrando...' : '✓ Sí, confirmar' }}
           </button>
         </div>
       </div>
