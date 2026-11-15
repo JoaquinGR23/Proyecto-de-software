@@ -681,6 +681,7 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 .btn-icono:hover { background: var(--neutral-bg); color: var(--text-primary); }
 .btn-icono:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn-icono:disabled:hover { background: none; color: var(--text-secondary); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-icono--peligro:hover { background: var(--danger-bg); color: var(--danger-fg); }
 
 /* Modal */
@@ -830,15 +831,29 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 .ocupadas li { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .ocupadas .badge { text-transform: capitalize; }
 
-/* Cupos del sector por comida */
-.cupos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
-.cupo { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 8px; background: var(--neutral-bg); color: var(--text-primary); }
-.cupo__comida { font-size: 12px; text-transform: capitalize; color: var(--neutral-fg); }
-.cupo__cifra { font-size: 22px; line-height: 1.2; }
-.cupo__detalle { font-size: 12px; }
-.cupo--excedido { background: var(--amber-bg); color: var(--amber-fg); }
-.cupo--excedido .cupo__comida { color: inherit; }
-@media (max-width: 767px) { .cupos { grid-template-columns: repeat(2, 1fr); } }
+
+/* Tabla de cupos y totales por menú */
+.tabla-cupos tbody th, .tabla-cupos tfoot th {
+  font-size: 13px; font-weight: 600; color: var(--text-primary);
+  text-transform: capitalize; letter-spacing: 0;
+}
+.tabla-cupos tbody th { border-bottom: 1px solid var(--border-light); }
+.tabla-cupos tbody tr:last-child th { border-bottom: none; }
+.tabla-cupos tfoot th, .tabla-cupos tfoot td {
+  border-top: 1px solid var(--border); border-bottom: none; font-weight: 600;
+}
+.cupo-cifra { display: block; font-weight: 600; }
+.cupo-barra { display: block; width: 56px; height: 4px; margin: 4px auto 0; border-radius: 2px; background: var(--neutral-bg); overflow: hidden; }
+.cupo-barra > span { display: block; height: 100%; border-radius: 2px; background: var(--success-fg); }
+.cupo-barra--excedido > span { background: var(--amber-fg); }
+
+/* Tildes de la selección según la condición de esa comida, y sus referencias */
+input[type="checkbox"].check--regular { accent-color: var(--success-fg); }
+input[type="checkbox"].check--excepcion { accent-color: var(--amber-fg); }
+.referencias { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: -4px 0 16px; font-size: 12px; color: var(--neutral-fg); }
+.ref::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -2px; }
+.ref--regular::before { background: var(--success-fg); }
+.ref--excepcion::before { background: var(--amber-fg); }
 
 /* Marcar toda una columna */
 .marcar-todos { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }

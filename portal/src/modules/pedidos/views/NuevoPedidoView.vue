@@ -34,19 +34,34 @@ const corteStore = useCorteStore()
 const minimo = computed(() => primeraFechaPedible(corteStore.corte))
 // Cupo por comida ({ almuerzo: 5, ... }) y cómo va quedando con lo elegido
 const cupos = ref({})
-const estadoCupos = computed(() =>
+// Menús que aparecen en las listas: son las columnas de la tabla de totales
+const menus = computed(() =>
+  [...new Set([...personas.value, ...residentes.value].map((p) => p.tipo_menu ?? 'Sin menú'))]
+    .sort((x, y) => x.localeCompare(y, 'es')),
+)
+
+// Por comida: cupo, lo que va quedando y cuántas personas hay de cada menú
+const totales = computed(() =>
   comidas.map((c) => {
     const cupo = cupos.value[c] ?? 0
-    const elegidas = borrador.seleccion[c].length
+    const elegidas = borrador.seleccion[c]
+    const porMenu = {}
+    elegidas.forEach((id) => {
+      const menu = borrador.personas[id]?.tipo_menu ?? 'Sin menú'
+      porMenu[menu] = (porMenu[menu] ?? 0) + 1
+    })
     return {
       comida: c,
       cupo,
-      disponibles: Math.max(cupo - elegidas, 0),
-      regulares: Math.min(elegidas, cupo),
-      excepciones: Math.max(elegidas - cupo, 0),
+      disponibles: Math.max(cupo - elegidas.length, 0),
+      uso: cupo ? Math.min(elegidas.length / cupo, 1) : elegidas.length ? 1 : 0,
+      regulares: Math.min(elegidas.length, cupo),
+      excepciones: Math.max(elegidas.length - cupo, 0),
+      porMenu,
     }
   }),
 )
+const sumar = (valor) => totales.value.reduce((n, t) => n + valor(t), 0)
 const fechaVencida = computed(() => !editando && !!borrador.fecha && borrador.fecha < minimo.value)
 watch(minimo, (m) => {
   if (!editando && (!borrador.fecha || borrador.fecha < m)) borrador.fecha = m
@@ -206,21 +221,66 @@ onMounted(async () => {
     </div>
   </section>
 
- <section class="cupos" aria-label="Cupos del sector">
-    <div v-for="c in estadoCupos" :key="c.comida" class="cupo" :class="{ 'cupo--excedido': c.excepciones }">
-      <span class="cupo__comida">{{ c.comida }}</span>
-      <strong class="cupo__cifra">{{ c.disponibles }}/{{ c.cupo }}</strong>
-      <span class="cupo__detalle">
-        {{ c.regulares }} Regular<template v-if="c.excepciones"> · {{ c.excepciones }} Excepción</template>
-      </span>
+  <section class="card" style="padding: 20px">
+    <h2>Cupos y totales por menú</h2>
+    <div class="table-scroll">
+      <table class="tabla-compacta tabla-cupos">
+        <thead>
+          <tr>
+            <th scope="col">Comida</th>
+            <th scope="col" class="num">Cupo disponible</th>
+            <th v-for="m in menus" :key="m" scope="col" class="num">{{ m }}</th>
+            <th scope="col" class="num">Regular</th>
+            <th scope="col" class="num">Excepción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="t in totales" :key="t.comida">
+            <th scope="row">{{ t.comida }}</th>
+            <td class="num">
+              <span class="cupo-cifra">{{ t.disponibles }}/{{ t.cupo }}</span>
+              <span class="cupo-barra" :class="{ 'cupo-barra--excedido': t.excepciones }" aria-hidden="true">
+                <span :style="{ width: `${t.uso * 100}%` }"></span>
+              </span>
+            </td>
+            <td v-for="m in menus" :key="m" class="num">
+              <template v-if="t.porMenu[m]">{{ t.porMenu[m] }}</template>
+              <span v-else class="is-muted">–</span>
+            </td>
+            <td class="num">
+              <span v-if="t.regulares" class="badge badge--success">{{ t.regulares }}</span>
+              <span v-else class="is-muted">–</span>
+            </td>
+            <td class="num">
+              <span v-if="t.excepciones" class="badge badge--amber">{{ t.excepciones }}</span>
+              <span v-else class="is-muted">–</span>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td></td>
+            <td v-for="m in menus" :key="m" class="num">{{ sumar((t) => t.porMenu[m] ?? 0) }}</td>
+            <td class="num">{{ sumar((t) => t.regulares) }}</td>
+            <td class="num">{{ sumar((t) => t.excepciones) }}</td>
+          </tr>
+        </tfoot>
+      </table>
     </div>
   </section>
+  <p class="referencias">
+    Referencias de los tildes:
+    <span class="ref ref--regular">Regular</span>
+    <span class="ref ref--excepcion">Excepción</span>
+  </p>
 
   <TablaSeleccion
     v-model="borrador.seleccion"
     titulo="Personal del sector"
     :personas="personas"
     :comidas="comidas"
+    :cupos="cupos"
     :por-pagina="porPagina"
     :cargando="cargando"
     texto-vacio="No hay personal activo en tu sector."
@@ -231,6 +291,7 @@ onMounted(async () => {
     titulo="Residentes"
     :personas="residentes"
     :comidas="comidas"
+    :cupos="cupos"
     :por-pagina="porPagina"
     :cargando="cargando"
     texto-vacio="No hay residentes activos."

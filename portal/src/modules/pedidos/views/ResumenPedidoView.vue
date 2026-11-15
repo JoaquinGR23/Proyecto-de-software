@@ -41,7 +41,12 @@ const resumen = computed(() =>
     }),
 )
 
-const totalExcepciones = computed(() => resumen.value.reduce((n, r) => n + r.excepciones, 0))
+const comidasExcepcion = computed(() => resumen.value.reduce((n, r) => n + r.excepciones, 0))
+const personasExcepcion = computed(() => {
+  const ids = new Set()
+  resumen.value.forEach((r) => r.personas.forEach((p) => p.condicion === 'Excepción' && ids.add(p.id)))
+  return ids.size
+})
 
 // Vuelve al armado, sea de un pedido nuevo o del que se está editando
 function volver() {
@@ -93,9 +98,10 @@ onMounted(async () => {
     <h2>Resumen del pedido</h2>
     <p v-if="borrador.editandoId">Pedido del <strong>{{ formatearFecha(borrador.fecha) }}</strong></p>
     <RangoPedido v-else-if="rango" :rango="rango" />
-    <p v-if="totalExcepciones" class="nota-advertencia" role="alert">
-      {{ totalExcepciones }} {{ totalExcepciones === 1 ? 'persona quedará' : 'personas quedarán' }}
-      como Excepción por superar el cupo del sector.
+    <p v-if="comidasExcepcion" class="nota-advertencia" role="alert">
+      {{ personasExcepcion }} {{ personasExcepcion === 1 ? 'persona quedará' : 'personas quedarán' }}
+      como Excepción en {{ comidasExcepcion }} {{ comidasExcepcion === 1 ? 'comida' : 'comidas' }}
+      por superar el cupo del sector.
     </p>
     <p class="is-muted">
       Los cupos pueden cambiar hasta que confirmes: la condición definitiva se asigna al guardar.
