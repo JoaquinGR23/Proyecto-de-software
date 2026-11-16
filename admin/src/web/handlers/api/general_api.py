@@ -25,6 +25,7 @@ def listar_tipos_menu_api():
 
 
 @general_api_bp.route('/personal-types', methods=['GET'])
+@general_api_bp.route('/personnel-types', methods=['GET'])
 @token_requerido
 def listar_tipos_personal_api():
     """ Lista todos los tipos de personal """
