@@ -1632,6 +1632,32 @@ def swagger_spec():
                     }
                 }
             },
+            "/api/v1/personnel-types": {
+                "get": {
+                    "tags": ["Sectores y datos generales"],
+                    "summary": "Obtener el listado de todos los tipos de personal disponibles",
+                    "responses": {
+                        "200": {
+                            "description": "Lista de tipos de personal obtenida con éxito",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {"type": "integer", "example": 1},
+                                                "nombre": {"type": "string", "example": "Médico"}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"}
+                    }
+                }
+            },
                         "/api/v1/resident-lunches": {
                 "post": {
                     "tags": ["Autorizaciones (Servicio de Alimentación)"],
