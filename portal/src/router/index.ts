@@ -8,7 +8,7 @@ import { pedidosRoutes } from '../modules/pedidos/routes.ts'
 import { autorizacionRoutes } from '../modules/autorizacion/routes.ts'
 import { entregaRoutes } from '../modules/entrega/routes.ts'
 import { reportesRoutes } from '../modules/reportes/routes.ts'
-
+import { cuposRoutes } from '../modules/cupos/routes.ts'
 const TODOS = ['Jefe de Servicio', 'Servicio de Alimentación', 'Sector Comedor']
 
 const router = createRouter({
@@ -30,6 +30,7 @@ const router = createRouter({
         ...pedidosRoutes,
         ...autorizacionRoutes,
         ...reportesRoutes,
+        ...cuposRoutes,
       ],
     },
   ],
