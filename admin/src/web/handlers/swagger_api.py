@@ -1096,6 +1096,13 @@ def swagger_spec():
                             "required": False,
                             "schema": {"type": "integer", "minimum": 1, "default": 1},
                             "description": "Número de página. El tamaño de página sale de los ajustes del sistema (máximo 25)."
+                        },
+                        {
+                            "name": "per_page",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "integer", "minimum": 1, "maximum": 100},
+                            "description": "Cantidad de ítems por página. Entre 1 y 100. Si no se envía, se usa el valor de Ajustes con tope 25."
                         }
                     ],
                     "responses": {
@@ -1133,7 +1140,7 @@ def swagger_spec():
                             }
                         },
                         "400": {
-                            "description": "Parámetro 'estado' inválido",
+                            "description": "Parámetro 'estado' o 'per_page' inválido",
                             "content": {
                                 "application/json": {
                                     "schema": {
@@ -1607,6 +1614,32 @@ def swagger_spec():
                 }
             },
             "/api/v1/personal-types": {
+                "get": {
+                    "tags": ["Sectores y datos generales"],
+                    "summary": "Obtener el listado de todos los tipos de personal disponibles",
+                    "responses": {
+                        "200": {
+                            "description": "Lista de tipos de personal obtenida con éxito",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {"type": "integer", "example": 1},
+                                                "nombre": {"type": "string", "example": "Médico"}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"}
+                    }
+                }
+            },
+            "/api/v1/personnel-types": {
                 "get": {
                     "tags": ["Sectores y datos generales"],
                     "summary": "Obtener el listado de todos los tipos de personal disponibles",

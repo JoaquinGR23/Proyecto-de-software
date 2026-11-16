@@ -15,6 +15,8 @@ from src.core.Repository.sectores_repository import obtener_sector_por_id
 
 sectores_api_bp = Blueprint('sectores_api', __name__, url_prefix='/api/v1')
 
+MAX_PER_PAGE = 100
+
 
 def _sector_a_dict(sector, completo=False):
     """Serializa un sector; con completo=True suma las fechas de alta y modificación."""
@@ -41,10 +43,11 @@ def listar_sectores_api():
     Query Params:
         estado (str): 'activo' (default) o 'todos'.
         page (int): Número de página (default: 1).
+        per_page (int, opcional): Cantidad de ítems por página, entre 1 y 100. Si no se envía, se usa el valor de Ajustes con tope 25.
 
     Respuestas:
         200 OK: Objeto JSON con los sectores y los datos de paginación.
-        400 Bad Request: Si el parámetro 'estado' es inválido.
+        400 Bad Request: Si el parámetro 'estado' o 'per_page' es inválido.
         403 Forbidden: Si el rol no tiene permiso (por ejemplo, Jefe de Servicio).
     """
 
@@ -53,10 +56,22 @@ def listar_sectores_api():
     if errores:
         return api_error(400, errores.get("estado", "Parámetro estado inválido"))
 
-    # --- Paginación (el tamaño sale de Ajustes, con tope de 25 por el enunciado) ---
+    # --- Paginación ---
     pagina = leer_pagina(request.args.get('page'))
 
-    por_pagina = min(obtener_items_por_pagina(), POR_PAGINA_MAX)
+    # per_page opcional, validado entre 1 y MAX_PER_PAGE
+    per_page_param = request.args.get('per_page')
+    if per_page_param is not None:
+        try:
+            per_page_val = int(per_page_param)
+            if per_page_val < 1 or per_page_val > MAX_PER_PAGE:
+                raise ValueError
+        except ValueError:
+            errores_per_page = {'per_page': ['per_page debe ser un entero entre 1 y 100.']}
+            return api_error(400, 'Parámetro per_page inválido', errors=errores_per_page)
+        por_pagina = per_page_val
+    else:
+        por_pagina = min(obtener_items_por_pagina(), POR_PAGINA_MAX)
 
     # 2. Llamada al servicio/repositorio
     sectores, total = listar_sectores(estado, pagina, por_pagina)
