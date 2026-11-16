@@ -12,6 +12,22 @@ from src.web.handlers.api.errores_api import api_error
 
 autenticacion_api_bp = Blueprint('autenticacion_api', __name__, url_prefix='/api/v1')
 
+
+class UsuarioInactivoError(Exception):
+    """El usuario existe pero está inactivo/bloqueado."""
+    pass
+
+
+class EsAdministradorError(Exception):
+    """El usuario tiene rol Administrador y no puede usar el portal."""
+    pass
+
+
+class RolNoPermitidoError(Exception):
+    """El rol del usuario no está permitido para el portal."""
+    pass
+
+
 def _get_secret_key():
     """Obtiene la SECRET_KEY desde la configuración de la app actual."""
     return current_app.config["SECRET_KEY"]
@@ -29,6 +45,42 @@ def _build_user_payload(usuario):
         "rol": usuario.rol.nombre,
         "sector": sector_data
     }
+
+
+def _validar_usuario_para_login(usuario):
+    """Valida reglas de usuario que no dependen de contraseña.
+
+    Lanza excepciones propias para que el handler las traduzca.
+    """
+    if not usuario.activo:
+        raise UsuarioInactivoError()
+    rol_nombre = usuario.rol.nombre
+    if rol_nombre == 'Administrador':
+        raise EsAdministradorError()
+    # Roles permitidos para el portal
+    roles_permitidos = {'Jefe de Servicio', 'Servicio de Alimentación', 'Sector Comedor'}
+    if rol_nombre not in roles_permitidos:
+        raise RolNoPermitidoError()
+
+
+def _emitir_token_y_payload(usuario):
+    """Emite JWT y payload de usuario con expiración según rol."""
+    rol_nombre = usuario.rol.nombre
+    if rol_nombre == 'Sector Comedor':
+        exp_hours = current_app.config.get('JWT_EXP_HOURS_COMEDOR', 10)
+    else:
+        exp_hours = current_app.config.get('JWT_EXP_HOURS', 2)
+
+    token = jwt.encode({
+        "user_id": usuario.id,
+        "email": usuario.email,
+        "rol": rol_nombre,
+        "rol_id": usuario.rol_id,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=exp_hours)
+    }, _get_secret_key(), algorithm="HS256")
+
+    user_payload = _build_user_payload(usuario)
+    return token, user_payload
 
 
 def token_requerido(f):
@@ -135,34 +187,18 @@ def api_login():
     if user is None:
         logger.warning("Login API fallo email=%s motivo=credenciales_invalidas", email)
         return api_error(401, "Usuario o contraseña incorrectos")
-    if not user.activo:
+    try:
+        _validar_usuario_para_login(user)
+    except UsuarioInactivoError:
         logger.warning("Login API fallo email=%s motivo=usuario_inactivo", email)
         return api_error(401, "Usuario inactivo")
-
-    # Bloquear Administrador después de validar credenciales para no revelar existencia
-    if user.rol.nombre == 'Administrador':
+    except EsAdministradorError:
         logger.warning("Login API bloqueado por rol Administrador email=%s", email)
         return api_error(403, "Los administradores deben ingresar desde la aplicación de administración.")
 
-    # Elegir expiración según rol
-    rol_nombre = user.rol.nombre
-    if rol_nombre == 'Sector Comedor':
-        exp_hours = current_app.config.get('JWT_EXP_HOURS_COMEDOR', 10)
-    else:
-        exp_hours = current_app.config.get('JWT_EXP_HOURS', 2)
-
-    # La API no usa session. Genera un Token JWT y lo devuelve
-    token = jwt.encode({
-        "user_id": user.id,
-        "email": user.email,
-        "rol": user.rol.nombre,
-        "rol_id": user.rol_id,
-        "exp": datetime.now(timezone.utc) + timedelta(hours=exp_hours)
-    }, _get_secret_key(), algorithm="HS256")
-
-    user_payload = _build_user_payload(user)
-
-    logger.info("Login API éxito actor_id=%d email=%s rol=%s exp_hours=%d", user.id, user.email, user.rol.nombre, exp_hours)
+    token, user_payload = _emitir_token_y_payload(user)
+    logger.info("Login API éxito actor_id=%d email=%s rol=%s exp_hours=%d", user.id, user.email, user.rol.nombre,
+                current_app.config.get('JWT_EXP_HOURS_COMEDOR', 10) if user.rol.nombre == 'Sector Comedor' else current_app.config.get('JWT_EXP_HOURS', 2))
 
     return jsonify({
         "status": "success",
