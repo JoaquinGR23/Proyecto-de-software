@@ -304,7 +304,7 @@ const enviando = computed(() => enviandoConfirmar.value || enviandoRechazar.valu
               </td>
               <td>
                 <span class="badge" :class="badgeDecision(s)">{{ textoDecision(s) }}</span>
-                <small v-if="s.id in borrador" class="texto-cambio-borrador">Cambio sin guardar</small>
+                <span v-if="s.id in borrador" class="texto-cambio-borrador">Cambio sin guardar</span>
               </td>
             </tr>
           </tbody>

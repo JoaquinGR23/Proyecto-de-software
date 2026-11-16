@@ -11,6 +11,8 @@ from src.core.Repository.detalle_pedido_repository import (
     listar_detalles_de_pedido as repo_listar_detalles,
     listar_detalles_con_persona as repo_listar_detalles_con_persona,
 )
+
+from src.core.Repository.detalle_entrega_repository import obtener_detalles_entregados_ids
 from src.core.models.enums import EstadoPedido, TipoComida, Condicion
 from src.core.services.ajuste_service import obtener_items_por_pagina
 
@@ -91,6 +93,7 @@ def obtener_detalle_autorizacion(pedido_id: int):
 
     # Detalles con persona
     detalles = repo_listar_detalles_con_persona(pedido_id)
+    entregados_ids = obtener_detalles_entregados_ids([d.id for d, _ in detalles])
 
     comidas = {}
     totales_pedidos = {}
@@ -109,6 +112,7 @@ def obtener_detalle_autorizacion(pedido_id: int):
             "tipo_menu_id": d.tipo_menu_id,
             "condicion": d.condicion,
             "autorizado": d.autorizado,
+            "entregada": d.id in entregados_ids,
         })
 
         por_menu = totales_pedidos.setdefault(comida_key, {})
@@ -123,7 +127,8 @@ def obtener_detalle_autorizacion(pedido_id: int):
         "fecha": pedido.fecha.isoformat(),
         "estado": pedido.estado,
         "sector_id": pedido.sector_id,
-        "updated_at": pedido.updated_at.isoformat() if pedido.updated_at else None,  # <-- Agregado
+        "updated_at": pedido.updated_at.isoformat() if pedido.updated_at else None,
+        "motivo_rechazo": pedido.motivo_rechazo,
         "comidas": comidas,
         "totales_pedidos": totales_pedidos,
         "totales_autorizados": totales_autorizados,
@@ -145,6 +150,10 @@ def autorizar_pedido(pedido_id: int, solicitudes: list, updated_at_str: str | No
     except (ValueError, TypeError):
         return None, ["Formato de fecha u hora inválido en 'updated_at'"], 400
 
+    # Validar concurrencia ANTES de validar los detalles/solicitudes
+    if pedido.updated_at and pedido.updated_at.replace(tzinfo=None) != updated_at_recibido.replace(tzinfo=None):
+        return None, ["El pedido ha sido modificado por otro usuario. Por favor revise la versión actual."], 409
+
     fecha_hoy = date.today()
 
     if pedido.fecha < fecha_hoy:
@@ -154,8 +163,8 @@ def autorizar_pedido(pedido_id: int, solicitudes: list, updated_at_str: str | No
         return None, ["Un pedido rechazado no puede autorizarse ni corregirse"], 409
 
     detalles = repo_listar_detalles(pedido_id)
-    tiene_entregas = any(getattr(d, "entregado", False) or getattr(d, "estado", "") == "entregado" for d in detalles)
-    if tiene_entregas:
+    entregados_ids = obtener_detalles_entregados_ids([d.id for d in detalles])
+    if entregados_ids:
         return None, ["No se puede modificar el pedido porque alguna de sus comidas ya fue entregada"], 409
 
     # Validaciones del payload (solicitudes)
