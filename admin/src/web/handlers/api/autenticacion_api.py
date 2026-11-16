@@ -4,10 +4,17 @@ from functools import wraps
 from datetime import date, datetime, timedelta, timezone
 from flask import Blueprint, jsonify, request, current_app
 
+from sqlalchemy import func
+
 from src.core.Repository.usuarios_repository import (
     obtener_usuario_por_id,
 )
 from src.core.services.login_service import autenticar_usuario
+from src.core.services.google_auth_service import (
+    verificar_id_token,
+    TokenGoogleInvalido,
+    GoogleNoDisponible,
+)
 from src.web.handlers.api.errores_api import api_error
 
 autenticacion_api_bp = Blueprint('autenticacion_api', __name__, url_prefix='/api/v1')
@@ -199,6 +206,72 @@ def api_login():
     token, user_payload = _emitir_token_y_payload(user)
     logger.info("Login API éxito actor_id=%d email=%s rol=%s exp_hours=%d", user.id, user.email, user.rol.nombre,
                 current_app.config.get('JWT_EXP_HOURS_COMEDOR', 10) if user.rol.nombre == 'Sector Comedor' else current_app.config.get('JWT_EXP_HOURS', 2))
+
+    return jsonify({
+        "status": "success",
+        "message": "Autenticación exitosa",
+        "token": token,
+        "user": user_payload
+    }), 200
+
+
+@autenticacion_api_bp.route('/auth/google', methods=['POST'])
+def api_google_login():
+    """Autentica con id_token de Google y devuelve JWT.
+
+    Responde 503 si el sitio está en mantenimiento antes de cualquier llamada externa.
+    """
+    logger = logging.getLogger(__name__)
+
+    # Chequeo mantenimiento antes de cualquier llamada externa
+    from src.core.Repository.ajuste_repository import obtener_ajustes
+    ajustes = obtener_ajustes()
+    if ajustes and ajustes.sitio_deshabilitado:
+        return api_error(503, ajustes.mensaje_mantenimiento)
+
+    datos = request.get_json(silent=True)
+    if not isinstance(datos, dict) or 'id_token' not in datos:
+        return api_error(400, "Falta id_token")
+
+    id_token = datos.get('id_token')
+    if not isinstance(id_token, str):
+        return api_error(400, "id_token debe ser texto")
+
+    client_id = current_app.config.get('GOOGLE_CLIENT_ID', '')
+    if not client_id:
+        return api_error(500, "GOOGLE_CLIENT_ID no configurado")
+
+    try:
+        claims = verificar_id_token(id_token, client_id)
+    except TokenGoogleInvalido:
+        return api_error(401, "Token de Google inválido o vencido")
+    except GoogleNoDisponible:
+        return api_error(502, "No se pudo verificar el token con Google")
+
+    email = claims.get('email')
+    email_verified = claims.get('email_verified')
+    if not email or not email_verified:
+        return api_error(403, "solicitar el alta al Administrador")
+
+    # Búsqueda case-insensitive por email
+    from src.core.database import db
+    from src.core.models.usuarios import Usuarios
+    usuario = db.session.query(Usuarios).filter(func.lower(Usuarios.email) == email.lower()).first()
+    if usuario is None:
+        return api_error(403, "solicitar el alta al Administrador")
+
+    # Validar usuario para login
+    try:
+        _validar_usuario_para_login(usuario)
+    except EsAdministradorError:
+        logger.warning("Login Google bloqueado por rol Administrador email=%s", email)
+        return api_error(403, "Los administradores deben ingresar desde la aplicación de administración.")
+    except (UsuarioInactivoError, RolNoPermitidoError):
+        logger.warning("Login Google usuario no permitido email=%s", email)
+        return api_error(403, "solicitar el alta al Administrador")
+
+    token, user_payload = _emitir_token_y_payload(usuario)
+    logger.info("Login Google éxito actor_id=%d email=%s rol=%s", usuario.id, usuario.email, usuario.rol.nombre)
 
     return jsonify({
         "status": "success",
