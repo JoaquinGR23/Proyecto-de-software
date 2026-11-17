@@ -9,6 +9,7 @@ const props = defineProps({
   personas: { type: Array, required: true },
   comidas: { type: Array, required: true },
   porPagina: { type: Number, default: 10 },
+  cupos: { type: Object, default: () => ({}) },
   cargando: { type: Boolean, default: false },
   textoVacio: { type: String, default: 'No hay personas para mostrar.' },
 })
@@ -43,7 +44,7 @@ const visibles = computed(() =>
   filtradas.value.slice((pagina.value - 1) * props.porPagina, pagina.value * props.porPagina),
 )
 
-// Las personas inactivas (solo al editar un pedido) quedan bloqueadas: tampoco entran en "marcar todos"
+// Las personas inactivas (solo al editar un pedido) se pueden quitar pero no sumar: tampoco entran en "marcar todos"
 const activas = computed(() => filtradas.value.filter((p) => p.activo !== false))
 
 const todosMarcados = (c) =>
@@ -55,6 +56,41 @@ function marcarTodos(c) {
   seleccion.value[c] = todosMarcados(c)
     ? seleccion.value[c].filter((i) => !ids.includes(i))
     : [...seleccion.value[c], ...ids.filter((i) => !seleccion.value[c].includes(i))]
+}
+
+// Todas las comidas de todos los que muestra la búsqueda: marca lo que falta o, si ya está todo, lo saca
+const todasMarcadas = computed(() => props.comidas.every((c) => todosMarcados(c)))
+
+function marcarTodasLasComidas() {
+  const quitar = todasMarcadas.value
+  props.comidas.forEach((c) => {
+    if (todosMarcados(c) === quitar) marcarTodos(c)
+  })
+}
+
+// Condición con la que queda un tilde: su lugar en la lista de esa comida contra el cupo del sector
+function condicion(p, c) {
+  const lugar = seleccion.value[c].indexOf(p.id)
+  if (lugar === -1) return null
+  return lugar < (props.cupos[c] ?? 0) ? 'Regular' : 'Excepción'
+}
+
+function etiqueta(p, c) {
+  const cond = condicion(p, c)
+  return `${c}: ${p.apellido}, ${p.nombre}${cond ? ` (${cond})` : ''}`
+}
+
+// Todas las comidas de una persona: marca o desmarca las cuatro
+const tieneTodas = (p) => props.comidas.every((c) => seleccion.value[c].includes(p.id))
+
+function marcarPersona(p) {
+  const quitar = p.activo === false || tieneTodas(p)
+  props.comidas.forEach((c) => {
+    const lista = seleccion.value[c]
+    seleccion.value[c] = quitar
+      ? lista.filter((i) => i !== p.id)
+      : lista.includes(p.id) ? lista : [...lista, p.id]
+  })
 }
 </script>
 
@@ -81,6 +117,17 @@ function marcarTodos(c) {
             <tr>
               <th scope="col">Nombre y apellido</th>
               <th scope="col">Menú</th>
+              <th scope="col" class="num">
+                <label class="marcar-todos">
+                  <input
+                    type="checkbox"
+                    :checked="todasMarcadas"
+                    title="Marca o desmarca todas las comidas de todos los que muestra la búsqueda, en todas las páginas"
+                    @change="marcarTodasLasComidas"
+                  />
+                  Todas
+                </label>
+              </th>
               <th v-for="c in comidas" :key="c" scope="col" class="num">
                 <label class="marcar-todos">
                   <input
@@ -101,13 +148,24 @@ function marcarTodos(c) {
                 <span v-if="p.activo === false" class="badge badge--neutral">Inactivo</span>
               </td>
               <td class="is-muted">{{ p.tipo_menu ?? '—' }}</td>
+              <td class="num">
+                <input
+                  type="checkbox"
+                  :checked="tieneTodas(p)"
+                  :disabled="p.activo === false && !comidas.some((c) => seleccion[c].includes(p.id))"
+                  :aria-label="`Todas las comidas: ${p.apellido}, ${p.nombre}`"
+                  @change="marcarPersona(p)"
+                />
+              </td>
               <td v-for="c in comidas" :key="c" class="num">
                 <input
                   v-model="seleccion[c]"
                   type="checkbox"
                   :value="p.id"
-                  :disabled="p.activo === false"
-                  :aria-label="`${c}: ${p.apellido}, ${p.nombre}`"
+                  :disabled="p.activo === false && !seleccion[c].includes(p.id)"
+                  :class="{ 'check--regular': condicion(p, c) === 'Regular', 'check--excepcion': condicion(p, c) === 'Excepción' }"
+                  :title="condicion(p, c) ?? undefined"
+                  :aria-label="etiqueta(p, c)"
                 />
               </td>
             </tr>

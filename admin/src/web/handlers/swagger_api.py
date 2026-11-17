@@ -316,6 +316,12 @@ def swagger_spec():
                                             "description": "Opcional. Si se envía debe coincidir con el fin calculado según la periodicidad",
                                             "example": "2026-10-20"
                                         },
+                                        "excluded_dates": {
+                                            "type": "array",
+                                            "items": {"type": "string", "format": "date"},
+                                            "description": "Opcional. Días del rango que no se piden (por ejemplo francos o fines de semana). Deben estar dentro del rango de la carga y no pueden ser todos",
+                                            "example": ["2026-10-24", "2026-10-25"]
+                                        },
                                         "comidas": {
                                             "type": "object",
                                             "description": "Ids de personas por tipo de comida",
@@ -333,7 +339,7 @@ def swagger_spec():
                     },
                     "responses": {
                         "201": {"description": "Pedidos creados. Devuelve 'creados' (id, fecha, estado y total_detalles de cada uno)"},
-                        "400": {"description": "Datos inválidos: periodicidad, fecha (formato), alguna fecha ya pasó o superó su horario de corte (el mensaje indica cuáles), fecha_hasta que no coincide, falta el detalle, persona inactiva o de otro sector"},
+                        "400": {"description": "Datos inválidos: periodicidad, fecha (formato), alguna fecha ya pasó o superó su horario de corte (el mensaje indica cuáles), fecha_hasta que no coincide, excluded_dates inválido (fuera del rango o todos los días), falta el detalle, persona inactiva o de otro sector"},
                         "401": {"description": "Falta el token o es inválido"},
                         "403": {"description": "El usuario no tiene permiso pedidos.crear"},
                         "409": {"description": "Alguna fecha ya tiene pedido (no se registra ningún día; devuelve en errors.fechas cada fecha con el request_id del pedido existente), o un Residente ya tiene esa comida en esa fecha en el pedido de otro sector (el mensaje indica persona, fecha, comida y sector)"}
