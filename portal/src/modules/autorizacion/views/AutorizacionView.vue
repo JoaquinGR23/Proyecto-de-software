@@ -88,9 +88,6 @@ onMounted(cargarInicial)
 
 watch(() => filtros.condicion, recargarPedidos)
 
-/* Fechas con pedidos (GET /authorization-dates): alimentan el calendario y la navegación.
-   Se piden con una ventana de meses alrededor del mes visible, para que Anterior/Siguiente
-   puedan cruzar de mes sin pedir de nuevo. */
 const VENTANA_MESES = 6
 const fechasInfo = ref([]) // [{ fecha, pendientes, autorizados, rechazados }]
 let ultimaPeticionFechas = 0
@@ -101,16 +98,16 @@ async function cargarFechas() {
   const desde = aIso(new Date(y, m - 1 - VENTANA_MESES, 1))
   const hasta = aIso(new Date(y, m + VENTANA_MESES, 0)) // último día del mes final de la ventana
   try {
-    const res = await api.listarFechas({ desde, hasta, sectorId: filtros.sector, estado: filtros.estado })
+    // No pasamos `estado` para que el calendario marque siempre todos los días con pedidos
+    const res = await api.listarFechas({ desde, hasta, sectorId: filtros.sector })
     if (peticion === ultimaPeticionFechas) fechasInfo.value = res // ignora respuestas viejas
   } catch (e) {
     if (peticion === ultimaPeticionFechas) notifyApiError(e, { onRetry: cargarFechas })
   }
 }
 
-// Se vuelve a pedir al cambiar de mes o de filtros que la API sí entiende (sector y estado).
-// mesVisible cambia también al navegar con Anterior/Siguiente (ver `ir`).
-watch([mesVisible, () => filtros.sector, () => filtros.estado], cargarFechas, { immediate: true })
+// Se vuelve a pedir solo al cambiar de mes o de sector
+watch([mesVisible, () => filtros.sector], cargarFechas, { immediate: true })
 
 /* ───────────────────────── Navegación y Calendario ───────────────────────── */
 const rango = computed(() => (vista.value === 'diaria' ? [fecha.value, fecha.value] : [lunes(fecha.value), addDays(lunes(fecha.value), 6)]))

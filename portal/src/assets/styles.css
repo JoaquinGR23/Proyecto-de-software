@@ -834,6 +834,8 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 .ocupadas .badge { text-transform: capitalize; }
 /* Con "ver todos": varias columnas, y una sola en el celular */
 .ocupadas--todas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px 16px; }
+.detalle__resumen { margin-bottom: 12px; }
+.detalle__resumen td .badge { margin-left: 6px; }
 .enlace-boton { margin-top: 8px; padding: 0; border: 0; background: none; font-family: inherit; text-decoration: underline; cursor: pointer; }
 
 
@@ -934,7 +936,7 @@ input[type="checkbox"].check--excepcion { accent-color: var(--amber-fg); }
 
 .confirmado__totales { display: flex; gap: 8px; margin: 12px 0 0; }
 .confirmado__acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.confirmado__comida { text-transform: capitalize; }
+
 
 .dias-pedido { margin: 12px 0 0; min-width: 0; }
 .dias-pedido__titulo { margin: 0; font-size: 1rem; font-weight: 600; }

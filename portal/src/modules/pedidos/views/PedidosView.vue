@@ -1,11 +1,10 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { eliminarPedido, listarPedidos, obtenerPedido } from '../services/pedidos'
+import { eliminarPedido, listarPedidos } from '../services/pedidos'
 import { RouterLink, useRouter } from 'vue-router'
 import { listarTiposMenu } from '../services/personal'
 import { cuposDelSector } from '../services/cupos'
 import { useAvisosStore } from '@/stores/avisos'
-import { useAuthStore } from '@/stores/auth'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { formatDate } from '@/shared/formatDate'
 import { useCorteStore } from '../stores/corte'
@@ -17,7 +16,6 @@ import ModalDialogo from '@/components/ModalDialogo.vue'
 
 const avisos = useAvisosStore()
 const router = useRouter()
-const auth = useAuthStore()
 
 const filtros = reactive({ fechaDesde: '', fechaHasta: '', tipoComida: '', estado: '', tipoMenuId: '' })
 const pedidos = ref([])
@@ -63,42 +61,8 @@ async function cargar(pagina = 1) {
   }
 }
 
-const detalle = ref(null)
-const cargandoDetalle = ref(false)
-
-// Ya revisado por Alimentación (autorizado o rechazado)
-const conAutorizacion = computed(() => !!detalle.value && detalle.value.estado !== 'confirmado')
-
-// En un pedido rechazado ninguna línea queda autorizada
-const estaAutorizado = (x) => detalle.value?.estado === 'autorizado' && x.autorizado
-
-const nombreMenu = (id) => tiposMenu.value.find((m) => m.id === id)?.nombre ?? id
-
-// {"1": 3, "2": 1} -> [{ nombre: 'Estándar', n: 3 }, { nombre: 'Celíaco', n: 1 }]
-function menusDe(porMenu = {}) {
-  return Object.entries(porMenu).map(([id, n]) => ({ nombre: nombreMenu(Number(id)), n }))
-}
-
-function tituloDetalle(d) {
-  const sector = auth.user?.sector?.nombre
-  const partes = [sector, formatDate(d.fecha)]
-  return partes.filter(Boolean).join(' · ')
-}
-
-const cantAutorizadas = (personas) => personas.filter(estaAutorizado).length
-
-async function verDetalle(p) {
-  cargandoDetalle.value = true
-  detalle.value = { fecha: p.fecha, estado: p.estado, comidas: {} }
-  try {
-    detalle.value = await obtenerPedido(p.id)
-  } catch (e) {
-    detalle.value = null
-    notifyApiError(e)
-  } finally {
-    cargandoDetalle.value = false
-  }
-}
+// El detalle de un pedido es una vista propia
+const verDetalle = (p) => router.push({ name: 'pedido-detalle', params: { id: p.id } })
 
 // Pedidos que se van a eliminar (uno desde su tacho, o varios tildados); lista vacía = cuadro cerrado
 const aEliminar = ref([])
@@ -388,81 +352,5 @@ onMounted(async () => {
       </button>
       <button type="button" class="btn btn-secondary" :disabled="eliminando" @click="aEliminar = []">Cancelar</button>
     </div>
-  </ModalDialogo>
-
-  <ModalDialogo
-    :abierto="detalle !== null"
-    ancho
-    @cerrar="detalle = null"
-  >
-    <template #titulo>
-      <template v-if="detalle">
-        {{ tituloDetalle(detalle) }} · Estado del pedido:
-        <span class="badge" :class="estadoBadge[detalle.estado]">{{ detalle.estado }}</span>
-      </template>
-    </template>
-    <template v-if="detalle">
-      <div v-if="detalle.motivo_rechazo" class="detalle__motivo" role="alert">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 8v4" />
-          <path d="M12 16h.01" />
-        </svg>
-        <div>
-          <strong>Motivo del rechazo</strong>
-          <p>{{ detalle.motivo_rechazo }}</p>
-        </div>
-      </div>
-
-      <EstadoCarga v-if="cargandoDetalle" texto="Cargando detalle…" />
-      <template v-else>
-        <details v-for="(personas, comida) in detalle.comidas" :key="comida" class="detalle__comida">
-          <summary class="detalle__cabecera">
-            <span class="detalle__flecha" aria-hidden="true"></span>
-            <h3 class="num-izq">{{ comida }}</h3>
-            <span v-if="!conAutorizacion" class="badge badge--accent">{{ personas.length }} personas</span>
-            <span v-if="conAutorizacion" class="badge badge--success">
-              {{ cantAutorizadas(personas) }} de {{ personas.length }} autorizadas
-            </span>
-            <span class="detalle__menus">
-              <span v-for="m in menusDe(detalle.totales_pedidos[comida])" :key="m.nombre" class="badge badge--neutral">
-                Menú {{ m.nombre }} · {{ m.n }}
-              </span>
-            </span>
-          </summary>
-          <div class="detalle__fila detalle__columnas" :class="{ 'detalle__fila--aut': conAutorizacion }">
-            <span>Persona</span>
-            <span>Menú</span>
-            <span>Tipo de pedido</span>
-            <span v-if="conAutorizacion">Autorización</span>
-          </div>
-          <ul class="detalle__lista">
-            <li
-              v-for="(x, i) in personas"
-              :key="x.persona_id"
-              class="detalle__fila"
-              :class="{ 'detalle__fila--aut': conAutorizacion }"
-            >
-              <div class="detalle__quien">
-                <span class="detalle__orden">{{ i + 1 }}.</span>
-                <strong>{{ x.apellido }}, {{ x.nombre }}</strong>
-              </div>
-              <span class="detalle__menu" data-etiqueta="Menú">{{ nombreMenu(x.tipo_menu_id) }}</span>
-              <span data-etiqueta="Tipo de pedido">
-                <span class="badge" :class="x.condicion === 'Excepción' ? 'badge--amber' : 'badge--neutral'">
-                  {{ x.condicion }}
-                </span>
-              </span>
-              <span v-if="conAutorizacion" data-etiqueta="Autorización">
-                <span class="badge" :class="estaAutorizado(x) ? 'badge--success' : 'badge--danger'">
-                  {{ estaAutorizado(x) ? 'Autorizado' : 'No autorizado' }}
-                </span>
-              </span>
-            </li>
-          </ul>
-        </details>
-      </template>
-    </template>
   </ModalDialogo>
 </template>

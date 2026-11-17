@@ -71,7 +71,7 @@ function adaptarDetalle(raw) {
         menuId: d.tipo_menu_id,
         condicion: d.condicion,
         autorizada: Boolean(d.autorizado),
-        entregada: false,
+        entregada: Boolean(d.entregada),
       })),
     )
     .sort((a, b) => a.persona.localeCompare(b.persona))
@@ -81,7 +81,7 @@ function adaptarDetalle(raw) {
     estado: raw.estado,
     sectorId: raw.sector_id,
     version: raw.updated_at, // marca de la última modificación: la API la pide de vuelta para detectar cambios (409)
-    motivo: raw.motivo ?? '',
+    motivo: raw.motivo_rechazo ?? raw.motivo ?? '',
     correcciones: raw.correcciones ?? [],
     solicitudes,
   }

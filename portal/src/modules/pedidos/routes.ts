@@ -3,7 +3,7 @@ import PersonalView from './views/PersonalView.vue'
 import PedidosView from './views/PedidosView.vue'
 import NuevoPedidoView from './views/NuevoPedidoView.vue'
 import ResumenPedidoView from './views/ResumenPedidoView.vue'
-import PedidoConfirmadoView from './views/PedidoConfirmadoView.vue'
+import PedidoDetalleView from './views/PedidoDetalleView.vue'
 
 export const pedidosRoutes = [
   {
@@ -37,9 +37,9 @@ export const pedidosRoutes = [
     meta: { title: 'Resumen del pedido', roles: ['Jefe de Servicio'] },
   },
   {
-    path: 'pedidos/:id/confirmado',
-    name: 'pedido-confirmado',
-    component: PedidoConfirmadoView,
-    meta: { title: 'Pedido confirmado', roles: ['Jefe de Servicio'] },
+    path: 'pedidos/:id(\\d+)',
+    name: 'pedido-detalle',
+    component: PedidoDetalleView,
+    meta: { title: 'Detalle del pedido', roles: ['Jefe de Servicio'] },
   },
 ]
