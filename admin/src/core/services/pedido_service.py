@@ -88,7 +88,8 @@ def armar_filas_pedido(comidas, usuario, fecha, orden_previo=None):
     las primeras personas hasta llenar el cupo son Regular, el resto Excepción.
     orden_previo: {tipo_comida: [persona_id, ...]} con el orden en que ya estaban
     cargadas (solo en PUT): las que se mantienen conservan su lugar y las nuevas
-    van al final.
+    van al final. Una persona inactiva solo puede seguir si ya estaba en esa comida
+    del pedido: no se puede sumar a una inactiva nueva.
     Devuelve (filas, None) si está todo bien, o (None, mensaje_de_error).
     Lanza ConflictoPedido si un Residente ya tiene esa comida en esa fecha en otro sector.
     """
@@ -115,7 +116,7 @@ def armar_filas_pedido(comidas, usuario, fecha, orden_previo=None):
             persona = obtener_personal_por_id(persona_id)
             if persona is None:
                 return None, f"La persona {persona_id} no existe"
-            if not persona.activo and orden_previo is None:
+            if not persona.activo and persona_id not in previo:
                 return None, f"La persona {persona.nombre} {persona.apellido} está inactiva"
             if persona.tipo_personal_id == TIPO_PERSONAL_FIJO and persona.sector_id != usuario.sector_id:
                 return None, f"El empleado {persona.nombre} {persona.apellido} no pertenece a tu sector"

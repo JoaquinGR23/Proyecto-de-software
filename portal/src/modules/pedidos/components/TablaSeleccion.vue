@@ -44,7 +44,7 @@ const visibles = computed(() =>
   filtradas.value.slice((pagina.value - 1) * props.porPagina, pagina.value * props.porPagina),
 )
 
-// Las personas inactivas (solo al editar un pedido) quedan bloqueadas: tampoco entran en "marcar todos"
+// Las personas inactivas (solo al editar un pedido) se pueden quitar pero no sumar: tampoco entran en "marcar todos"
 const activas = computed(() => filtradas.value.filter((p) => p.activo !== false))
 
 const todosMarcados = (c) =>
@@ -84,7 +84,7 @@ function etiqueta(p, c) {
 const tieneTodas = (p) => props.comidas.every((c) => seleccion.value[c].includes(p.id))
 
 function marcarPersona(p) {
-  const quitar = tieneTodas(p)
+  const quitar = p.activo === false || tieneTodas(p)
   props.comidas.forEach((c) => {
     const lista = seleccion.value[c]
     seleccion.value[c] = quitar
@@ -152,7 +152,7 @@ function marcarPersona(p) {
                 <input
                   type="checkbox"
                   :checked="tieneTodas(p)"
-                  :disabled="p.activo === false"
+                  :disabled="p.activo === false && !comidas.some((c) => seleccion[c].includes(p.id))"
                   :aria-label="`Todas las comidas: ${p.apellido}, ${p.nombre}`"
                   @change="marcarPersona(p)"
                 />
@@ -162,7 +162,7 @@ function marcarPersona(p) {
                   v-model="seleccion[c]"
                   type="checkbox"
                   :value="p.id"
-                  :disabled="p.activo === false"
+                  :disabled="p.activo === false && !seleccion[c].includes(p.id)"
                   :class="{ 'check--regular': condicion(p, c) === 'Regular', 'check--excepcion': condicion(p, c) === 'Excepción' }"
                   :title="condicion(p, c) ?? undefined"
                   :aria-label="etiqueta(p, c)"
