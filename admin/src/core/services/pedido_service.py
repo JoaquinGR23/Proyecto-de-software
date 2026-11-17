@@ -1,18 +1,18 @@
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 import calendar
 
 from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.enums import TipoComida, Condicion
+from src.core.Repository.ajuste_repository import obtener_ajustes
 from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.personal_repository import obtener_personal_por_id
 from src.core.Repository.pedido_repository import sector_con_comida_de_persona
 from src.core.services.validaciones import a_entero, validar_fecha_iso, validar_opcion
 
-TIPO_PERSONAL_FIJO = 2   # id de "Personal Fijo" en tipos_personal
-TIPO_PERSONAL_RESIDENTE = 1   # id de "Residente" en tipos_personal
-HORA_CORTE = time(18, 0)   # provisorio: después sale de Ajustes (GET /configuration)
-
-# Cantidad máxima de días que puede cubrir cada tipo de carga
+TIPO_PERSONAL_FIJO = 2  
+TIPO_PERSONAL_RESIDENTE = 1 
+HORA_CORTE_POR_DEFECTO = time(18, 0)  
+ZONA_ARGENTINA = timezone(timedelta(hours=-3)) 
 PERIODICIDADES = ("diaria", "semanal", "mensual")
 
 
@@ -37,13 +37,39 @@ def _fecha_fin_pedido(desde, periodicidad):
     return date(anio, mes, dia) - timedelta(days=1)
 
 
+def obtener_horario_corte():
+    """Devuelve el horario de corte configurado en Ajustes (18:00 si no hay ajustes)."""
+    ajustes = obtener_ajustes()
+    return ajustes.horario_corte if ajustes else HORA_CORTE_POR_DEFECTO
+
+
 def validar_horario_corte(fechas):
     """Devuelve un mensaje con las fechas que ya pasaron o superaron su horario de corte, o None."""
-    ahora = datetime.now()
-    vencidas = [f for f in fechas if ahora >= datetime.combine(f - timedelta(days=1), HORA_CORTE)]
+    corte = obtener_horario_corte()
+    ahora = datetime.now(ZONA_ARGENTINA).replace(tzinfo=None)
+    vencidas = [f for f in fechas if ahora >= datetime.combine(f - timedelta(days=1), corte)]
     if vencidas:
         return "Ya pasó la fecha o el horario de corte para: " + ", ".join(f.isoformat() for f in vencidas)
     return None
+
+
+def _fechas_excluidas(valores, fechas):
+    """Valida excluded_dates (opcional): fechas ISO que estén dentro del rango de la carga.
+
+    Devuelve (conjunto_de_fechas, None) o (None, mensaje_de_error).
+    """
+    if valores is None:
+        return set(), None
+    if not isinstance(valores, list):
+        return None, "excluded_dates debe ser una lista de fechas"
+    errores = {}
+    excluidas = {validar_fecha_iso(errores, "excluded_dates", v, "Cada fecha excluida") for v in valores}
+    if errores:
+        return None, " ".join(errores.values())
+    fuera = sorted(excluidas - set(fechas))
+    if fuera:
+        return None, "Hay fechas excluidas fuera del rango: " + ", ".join(f.isoformat() for f in fuera)
+    return excluidas, None
 
 
 def armar_fechas_pedido(datos):
@@ -51,7 +77,8 @@ def armar_fechas_pedido(datos):
 
     Recibe "periodicidad" (diaria por defecto) y "fecha", el día de inicio.
     El fin se calcula a partir de la periodicidad; si el cliente envía
-    "fecha_hasta", debe coincidir con el calculado. No admite fechas pasadas.
+    "fecha_hasta", debe coincidir con el calculado. Si envía "excluded_dates"
+    (lista de fechas dentro del rango), esos días se saltean. No admite fechas pasadas.
     Devuelve (fechas, None) si está todo bien, o (None, mensaje_de_error).
     """
     errores = {}
@@ -68,6 +95,12 @@ def armar_fechas_pedido(datos):
 
     dias = (hasta - desde).days + 1
     fechas = [desde + timedelta(days=i) for i in range(dias)]
+    excluidas, mensaje = _fechas_excluidas(datos.get("excluded_dates"), fechas)
+    if mensaje:
+        return None, mensaje
+    fechas = [f for f in fechas if f not in excluidas]
+    if not fechas:
+        return None, "No se pueden excluir todos los días de la carga"
     mensaje = validar_horario_corte(fechas)
     if mensaje:
         return None, mensaje
@@ -81,7 +114,8 @@ def armar_filas_pedido(comidas, usuario, fecha, orden_previo=None):
     las primeras personas hasta llenar el cupo son Regular, el resto Excepción.
     orden_previo: {tipo_comida: [persona_id, ...]} con el orden en que ya estaban
     cargadas (solo en PUT): las que se mantienen conservan su lugar y las nuevas
-    van al final.
+    van al final. Una persona inactiva solo puede seguir si ya estaba en esa comida
+    del pedido: no se puede sumar a una inactiva nueva.
     Devuelve (filas, None) si está todo bien, o (None, mensaje_de_error).
     Lanza ConflictoPedido si un Residente ya tiene esa comida en esa fecha en otro sector.
     """
@@ -108,7 +142,7 @@ def armar_filas_pedido(comidas, usuario, fecha, orden_previo=None):
             persona = obtener_personal_por_id(persona_id)
             if persona is None:
                 return None, f"La persona {persona_id} no existe"
-            if not persona.activo and orden_previo is None:
+            if not persona.activo and persona_id not in previo:
                 return None, f"La persona {persona.nombre} {persona.apellido} está inactiva"
             if persona.tipo_personal_id == TIPO_PERSONAL_FIJO and persona.sector_id != usuario.sector_id:
                 return None, f"El empleado {persona.nombre} {persona.apellido} no pertenece a tu sector"

@@ -10,6 +10,8 @@ export const useBorradorPedidoStore = defineStore('borradorPedido', () => {
   // id del pedido que se está editando (null si es uno nuevo)
   const editandoId = ref(null)
   const periodicidad = ref('diaria')
+  // fechas ISO del rango que no se piden (francos, fines de semana…)
+  const excluidas = ref([])
   // ids tildados por comida, en el orden en que se marcaron
   const seleccion = ref(seleccionVacia())
   // datos para mostrar en el resumen: { id: { nombre, apellido, tipo_menu } }
@@ -23,13 +25,31 @@ export const useBorradorPedidoStore = defineStore('borradorPedido', () => {
     })
   }
 
+  function alternarDia(iso) {
+    excluidas.value = excluidas.value.includes(iso)
+      ? excluidas.value.filter((f) => f !== iso)
+      : [...excluidas.value, iso]
+  }
+
   function limpiar() {
     fecha.value = ''
     editandoId.value = null
     periodicidad.value = 'diaria'
+    excluidas.value = []
     seleccion.value = seleccionVacia()
     personas.value = {}
   }
 
-  return { fecha, editandoId, periodicidad, seleccion, personas, hayPersonas, registrarPersonas, limpiar }
+  return {
+    fecha,
+    editandoId,
+    periodicidad,
+    excluidas,
+    seleccion,
+    personas,
+    hayPersonas,
+    registrarPersonas,
+    alternarDia,
+    limpiar,
+  }
 })
