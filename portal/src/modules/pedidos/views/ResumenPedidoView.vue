@@ -5,7 +5,7 @@ import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import { useAvisosStore } from '@/stores/avisos'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { cuposDelSector } from '../services/cupos'
-import { crearPedido, editarPedido } from '../services/pedidos'
+import { crearPedido, editarPedido, obtenerPedido } from '../services/pedidos'
 import { calcularRango, formatearFecha } from '@/utils/fechas'
 import RangoPedido from '../components/RangoPedido.vue'
 import EstadoCarga from '@/components/EstadoCarga.vue'
@@ -56,22 +56,38 @@ function volver() {
   router.push(destino)
 }
 
+// Avisa cuántas comidas quedaron como Excepción según lo que asignó la API
+async function avisarCondicion(mensaje, pedidoId) {
+  try {
+    const pedido = await obtenerPedido(pedidoId)
+    const detalles = Object.values(pedido.comidas).flat()
+    const excepciones = detalles.filter((d) => d.condicion === 'Excepción').length
+    if (excepciones) {
+      const quedaron = excepciones === 1 ? 'comida quedó' : 'comidas quedaron'
+      return avisos.advertencia(`${mensaje} ${excepciones} ${quedaron} como Excepción.`)
+    }
+    avisos.exito(`${mensaje} Todo quedó como Regular.`)
+  } catch {
+    avisos.exito(mensaje)
+  }
+}
+
 async function confirmar() {
   enviando.value = true
   try {
     const comidasPedido = Object.fromEntries(
       resumen.value.map((r) => [r.comida, borrador.seleccion[r.comida]]),
     )
-    if (borrador.editandoId) {
-      await editarPedido(borrador.editandoId, { comidas: comidasPedido })
-    } else {
-      await crearPedido({
-        fecha: borrador.fecha,
-        periodicidad: borrador.periodicidad,
-        comidas: comidasPedido,
-      })
-    }
-    avisos.exito(borrador.editandoId ? 'Pedido modificado.' : 'Pedido creado.')
+    const editando = Boolean(borrador.editandoId)
+    // Para varios días, todos los pedidos llevan las mismas personas: alcanza con mirar el primero
+    const guardado = editando
+      ? await editarPedido(borrador.editandoId, { comidas: comidasPedido })
+      : await crearPedido({
+          fecha: borrador.fecha,
+          periodicidad: borrador.periodicidad,
+          comidas: comidasPedido,
+        })
+    await avisarCondicion(editando ? 'Pedido modificado.' : 'Pedido creado.', guardado.creados?.[0]?.id ?? guardado.id)
     borrador.limpiar()
     router.push({ name: 'pedidos' })
   } catch (e) {
