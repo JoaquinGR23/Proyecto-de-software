@@ -19,7 +19,8 @@ import ModalDialogo from '@/components/ModalDialogo.vue'
 
 const avisos = useAvisosStore()
 
-const filtros = reactive({ nombre: '', dni: '', activo: 'todos' })
+// Por defecto solo el personal activo; el estado se puede cambiar en el filtro
+const filtros = reactive({ nombre: '', dni: '', activo: 'true' })
 const personas = ref([])
 const paginacion = ref({ page: 1, total_pages: 1, total: 0 })
 const cargando = ref(false)
@@ -46,7 +47,7 @@ async function cargar(pagina = 1) {
 function limpiar() {
   filtros.nombre = ''
   filtros.dni = ''
-  filtros.activo = 'todos'
+  filtros.activo = 'true'
   cargar()
 }
 
@@ -156,9 +157,9 @@ onMounted(async () => {
       <div class="form-group">
         <label for="f-estado">Estado</label>
         <select id="f-estado" v-model="filtros.activo">
-          <option value="todos">Todos</option>
           <option value="true">Activos</option>
           <option value="false">Inactivos</option>
+          <option value="todos">Todos</option>
         </select>
       </div>
       <div class="filtros__acciones">
