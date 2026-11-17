@@ -172,7 +172,7 @@ router.afterEach(() => {
         </header>
 
         <main id="main-content" class="content" tabindex="-1">
-          <RouterView />
+          <RouterView :key="route.fullPath" />
         </main>
       </div>
     </div>

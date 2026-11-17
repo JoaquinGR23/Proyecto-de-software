@@ -6,8 +6,9 @@ import { useAvisosStore } from '@/stores/avisos'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { cuposDelSector } from '../services/cupos'
 import { crearPedido, editarPedido } from '../services/pedidos'
-import { calcularRango, formatearFecha } from '@/utils/fechas'
+import { calcularRango, diasDelRango, formatearFecha } from '@/utils/fechas'
 import RangoPedido from '../components/RangoPedido.vue'
+import CalendarioDias from '../components/CalendarioDias.vue'
 import EstadoCarga from '@/components/EstadoCarga.vue'
 
 const router = useRouter()
@@ -20,6 +21,14 @@ const cargando = ref(true)
 const enviando = ref(false)
 
 const rango = computed(() => calcularRango(borrador.fecha, borrador.periodicidad))
+
+// Días del rango en las cargas semanales y mensuales; los excluidos no se crean
+const diasRango = computed(() =>
+  rango.value && !borrador.editandoId && borrador.periodicidad !== 'diaria'
+    ? diasDelRango(rango.value.desdeIso, rango.value.hastaIso)
+    : [],
+)
+const cantPedidos = computed(() => diasRango.value.length - borrador.excluidas.length)
 
 // Por comida: la lista en el orden en que se manda, con su condición según el cupo
 const resumen = computed(() =>
@@ -41,7 +50,12 @@ const resumen = computed(() =>
     }),
 )
 
-const totalExcepciones = computed(() => resumen.value.reduce((n, r) => n + r.excepciones, 0))
+const comidasExcepcion = computed(() => resumen.value.reduce((n, r) => n + r.excepciones, 0))
+const personasExcepcion = computed(() => {
+  const ids = new Set()
+  resumen.value.forEach((r) => r.personas.forEach((p) => p.condicion === 'Excepción' && ids.add(p.id)))
+  return ids.size
+})
 
 // Vuelve al armado, sea de un pedido nuevo o del que se está editando
 function volver() {
@@ -57,18 +71,19 @@ async function confirmar() {
     const comidasPedido = Object.fromEntries(
       resumen.value.map((r) => [r.comida, borrador.seleccion[r.comida]]),
     )
-    if (borrador.editandoId) {
-      await editarPedido(borrador.editandoId, { comidas: comidasPedido })
-    } else {
-      await crearPedido({
-        fecha: borrador.fecha,
-        periodicidad: borrador.periodicidad,
-        comidas: comidasPedido,
-      })
-    }
-    avisos.exito(borrador.editandoId ? 'Pedido modificado.' : 'Pedido creado.')
+    const editando = Boolean(borrador.editandoId)
+    // Para varios días, todos los pedidos llevan las mismas personas: alcanza con mirar el primero
+    const guardado = editando
+      ? await editarPedido(borrador.editandoId, { comidas: comidasPedido })
+      : await crearPedido({
+          fecha: borrador.fecha,
+          periodicidad: borrador.periodicidad,
+          ...(borrador.excluidas.length && { excluded_dates: borrador.excluidas }),
+          comidas: comidasPedido,
+        })
+    avisos.exito(editando ? 'Pedido modificado.' : 'Pedido creado.')
     borrador.limpiar()
-    router.push({ name: 'pedidos' })
+    router.push({ name: 'pedido-confirmado', params: { id: guardado.creados?.[0]?.id ?? guardado.id } })
   } catch (e) {
     notifyApiError(e)
   } finally {
@@ -92,10 +107,19 @@ onMounted(async () => {
   <section class="card" style="padding: 20px">
     <h2>Resumen del pedido</h2>
     <p v-if="borrador.editandoId">Pedido del <strong>{{ formatearFecha(borrador.fecha) }}</strong></p>
-    <RangoPedido v-else-if="rango" :rango="rango" />
-    <p v-if="totalExcepciones" class="nota-advertencia" role="alert">
-      {{ totalExcepciones }} {{ totalExcepciones === 1 ? 'persona quedará' : 'personas quedarán' }}
-      como Excepción por superar el cupo del sector.
+    <RangoPedido v-else-if="rango" :rango="{ ...rango, dias: rango.dias - borrador.excluidas.length }" />
+    <template v-if="diasRango.length">
+      <p>
+        Se {{ cantPedidos === 1 ? 'va a crear' : 'van a crear' }}
+        <strong>{{ cantPedidos }} {{ cantPedidos === 1 ? 'pedido' : 'pedidos' }}</strong>.
+        Para los siguientes días:
+      </p>
+      <CalendarioDias :dias="diasRango" :excluidas="borrador.excluidas" />
+    </template>
+    <p v-if="comidasExcepcion" class="nota-advertencia" role="alert">
+      {{ personasExcepcion }} {{ personasExcepcion === 1 ? 'persona quedará' : 'personas quedarán' }}
+      como Excepción en {{ comidasExcepcion }} {{ comidasExcepcion === 1 ? 'comida' : 'comidas' }}
+      por superar el cupo del sector.
     </p>
     <p class="is-muted">
       Los cupos pueden cambiar hasta que confirmes: la condición definitiva se asigna al guardar.

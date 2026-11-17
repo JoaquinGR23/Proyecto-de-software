@@ -661,7 +661,7 @@ button.account-dropdown__item {
   border-bottom: 1px solid var(--border);
 }
 .encabezado h2 { font-size: 16px; }
-.encabezado__derecha { display: flex; align-items: center; gap: 14px; }
+.encabezado__derecha { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 14px; }
 
 /* Paginación: botones */
 button.pagination__page { background: #fff; cursor: pointer; }
@@ -681,6 +681,7 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 .btn-icono:hover { background: var(--neutral-bg); color: var(--text-primary); }
 .btn-icono:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn-icono:disabled:hover { background: none; color: var(--text-secondary); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-icono--peligro:hover { background: var(--danger-bg); color: var(--danger-fg); }
 
 /* Modal */
@@ -743,6 +744,7 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
   .tabla-compacta .btn-icono { padding: 2px; }
 }
 .tabla-pedidos { table-layout: fixed; width: 100%; min-width: 680px; }
+.tabla-pedidos .col-sel { width: 44px; text-align: center; overflow: visible; text-overflow: clip; }
 .tabla-pedidos .col-fecha { width: 130px; font-weight: 600; }
 .tabla-pedidos .col-estado { width: 140px; }
 .tabla-pedidos .col-acciones { width: 150px; text-align: center; }
@@ -754,7 +756,7 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
   .tabla-pedidos { table-layout: auto; min-width: 0; }
   .tabla-pedidos .col-comida { display: none; }
   .tabla-pedidos .col-resumen { display: table-cell; text-align: left; }
-  .tabla-pedidos .col-fecha, .tabla-pedidos .col-estado, .tabla-pedidos .col-acciones { width: 1%; white-space: nowrap; }
+  .tabla-pedidos .col-sel, .tabla-pedidos .col-fecha, .tabla-pedidos .col-estado, .tabla-pedidos .col-acciones { width: 1%; white-space: nowrap; }
   .tabla-pedidos th, .tabla-pedidos td { padding-left: 8px; padding-right: 8px; }
 }
 .cantidad {
@@ -821,6 +823,42 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 .rango svg { flex: none; }
 .rango__fechas { display: flex; flex-wrap: wrap; gap: 4px 6px; flex: 1; }
 .rango .badge { background: #fff; color: inherit; }
+.rango--neutro { background: var(--neutral-bg); color: var(--text-primary); }
+.rango--exito { background: var(--success-bg); color: var(--success-fg); }
+.avisos { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.avisos > .rango { margin-top: 0; flex: 1 1 300px; }
+
+/* Pedidos ya cargados en el período (con su botón Editar) */
+.ocupadas { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ocupadas li { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.ocupadas .badge { text-transform: capitalize; }
+/* Con "ver todos": varias columnas, y una sola en el celular */
+.ocupadas--todas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px 16px; }
+.enlace-boton { margin-top: 8px; padding: 0; border: 0; background: none; font-family: inherit; text-decoration: underline; cursor: pointer; }
+
+
+/* Tabla de cupos y totales por menú */
+.tabla-cupos tbody th, .tabla-cupos tfoot th {
+  font-size: 13px; font-weight: 600; color: var(--text-primary);
+  text-transform: capitalize; letter-spacing: 0;
+}
+.tabla-cupos tbody th { border-bottom: 1px solid var(--border-light); }
+.tabla-cupos tbody tr:last-child th { border-bottom: none; }
+.tabla-cupos tfoot th, .tabla-cupos tfoot td {
+  border-top: 1px solid var(--border); border-bottom: none; font-weight: 600;
+}
+.cupo-cifra { display: block; font-weight: 600; }
+.cupo-barra { display: block; width: 56px; height: 4px; margin: 4px auto 0; border-radius: 2px; background: var(--neutral-bg); overflow: hidden; }
+.cupo-barra > span { display: block; height: 100%; border-radius: 2px; background: var(--success-fg); }
+.cupo-barra--excedido > span { background: var(--amber-fg); }
+
+/* Tildes de la selección según la condición de esa comida, y sus referencias */
+input[type="checkbox"].check--regular { accent-color: var(--success-fg); }
+input[type="checkbox"].check--excepcion { accent-color: var(--amber-fg); }
+.referencias { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: -4px 0 16px; font-size: 12px; color: var(--neutral-fg); }
+.ref::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -2px; }
+.ref--regular::before { background: var(--success-fg); }
+.ref--excepcion::before { background: var(--amber-fg); }
 
 /* Marcar toda una columna */
 .marcar-todos { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
@@ -842,3 +880,136 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 
 /* Título de pantalla con un botón a la derecha */
 .encabezado__titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.cupos { display: flex; flex-direction: column; gap: 6px; }
+.cupos-titulo {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.plegable {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.plegable__flecha { transition: transform 0.15s; }
+.plegable__flecha--cerrada { transform: rotate(-90deg); }
+.cupos-actuales {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+}
+.cupos-actuales li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  color: #fff;
+  background: var(--navy);
+  box-shadow: 0 1px 4px rgba(24, 34, 56, 0.25);
+}
+.cupos-actuales span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cupos-actuales strong { font-size: 1.25rem; line-height: 1.2; }
+
+.confirmado__totales { display: flex; gap: 8px; margin: 12px 0 0; }
+.confirmado__acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.confirmado__comida { text-transform: capitalize; }
+
+.dias-pedido { margin: 12px 0 0; min-width: 0; }
+.dias-pedido__titulo { margin: 0; font-size: 1rem; font-weight: 600; }
+.dias-pedido__cuerpo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 10px; }
+.cal__barra { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 220px; }
+.cal__punto {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #F5B13D;
+}
+/* Celdas chicas con mouse; con pantalla táctil vuelven a 44 px para que se puedan tocar bien */
+.cal__meses { --celda: 32px; display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
+@media (pointer: coarse) { .cal__meses { --celda: 44px; } }
+.cal {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+}
+.cal__titulo {
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+/* Las casillas llegan a --celda pero se achican si falta lugar */
+.cal__grilla { display: grid; grid-template-columns: repeat(7, minmax(0, var(--celda))); gap: 3px; }
+.cal__cab {
+  text-align: center;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.cal__dia {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* En pantallas angostas cada mes ocupa todo el ancho y las casillas se reparten el lugar */
+@media (max-width: 520px) {
+  .cal { flex: 1 1 100%; }
+  .cal__grilla { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cal__barra { max-width: none; }
+}
+.cal__dia--lectura { display: flex; align-items: center; justify-content: center; cursor: default; }
+.cal__dia--fuera {
+  border-color: var(--border);
+  background: #fff;
+  color: var(--text-muted);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+.cal__dia--ocupado::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #F5B13D;
+  box-shadow: 0 0 0 1px #fff;
+}
