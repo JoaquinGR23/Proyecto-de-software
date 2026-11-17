@@ -111,8 +111,14 @@ def api_rechazar_pedido(auth_id):
         if "no existe" in msg_lower:
             return jsonify({"status": "error", "message": msg}), 404
             
-        # 409 - Conflict (pedido de día anterior, ya rechazado o en estado incompatible)
-        if any(keyword in msg_lower for keyword in ["ya se encuentra rechazado", "días anteriores", "confirmado"]):
+        # 409 - Conflict (pedido de día anterior, ya rechazado, con entregas o en estado incompatible)
+        if any(keyword in msg_lower for keyword in [
+            "ya se encuentra rechazado",
+            "días anteriores",
+            "estado actual",
+            "ya fue entregada",
+            "estado cambió",
+        ]):
             return jsonify({"status": "error", "message": msg}), 409
             
         # 400 - Bad Request (falta motivo u otros errores de validación)

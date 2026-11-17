@@ -223,6 +223,35 @@ def autorizar_pedido_completo(pedido_id: int, decisiones: list, usuario_id: int,
         db.session.rollback()
         raise
 
+def rechazar_pedido_completo(pedido_id: int, motivo_rechazo: str, usuario_id: int) -> Pedido | None:
+    """Rechaza un pedido (confirmado o autorizado) y marca todos sus detalles como autorizado=False."""
+    try:
+        ahora = datetime.now(timezone.utc)
+        resultado = db.session.query(Pedido).filter(
+            Pedido.id == pedido_id,
+            Pedido.estado.in_([EstadoPedido.confirmado.value, EstadoPedido.autorizado.value]),
+        ).update({
+            "estado": EstadoPedido.rechazado.value,
+            "motivo_rechazo": motivo_rechazo,
+            "revisado_por": usuario_id,
+            "revisado_en": ahora,
+            "updated_at": ahora,
+        }, synchronize_session=False)
+
+        if resultado == 0:
+            db.session.rollback()
+            return None
+
+        db.session.query(DetallePedido).filter(
+            DetallePedido.pedido_id == pedido_id
+        ).update({"autorizado": False}, synchronize_session=False)
+
+        db.session.commit()
+        return db.session.get(Pedido, pedido_id)
+    except Exception:
+        db.session.rollback()
+        raise
+
 def sector_con_comida_de_persona(persona_id, fecha, tipo_comida, sector_id):
     """Devuelve el nombre del otro sector que ya pidió esa comida para esa persona en esa fecha, o None."""
     fila = (

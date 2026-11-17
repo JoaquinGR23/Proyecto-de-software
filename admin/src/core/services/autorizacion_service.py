@@ -5,7 +5,8 @@ from src.core.Repository.pedido_repository import (
     totales_de_pedidos as repo_totales,
     autorizar_pedido_completo as repo_autorizar_completo,
     actualizar_pedido as repo_actualizar_pedido,
-    obtener_fechas_con_conteo_pedidos
+    obtener_fechas_con_conteo_pedidos,
+    rechazar_pedido_completo
 )
 from src.core.Repository.detalle_pedido_repository import (
     listar_detalles_de_pedido as repo_listar_detalles,
@@ -225,7 +226,7 @@ def autorizar_pedido(pedido_id: int, solicitudes: list, updated_at_str: str | No
     return data, [], 200
 
 def rechazar_pedido(pedido_id: int, motivo_rechazo: str | None, usuario_id: int):
-    """Rechaza un pedido completo. Devuelve (data, errores)."""
+    """Rechaza un pedido completo (confirmado o autorizado). Devuelve (data, errores)."""
     pedido = repo_obtener_por_id(pedido_id)
     if pedido is None:
         return None, ["El pedido no existe"]
@@ -238,22 +239,29 @@ def rechazar_pedido(pedido_id: int, motivo_rechazo: str | None, usuario_id: int)
     if pedido.estado == EstadoPedido.rechazado.value:
         return None, ["El pedido ya se encuentra rechazado"]
 
-    # 3. Solo se pueden rechazar pedidos en estado confirmado
-    if pedido.estado != EstadoPedido.confirmado.value:
-        return None, [f"El pedido no está en estado confirmado (estado actual: {pedido.estado})"]
+    # 3. Solo se pueden rechazar pedidos en estado confirmado o autorizado
+    estados_rechazables = {EstadoPedido.confirmado.value, EstadoPedido.autorizado.value}
+    if pedido.estado not in estados_rechazables:
+        return None, [f"El pedido no puede rechazarse desde su estado actual ({pedido.estado})"]
 
     # 4. No pueden rechazarse pedidos de días anteriores
     fecha_pedido = pedido.fecha.date() if isinstance(pedido.fecha, datetime) else pedido.fecha
     if fecha_pedido < date.today():
         return None, ["No se pueden rechazar pedidos de días anteriores"]
 
-    actualizado = repo_actualizar_pedido(
-        pedido_id,
-        estado=EstadoPedido.rechazado.value,
-        revisado_por=usuario_id,
-        revisado_en=datetime.now(timezone.utc),
+    # 5. No pueden rechazarse pedidos con comidas ya entregadas
+    detalles = repo_listar_detalles(pedido_id)
+    entregados_ids = obtener_detalles_entregados_ids([d.id for d in detalles])
+    if entregados_ids:
+        return None, ["No se puede rechazar el pedido porque alguna de sus comidas ya fue entregada"]
+
+    actualizado = rechazar_pedido_completo(
+        pedido_id=pedido_id,
         motivo_rechazo=motivo_rechazo.strip(),
+        usuario_id=usuario_id,
     )
+    if actualizado is None:
+        return None, ["No se pudo rechazar el pedido porque su estado cambió. Por favor revise la versión actual."]
 
     data = {
         "id": actualizado.id,
@@ -261,6 +269,7 @@ def rechazar_pedido(pedido_id: int, motivo_rechazo: str | None, usuario_id: int)
         "estado": actualizado.estado,
         "revisado_por": actualizado.revisado_por,
         "revisado_en": actualizado.revisado_en.isoformat() if actualizado.revisado_en else None,
+        "updated_at": actualizado.updated_at.isoformat() if actualizado.updated_at else None,
         "motivo_rechazo": actualizado.motivo_rechazo,
     }
     return data, []
