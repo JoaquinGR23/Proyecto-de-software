@@ -251,14 +251,14 @@ def api_google_login():
     email = claims.get('email')
     email_verified = claims.get('email_verified')
     if not email or not email_verified:
-        return api_error(403, "solicitar el alta al Administrador")
+        return api_error(403, "Cuenta no registrada. Consultár con algun Administrador.")
 
     # Búsqueda case-insensitive por email
     from src.core.database import db
     from src.core.models.usuarios import Usuarios
     usuario = db.session.query(Usuarios).filter(func.lower(Usuarios.email) == email.lower()).first()
     if usuario is None:
-        return api_error(403, "solicitar el alta al Administrador")
+        return api_error(403, "Cuenta no registrada. Consultár con algun Administrador.")
 
     # Validar usuario para login
     try:
@@ -268,7 +268,7 @@ def api_google_login():
         return api_error(403, "Los administradores deben ingresar desde la aplicación de administración.")
     except (UsuarioInactivoError, RolNoPermitidoError):
         logger.warning("Login Google usuario no permitido email=%s", email)
-        return api_error(403, "solicitar el alta al Administrador")
+        return api_error(403, "Cuenta no registrada. Consultár con algun Administrador.")
 
     token, user_payload = _emitir_token_y_payload(usuario)
     logger.info("Login Google éxito actor_id=%d email=%s rol=%s", usuario.id, usuario.email, usuario.rol.nombre)
