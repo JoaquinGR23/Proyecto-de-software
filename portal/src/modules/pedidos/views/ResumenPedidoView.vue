@@ -83,7 +83,11 @@ async function confirmar() {
         })
     avisos.exito(editando ? 'Pedido modificado.' : 'Pedido creado.')
     borrador.limpiar()
-    router.push({ name: 'pedido-confirmado', params: { id: guardado.creados?.[0]?.id ?? guardado.id } })
+    router.push({
+      name: 'pedido-detalle',
+      params: { id: guardado.creados?.[0]?.id ?? guardado.id },
+      query: { guardado: '1' },
+    })
   } catch (e) {
     // 409 (alguna fecha ya tiene pedido, o un residente ya tiene esa comida): se vuelve al armado,
     // que vuelve a consultar los pedidos del período y ofrece editar el existente
