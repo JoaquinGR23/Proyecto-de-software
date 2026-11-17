@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { eliminarPedido, listarPedidos, obtenerPedido } from '../services/pedidos'
 import { RouterLink, useRouter } from 'vue-router'
 import { listarTiposMenu } from '../services/personal'
+import { cuposDelSector } from '../services/cupos'
 import { useAvisosStore } from '@/stores/avisos'
 import { useAuthStore } from '@/stores/auth'
 import { notifyApiError } from '@/shared/notifyApiError'
@@ -21,6 +22,8 @@ const auth = useAuthStore()
 const filtros = reactive({ fechaDesde: '', fechaHasta: '', tipoComida: '', estado: '', tipoMenuId: '' })
 const pedidos = ref([])
 const tiposMenu = ref([])
+const cupos = ref({})
+const verCupos = ref(true)
 const paginacion = ref({ page: 1, total_pages: 1, total: 0 })
 const cargando = ref(false)
 const masFiltros = ref(false)
@@ -128,6 +131,7 @@ function limpiar() {
 
 onMounted(async () => {
   corteStore.cargar()
+  cuposDelSector().then((c) => (cupos.value = c)).catch(notifyApiError)
   try {
     tiposMenu.value = await listarTiposMenu()
   } catch (e) {
@@ -202,6 +206,27 @@ onMounted(async () => {
       </div>
     </div>
   </section>
+
+  <div class="cupos">
+    <h2 class="cupos-titulo">
+      <button
+        type="button"
+        class="cupos-toggle"
+        :aria-expanded="verCupos"
+        aria-controls="cupos-lista"
+        @click="verCupos = !verCupos"
+      >
+        Cupos actuales
+        <span class="cupos-flecha" :class="{ 'cupos-flecha--cerrada': !verCupos }" aria-hidden="true">▾</span>
+      </button>
+    </h2>
+    <ul v-show="verCupos" id="cupos-lista" class="cupos-actuales">
+      <li v-for="c in comidas" :key="c">
+        <span>{{ c }}</span>
+        <strong>{{ cupos[c] || '--' }}</strong>
+      </li>
+    </ul>
+  </div>
 
   <section class="card">
     <header class="encabezado">
