@@ -7,12 +7,14 @@ export async function login(email, password) {
         body: {email, password},
         handle401: false
     })
+    await completarLogin(data.token)
+}
 
+export async function completarLogin(token) {
     const auth = useAuthStore()
-    // Obtener usuario antes de persistir la sesión
     const user = await apiFetch('/auth/me', {
         method: 'GET',
-        token: data.token,
+        token,
         handle401: false
     })
     const rol = user?.rol
@@ -21,7 +23,7 @@ export async function login(email, password) {
         throw new ApiError(403, 'Los administradores deben ingresar desde la aplicación de administración.')
     }
 
-    auth.setSession(data.token, user)
+    auth.setSession(token, user)
 }
 
 export async function logout() {
