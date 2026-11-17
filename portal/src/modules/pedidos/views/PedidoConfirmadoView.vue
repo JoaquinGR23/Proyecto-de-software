@@ -5,10 +5,12 @@ import { obtenerPedido } from '../services/pedidos'
 import { listarTiposMenu } from '../services/personal'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { formatearFecha } from '@/utils/fechas'
+import { useCorteStore } from '../stores/corte'
 import EstadoCarga from '@/components/EstadoCarga.vue'
 
 const route = useRoute()
 const router = useRouter()
+const corteStore = useCorteStore()
 
 const pedido = ref(null)
 const tiposMenu = ref([])
@@ -22,6 +24,7 @@ const regulares = computed(() => detalles.value.filter((d) => d.condicion !== 'E
 const excepciones = computed(() => detalles.value.length - regulares.value)
 
 onMounted(async () => {
+  corteStore.cargar()
   try {
     ;[pedido.value, tiposMenu.value] = await Promise.all([
       obtenerPedido(route.params.id),
@@ -58,6 +61,13 @@ onMounted(async () => {
       </p>
       <div class="confirmado__acciones">
         <RouterLink :to="{ name: 'pedidos' }" class="btn btn-primary">Ver mis pedidos</RouterLink>
+        <RouterLink
+          v-if="corteStore.puedeModificar(pedido)"
+          :to="{ name: 'pedido-editar', params: { id: pedido.id } }"
+          class="btn btn-secondary"
+        >
+          Editar pedido
+        </RouterLink>
         <RouterLink :to="{ name: 'pedido-nuevo' }" class="btn btn-secondary">Cargar otro pedido</RouterLink>
       </div>
     </section>
