@@ -14,7 +14,7 @@ export const autorizacionRoutes = [
     path: 'autorizaciones/:id',
     name: 'autorizacion-detalle',
     component: AutorizacionDetallaView,
-    meta: { roles: ['Servicio de Alimentación'] },
+    meta: { title: 'Detalle de Autorización', roles: ['Servicio de Alimentación'] },
   },
   // Generación de almuerzos de residentes (POST /resident-lunches)
   {

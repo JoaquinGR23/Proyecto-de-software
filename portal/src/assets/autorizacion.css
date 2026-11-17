@@ -293,3 +293,66 @@
 .modal-flex-end {
   justify-content: flex-end;
 }
+/* ── Escritorio (> 1025px) ── */
+@media (min-width: 1025px) {
+  .calendario {
+    max-width: 300px;
+  }
+}
+
+/* ── Tablets (768px – 1024px) ── */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .banner-pend,
+  .aviso {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
+/* ── Móviles (< 767px) ── */
+@media (max-width: 767px) {
+  .banner-pend,
+  .aviso {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .calendario {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .modal-footer-resumen {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .modal-flex-end {
+    justify-content: stretch;
+  }
+
+  .modal-flex-end .btn,
+  .modal-acciones-grupo .btn {
+    width: 100%;
+  }
+}
+
+/* ── Controles táctiles en móvil y tablet (≤ 1024px) ── */
+@media (max-width: 1024px) {
+  .cal-dia {
+    height: 40px;
+  }
+
+  .btn--sm,
+  .btn--xs {
+    min-height: 40px;
+    padding: 6px 12px;
+  }
+
+  .aut-container input[type='checkbox'],
+  .container input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
+  }
+}

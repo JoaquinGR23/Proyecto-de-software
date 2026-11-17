@@ -26,6 +26,7 @@ def reset_db():
     from src.core.models.detalle_pedido import DetallePedido
     from src.core.models.entrega import Entrega
     from src.core.models.detalle_entrega import DetalleEntrega
+    from src.core.models.historial_autorizacion import HistorialAutorizacion
 
     print("Resetting database...")
     Base.metadata.drop_all(bind=db.engine)

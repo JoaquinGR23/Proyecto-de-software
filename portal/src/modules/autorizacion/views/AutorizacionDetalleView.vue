@@ -70,7 +70,7 @@ const puedeEditar = computed(() => {
   return ['confirmado', 'autorizado'].includes(pedido.value.estado)
 })
 
-const puedeRechazar = computed(() => puedeEditar.value && pedido.value.estado === 'confirmado')
+const puedeRechazar = computed(() => puedeEditar.value)
 const esCorreccion = computed(() => pedido.value?.estado === 'autorizado')
 
 const decision = (s) => (s.id in borrador ? borrador[s.id] : s.autorizada)
@@ -304,7 +304,7 @@ const enviando = computed(() => enviandoConfirmar.value || enviandoRechazar.valu
               </td>
               <td>
                 <span class="badge" :class="badgeDecision(s)">{{ textoDecision(s) }}</span>
-                <small v-if="s.id in borrador" class="texto-cambio-borrador">Cambio sin guardar</small>
+                <span v-if="s.id in borrador" class="texto-cambio-borrador">Cambio sin guardar</span>
               </td>
             </tr>
           </tbody>
@@ -318,7 +318,7 @@ const enviando = computed(() => enviandoConfirmar.value || enviandoRechazar.valu
       <!-- Formulario de Rechazo -->
       <div v-if="puedeRechazar" class="modal-seccion-rechazo">
         <p v-if="!rechazando" class="modal-ayuda-rechazo">
-          Rechazar el pedido completo lo deja en estado «Rechazado» y ninguna de sus comidas queda autorizada.
+          Rechazar el pedido completo lo deja en estado «Rechazado» y todas sus comidas pasan a quedar sin autorizar.
         </p>
         <button v-if="!rechazando" type="button" class="btn btn-danger" @click="rechazando = true; confirmando = false">
           Rechazar pedido completo

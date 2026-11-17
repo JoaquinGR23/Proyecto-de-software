@@ -8,6 +8,8 @@ from src.core.models.tipo_menu import TipoMenu
 from datetime import datetime, timezone, date
 from sqlalchemy import func
 from src.core.models.enums import EstadoPedido
+from src.core.models.historial_autorizacion import HistorialAutorizacion
+
 
 def crear_pedido(pedido: Pedido) -> Pedido:
     """Guarda un pedido (sin detalles) y lo devuelve."""
@@ -189,36 +191,115 @@ def totales_de_pedidos(pedido_ids: list, filtros: dict, solo_autorizados: bool =
 
 
 def autorizar_pedido_completo(pedido_id: int, decisiones: list, usuario_id: int, updated_at_recibido: datetime):
-    """Autoriza/rechaza solicitudes de un pedido verificando concurrencia optimista con updated_at."""
+    """Autoriza/corrige solicitudes de un pedido verificando concurrencia optimista y registrando historial."""
     try:
+        pedido = db.session.get(Pedido, pedido_id)
+        if pedido is None:
+            return False, "no_existe"
+
+        es_correccion = pedido.estado == EstadoPedido.autorizado.value
+        ahora = datetime.now(timezone.utc)
+
         # 1) UPDATE condicionado: estado compatible Y fecha de modificación exacta
         resultado = db.session.query(Pedido).filter(
             Pedido.id == pedido_id,
             Pedido.estado.in_([EstadoPedido.confirmado.value, EstadoPedido.autorizado.value]),
-            Pedido.updated_at == updated_at_recibido  # Control de concurrencia
+            Pedido.updated_at == updated_at_recibido,
         ).update({
             "estado": EstadoPedido.autorizado.value,
             "revisado_por": usuario_id,
-            "revisado_en": datetime.now(timezone.utc),
-            "updated_at": datetime.now(timezone.utc), # Se actualiza para invalidad lecturas previas
+            "revisado_en": ahora,
+            "updated_at": ahora,
         }, synchronize_session=False)
 
-        # Si no se afectó ninguna fila, significa que hubo un conflicto de concurrencia o estado inválido
         if resultado == 0:
             db.session.rollback()
             return False, "conflicto"
 
-        # 2) Actualizar cada detalle
+        # 2) Mapa de estados previos si es una corrección sobre un pedido ya autorizado
+        estados_previos = {}
+        if es_correccion:
+            detalles_actuales = db.session.query(DetallePedido).filter(
+                DetallePedido.pedido_id == pedido_id
+            ).all()
+            estados_previos = {d.id: d.autorizado for d in detalles_actuales}
+
+        # 3) Actualizar cada detalle y registrar en historial si cambió su estado en una corrección
         for decision in decisiones:
             detalle_id = decision["id"]
-            autorizado = decision["autorizado"]
+            nuevo_autorizado = decision["autorizado"]
+
+            if es_correccion and detalle_id in estados_previos:
+                previo = estados_previos[detalle_id]
+                if previo != nuevo_autorizado:
+                    db.session.add(HistorialAutorizacion(
+                        detalle_pedido_id=detalle_id,
+                        usuario_id=usuario_id,
+                        fecha_modificacion=ahora,
+                        estado_previo=previo,
+                    ))
+
             db.session.query(DetallePedido).filter(
                 DetallePedido.id == detalle_id,
-                DetallePedido.pedido_id == pedido_id
-            ).update({"autorizado": autorizado}, synchronize_session=False)
+                DetallePedido.pedido_id == pedido_id,
+            ).update({"autorizado": nuevo_autorizado}, synchronize_session=False)
 
         db.session.commit()
         return True, None
+    except Exception:
+        db.session.rollback()
+        raise
+
+def rechazar_pedido_completo(pedido_id: int, motivo_rechazo: str, usuario_id: int) -> Pedido | None:
+    """Rechaza un pedido (confirmado o autorizado), pone sus detalles en autorizado=False
+    y registra en historial_autorizacion los detalles que estaban previamente autorizados.
+    """
+    try:
+        pedido = db.session.get(Pedido, pedido_id)
+        if pedido is None:
+            return None
+
+        estaba_autorizado = pedido.estado == EstadoPedido.autorizado.value
+        ahora = datetime.now(timezone.utc)
+
+        # 1) Actualizar el pedido a rechazado si está en un estado compatible
+        resultado = db.session.query(Pedido).filter(
+            Pedido.id == pedido_id,
+            Pedido.estado.in_([EstadoPedido.confirmado.value, EstadoPedido.autorizado.value]),
+        ).update({
+            "estado": EstadoPedido.rechazado.value,
+            "motivo_rechazo": motivo_rechazo,
+            "revisado_por": usuario_id,
+            "revisado_en": ahora,
+            "updated_at": ahora,
+        }, synchronize_session=False)
+
+        if resultado == 0:
+            db.session.rollback()
+            return None
+
+        # 2) Si venía de 'autorizado', guardar historial por cada detalle que tenía autorizado=True
+        if estaba_autorizado:
+            detalles_autorizados = db.session.query(DetallePedido).filter(
+                DetallePedido.pedido_id == pedido_id,
+                DetallePedido.autorizado.is_(True),
+            ).all()
+
+            for d in detalles_autorizados:
+                db.session.add(HistorialAutorizacion(
+                    detalle_pedido_id=d.id,
+                    usuario_id=usuario_id,
+                    fecha_modificacion=ahora,
+                    estado_previo=True,
+                ))
+
+        # 3) Dejar todos los detalles del pedido con autorizado = False
+        db.session.query(DetallePedido).filter(
+            DetallePedido.pedido_id == pedido_id
+        ).update({"autorizado": False}, synchronize_session=False)
+
+        db.session.commit()
+        return db.session.get(Pedido, pedido_id)
     except Exception:
         db.session.rollback()
         raise
