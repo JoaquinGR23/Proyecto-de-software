@@ -10,6 +10,15 @@ export async function login(email, password) {
     await completarLogin(data.token)
 }
 
+export async function loginConGoogle(idToken) {
+    const data = await apiFetch('/auth/google', {
+        method: 'POST',
+        body: { id_token: idToken },
+        handle401: false
+    })
+    await completarLogin(data.token)
+}
+
 export async function completarLogin(token) {
     const auth = useAuthStore()
     const user = await apiFetch('/auth/me', {
