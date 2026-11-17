@@ -224,8 +224,10 @@ def swagger_spec():
                         }
                     },
                     "responses": {
-                        "200": {"description": "Autenticación exitosa"},
-                        "401": {"description": "Usuario o contraseña incorrectos | Usuario inactivo"}
+                        "200": {"description": "Autenticación exitosa. Devuelve token y datos del usuario"},
+                        "401": {"description": "Usuario o contraseña incorrectos | Usuario inactivo"},
+                        "403": {"description": "Los administradores deben ingresar desde la aplicación de administración"},
+                        "503": {"description": "Sitio en mantenimiento"}
                     }
                 }
             },
@@ -1094,6 +1096,13 @@ def swagger_spec():
                             "required": False,
                             "schema": {"type": "integer", "minimum": 1, "default": 1},
                             "description": "Número de página. El tamaño de página sale de los ajustes del sistema (máximo 25)."
+                        },
+                        {
+                            "name": "per_page",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "integer", "minimum": 1, "maximum": 100},
+                            "description": "Cantidad de ítems por página. Entre 1 y 100. Si no se envía, se usa el valor de Ajustes con tope 25."
                         }
                     ],
                     "responses": {
@@ -1131,7 +1140,7 @@ def swagger_spec():
                             }
                         },
                         "400": {
-                            "description": "Parámetro 'estado' inválido",
+                            "description": "Parámetro 'estado' o 'per_page' inválido",
                             "content": {
                                 "application/json": {
                                     "schema": {
@@ -1349,12 +1358,36 @@ def swagger_spec():
                             "required": False,
                             "schema": {"type": "string"},
                             "description": "Tipo de comida (p. ej. Almuerzo, Cena)"
+                        },
+                        {
+                            "name": "formato",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string", "enum": ["json", "csv"]},
+                            "description": "Con csv devuelve el listado completo, sin paginación, como archivo CSV: una fila por persona (y sector) con apellido y nombre, DNI, sector, desayuno, almuerzo, merienda, cena (cantidad de comidas autorizadas en el rango) y tipo de menú. Solo Servicio de Alimentación; exige fecha_desde y fecha_hasta. Aplica los filtros dni, nombre, sector y tipo_comida."
+                        },
+                        {
+                            "name": "fecha_desde",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string", "format": "date"},
+                            "description": "Inicio del rango (YYYY-MM-DD). Obligatorio con formato=csv."
+                        },
+                        {
+                            "name": "fecha_hasta",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string", "format": "date"},
+                            "description": "Fin del rango (YYYY-MM-DD). Obligatorio con formato=csv."
                         }
                     ],
                     "responses": {
                         "200": {
-                            "description": "Lista de comidas autorizadas obtenida con éxito",
+                            "description": "Lista de comidas autorizadas obtenida con éxito. Con formato=csv se descarga como archivo CSV (text/csv)",
                             "content": {
+                                "text/csv": {
+                                    "schema": {"type": "string"}
+                                },
                                 "application/json": {
                                     "schema": {
                                         "type": "array",
@@ -1389,7 +1422,7 @@ def swagger_spec():
                             }
                         },
                         "400": {
-                            "description": "Error en los parámetros enviados",
+                            "description": "Error en los parámetros enviados. Con formato=csv: falta el rango de fechas o el formato no es csv/json",
                             "content": {
                                 "application/json": {
                                     "schema": {
@@ -1402,7 +1435,7 @@ def swagger_spec():
                             }
                         },
                         "401": {"description": "No autorizado (token no enviado o inválido)"},
-                        "403": {"description": "Acceso prohibido (falta de permisos)"}
+                        "403": {"description": "Acceso prohibido (falta de permisos). Con formato=csv, solo Servicio de Alimentación"}
                     }
                 }
             },
@@ -1606,6 +1639,32 @@ def swagger_spec():
                     }
                 }
             },
+            "/api/v1/personnel-types": {
+                "get": {
+                    "tags": ["Sectores y datos generales"],
+                    "summary": "Obtener el listado de todos los tipos de personal disponibles",
+                    "responses": {
+                        "200": {
+                            "description": "Lista de tipos de personal obtenida con éxito",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {"type": "integer", "example": 1},
+                                                "nombre": {"type": "string", "example": "Médico"}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "401": {"description": "No autorizado (token no enviado o inválido)"}
+                    }
+                }
+            },
                         "/api/v1/resident-lunches": {
                 "post": {
                     "tags": ["Autorizaciones (Servicio de Alimentación)"],
@@ -1687,14 +1746,17 @@ def swagger_spec():
                         {"name": "condicion", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["regular", "excepcion", "todas"]},
                          "description": "Filtra por condición de la solicitud. Los almuerzos de residentes no son Regular ni Excepción: solo aparecen con todas (o sin el filtro)."},
+                        {"name": "formato", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["json", "csv"]},
+                         "description": "Con csv devuelve el mismo resultado como archivo CSV (UTF-8, separador coma, mismos totales y agrupamientos que el JSON). Exige fecha_desde y fecha_hasta, y rol Servicio de Alimentación."},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
                          "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"}
                     ],
                     "responses": {
-                        "200": {"description": "Totales de comidas pedidas (total, regulares, excepciones y residentes), agrupados según agrupar_por"},
-                        "400": {"description": "Filtros inválidos, o Jefe de Servicio sin sector asignado"},
+                        "200": {"description": "Totales de comidas pedidas (total, regulares, excepciones y residentes), agrupados según agrupar_por. Con formato=csv se descarga como archivo CSV (text/csv)"},
+                        "400": {"description": "Filtros inválidos, o Jefe de Servicio sin sector asignado. Con formato=csv: falta el rango de fechas o formato distinto de csv/json."},
                         "401": {"description": "Token ausente o inválido"},
-                        "403": {"description": "Rol sin permiso (por ejemplo, Sector Comedor)"}
+                        "403": {"description": "Rol sin permiso (por ejemplo, Sector Comedor). Con formato=csv, solo Servicio de Alimentación"}
                     }
                 }
             },
@@ -1715,12 +1777,15 @@ def swagger_spec():
                         {"name": "condicion", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["regular", "excepcion", "todas"]},
                          "description": "Filtra por condición de la solicitud. Los almuerzos de residentes no son Regular ni Excepción: solo aparecen con todas (o sin el filtro)."},
+                        {"name": "formato", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["json", "csv"]},
+                         "description": "Con csv devuelve el mismo resultado como archivo CSV (UTF-8, separador coma, mismos totales y agrupamientos que el JSON). Exige fecha_desde y fecha_hasta, y rol Servicio de Alimentación."},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
                          "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"}
                     ],
                     "responses": {
-                        "200": {"description": "Totales pedidas, autorizadas y diferencia, con el desglose en regulares, excepciones y residentes, agrupados según agrupar_por"},
-                        "400": {"description": "Filtros, condición o agrupamiento inválidos"},
+                        "200": {"description": "Totales pedidas, autorizadas y diferencia, con el desglose en regulares, excepciones y residentes, agrupados según agrupar_por. Con formato=csv se descarga como archivo CSV (text/csv)"},
+                        "400": {"description": "Filtros, condición o agrupamiento inválidos. Con formato=csv: falta el rango de fechas o formato distinto de csv/json."},
                         "401": {"description": "Token ausente o inválido"},
                         "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"}
                     }
@@ -1743,12 +1808,15 @@ def swagger_spec():
                         {"name": "condicion", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["regular", "excepcion", "todas"]},
                          "description": "Filtra por condición de la solicitud. Los almuerzos de residentes no son Regular ni Excepción: solo aparecen con todas (o sin el filtro)."},
+                        {"name": "formato", "in": "query", "required": False,
+                         "schema": {"type": "string", "enum": ["json", "csv"]},
+                         "description": "Con csv devuelve el mismo resultado como archivo CSV (UTF-8, separador coma, mismos totales y agrupamientos que el JSON). Exige fecha_desde y fecha_hasta, y rol Servicio de Alimentación."},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
                          "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"}
                     ],
                     "responses": {
-                        "200": {"description": "Totales autorizadas, entregadas y diferencia, con el desglose en regulares, excepciones y residentes, agrupados según agrupar_por"},
-                        "400": {"description": "Filtros, condición o agrupamiento inválidos"},
+                        "200": {"description": "Totales autorizadas, entregadas y diferencia, con el desglose en regulares, excepciones y residentes, agrupados según agrupar_por. Con formato=csv se descarga como archivo CSV (text/csv)"},
+                        "400": {"description": "Filtros, condición o agrupamiento inválidos. Con formato=csv: falta el rango de fechas o formato distinto de csv/json."},
                         "401": {"description": "Token ausente o inválido"},
                         "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"}
                     }
