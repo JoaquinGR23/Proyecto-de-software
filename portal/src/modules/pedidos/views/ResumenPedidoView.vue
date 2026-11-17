@@ -85,7 +85,9 @@ async function confirmar() {
     borrador.limpiar()
     router.push({ name: 'pedido-confirmado', params: { id: guardado.creados?.[0]?.id ?? guardado.id } })
   } catch (e) {
-    notifyApiError(e)
+    // 409 (alguna fecha ya tiene pedido, o un residente ya tiene esa comida): se vuelve al armado,
+    // que vuelve a consultar los pedidos del período y ofrece editar el existente
+    notifyApiError(e, { onConflict: volver })
   } finally {
     enviando.value = false
   }
