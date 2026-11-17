@@ -823,6 +823,7 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 .rango__fechas { display: flex; flex-wrap: wrap; gap: 4px 6px; flex: 1; }
 .rango .badge { background: #fff; color: inherit; }
 .rango--neutro { background: var(--neutral-bg); color: var(--text-primary); }
+.rango--exito { background: var(--success-bg); color: var(--success-fg); }
 .avisos { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 .avisos > .rango { margin-top: 0; flex: 1 1 300px; }
 
@@ -926,3 +927,7 @@ input[type="checkbox"].check--excepcion { accent-color: var(--amber-fg); }
   text-transform: uppercase;
 }
 .cupos-actuales strong { font-size: 1.25rem; line-height: 1.2; }
+
+.confirmado__totales { display: flex; gap: 8px; margin: 12px 0 0; }
+.confirmado__acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.confirmado__comida { text-transform: capitalize; }

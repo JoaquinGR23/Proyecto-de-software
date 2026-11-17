@@ -5,7 +5,7 @@ import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import { useAvisosStore } from '@/stores/avisos'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { cuposDelSector } from '../services/cupos'
-import { crearPedido, editarPedido, obtenerPedido } from '../services/pedidos'
+import { crearPedido, editarPedido } from '../services/pedidos'
 import { calcularRango, formatearFecha } from '@/utils/fechas'
 import RangoPedido from '../components/RangoPedido.vue'
 import EstadoCarga from '@/components/EstadoCarga.vue'
@@ -56,22 +56,6 @@ function volver() {
   router.push(destino)
 }
 
-// Avisa cuántas comidas quedaron como Excepción según lo que asignó la API
-async function avisarCondicion(mensaje, pedidoId) {
-  try {
-    const pedido = await obtenerPedido(pedidoId)
-    const detalles = Object.values(pedido.comidas).flat()
-    const excepciones = detalles.filter((d) => d.condicion === 'Excepción').length
-    if (excepciones) {
-      const quedaron = excepciones === 1 ? 'comida quedó' : 'comidas quedaron'
-      return avisos.advertencia(`${mensaje} ${excepciones} ${quedaron} como Excepción.`)
-    }
-    avisos.exito(`${mensaje} Todo quedó como Regular.`)
-  } catch {
-    avisos.exito(mensaje)
-  }
-}
-
 async function confirmar() {
   enviando.value = true
   try {
@@ -87,9 +71,9 @@ async function confirmar() {
           periodicidad: borrador.periodicidad,
           comidas: comidasPedido,
         })
-    await avisarCondicion(editando ? 'Pedido modificado.' : 'Pedido creado.', guardado.creados?.[0]?.id ?? guardado.id)
+    avisos.exito(editando ? 'Pedido modificado.' : 'Pedido creado.')
     borrador.limpiar()
-    router.push({ name: 'pedidos' })
+    router.push({ name: 'pedido-confirmado', params: { id: guardado.creados?.[0]?.id ?? guardado.id } })
   } catch (e) {
     notifyApiError(e)
   } finally {
