@@ -231,6 +231,34 @@ def swagger_spec():
                     }
                 }
             },
+            "/api/v1/auth/google": {
+                "post": {
+                    "tags": ["Autenticación"],
+                    "summary": "Iniciar sesión con Google ID token y obtener token JWT",
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id_token": {"type": "string", "example": "eyJ..."}
+                                    },
+                                    "required": ["id_token"]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {"description": "Autenticación exitosa. Devuelve token y datos del usuario"},
+                        "400": {"description": "Falta id_token o body inválido"},
+                        "401": {"description": "Token de Google inválido o vencido"},
+                        "403": {"description": "Usuario no existe, inactivo, rol no permitido o administrador. Mensaje: solicitar el alta al Administrador o administradores deben usar aplicación de administración"},
+                        "502": {"description": "No se pudo verificar el token con Google"},
+                        "503": {"description": "Sitio en mantenimiento"}
+                    }
+                }
+            },
             "/api/v1/auth/logout": {
                 "post": {
                     "tags": ["Autenticación"],
