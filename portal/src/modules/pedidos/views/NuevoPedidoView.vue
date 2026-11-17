@@ -6,11 +6,12 @@ import { idTipoPersonalFijo, idTipoResidente, listarPersonalActivo, listarTiposM
 import { obtenerPedido, pedidosDelRango } from '../services/pedidos'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { formatDate } from '@/shared/formatDate'
-import { calcularRango, primeraFechaPedible } from '@/utils/fechas'
+import { calcularRango, diasDelRango, primeraFechaPedible } from '@/utils/fechas'
 import { useCorteStore } from '../stores/corte'
 import { cuposDelSector } from '../services/cupos'
 import TablaSeleccion from '../components/TablaSeleccion.vue'
 import RangoPedido from '../components/RangoPedido.vue'
+import CalendarioDias from '../components/CalendarioDias.vue'
 import BotonIcono from '@/components/BotonIcono.vue'
 
 const router = useRouter()
@@ -69,9 +70,32 @@ watch(minimo, (m) => {
 
 const rango = computed(() => calcularRango(borrador.fecha, borrador.periodicidad))
 
+// Días entre los que se puede elegir (solo cargas semanales y mensuales)
+const dias = computed(() =>
+  rango.value && !editando && borrador.periodicidad !== 'diaria'
+    ? diasDelRango(rango.value.desdeIso, rango.value.hastaIso)
+    : [],
+)
+const verDias = ref(true)
+const quitarFinesDeSemana = () => {
+  borrador.excluidas = dias.value.filter((d) => d.semana === 0 || d.semana === 6).map((d) => d.iso)
+}
+const sinDias = computed(() => dias.value.length > 0 && borrador.excluidas.length >= dias.value.length)
+watch(() => [borrador.fecha, borrador.periodicidad], () => {
+  borrador.excluidas = []
+})
+
 // Pedidos del período que ya existen ({ fecha, id, estado }): el backend rechaza toda la carga si hay alguno
-const ocupadas = ref([])
-const ocupadasVisibles = computed(() => ocupadas.value.slice(0, 6))
+const pedidosEnRango = ref([])
+// Solo bloquean los que siguen en el pedido: destildar ese día resuelve el conflicto
+const ocupadas = computed(() => pedidosEnRango.value.filter((o) => !borrador.excluidas.includes(o.fecha)))
+const fechasOcupadas = computed(() => new Set(pedidosEnRango.value.map((o) => o.fecha)))
+// Se muestran los primeros y, con el enlace, todos
+const MAX_OCUPADAS = 6
+const verTodasOcupadas = ref(false)
+const ocupadasVisibles = computed(() =>
+  verTodasOcupadas.value ? ocupadas.value : ocupadas.value.slice(0, MAX_OCUPADAS),
+)
 const verificando = ref(false)
 let consulta = 0
 
@@ -84,12 +108,12 @@ watch(
   rango,
   async (r) => {
     const actual = ++consulta
-    ocupadas.value = []
+    pedidosEnRango.value = []
     if (!r || editando) return
     verificando.value = true
     try {
       const pedidos = await pedidosDelRango(r.desdeIso, r.hastaIso)
-      if (actual === consulta) ocupadas.value = pedidos
+      if (actual === consulta) pedidosEnRango.value = pedidos
     } catch {
       // si falla la verificación, el backend igual valida al confirmar
     } finally {
@@ -193,14 +217,45 @@ onMounted(async () => {
         </svg>
         <span>Horario de corte: <strong>{{ corteStore.corte }} hs</strong> del día anterior</span>
       </div>
-      <RangoPedido v-if="rango && !editando" :rango="rango" />
+      <RangoPedido v-if="rango && !editando" :rango="{ ...rango, dias: rango.dias - borrador.excluidas.length }" />
     </div>
+    <section v-if="dias.length" class="dias-pedido">
+      <h3 class="dias-pedido__titulo">
+        <button
+          type="button"
+          class="plegable"
+          :aria-expanded="verDias"
+          aria-controls="dias-pedido-cuerpo"
+          @click="verDias = !verDias"
+        >
+          Días del pedido
+          <span class="is-muted">· {{ dias.length - borrador.excluidas.length }} de {{ dias.length }} incluidos</span>
+          <span class="plegable__flecha" :class="{ 'plegable__flecha--cerrada': !verDias }" aria-hidden="true">▾</span>
+        </button>
+      </h3>
+      <div v-show="verDias" id="dias-pedido-cuerpo" class="dias-pedido__cuerpo">
+
+        <CalendarioDias
+          :dias="dias"
+          :excluidas="borrador.excluidas"
+          :ocupadas="fechasOcupadas"
+          editable
+          @alternar="borrador.alternarDia"
+        />
+        <div class="cal__barra">
+          <button type="button" class="btn btn-secondary" @click="quitarFinesDeSemana">Quitar sábados y domingos</button>
+          <button type="button" class="btn btn-secondary" @click="borrador.excluidas = []">Todos los días</button>
+          <span v-if="fechasOcupadas.size" class="is-muted"><span class="cal__punto" aria-hidden="true"></span> Ya tiene pedido</span>
+        </div>
+      </div>
+    </section>
+    <p v-if="sinDias" class="nota-advertencia" role="alert">Tenés que dejar al menos un día en el pedido.</p>
     <p v-if="fechaVencida" class="nota-advertencia" role="alert">
       El horario de corte para esa fecha ya pasó. Elegí el {{ formatDate(minimo) }} o una fecha posterior.
     </p>
     <div v-if="ocupadas.length" class="nota-advertencia" role="alert">
       <p>Ya tenés pedidos cargados en este período. Editá el existente o elegí otras fechas. Al editar se descarta el pedido que estás armando.</p>
-      <ul class="ocupadas">
+      <ul class="ocupadas" :class="{ 'ocupadas--todas': verTodasOcupadas }">
         <li v-for="o in ocupadasVisibles" :key="o.id">
           <span>{{ formatDate(o.fecha) }}</span>
           <span class="badge badge--neutral">{{ o.estado }}</span>
@@ -217,7 +272,15 @@ onMounted(async () => {
           </BotonIcono>
         </li>
       </ul>
-      <p v-if="ocupadas.length > ocupadasVisibles.length">y {{ ocupadas.length - ocupadasVisibles.length }} más.</p>
+      <button
+        v-if="ocupadas.length > MAX_OCUPADAS"
+        type="button"
+        class="link-accent enlace-boton"
+        :aria-expanded="verTodasOcupadas"
+        @click="verTodasOcupadas = !verTodasOcupadas"
+      >
+        {{ verTodasOcupadas ? 'Ver menos' : `y ${ocupadas.length - MAX_OCUPADAS} más` }}
+      </button>
     </div>
   </section>
 
@@ -301,7 +364,7 @@ onMounted(async () => {
     <button
       type="button"
       class="btn btn-primary"
-      :disabled="!borrador.hayPersonas || !borrador.fecha || verificando || ocupadas.length > 0 || fechaVencida"
+      :disabled="!borrador.hayPersonas || !borrador.fecha || verificando || ocupadas.length > 0 || fechaVencida || sinDias"
       @click="router.push({ name: 'pedido-resumen' })"
     >
       Revisar pedido

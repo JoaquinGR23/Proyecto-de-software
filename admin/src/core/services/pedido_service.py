@@ -53,12 +53,32 @@ def validar_horario_corte(fechas):
     return None
 
 
+def _fechas_excluidas(valores, fechas):
+    """Valida excluded_dates (opcional): fechas ISO que estén dentro del rango de la carga.
+
+    Devuelve (conjunto_de_fechas, None) o (None, mensaje_de_error).
+    """
+    if valores is None:
+        return set(), None
+    if not isinstance(valores, list):
+        return None, "excluded_dates debe ser una lista de fechas"
+    errores = {}
+    excluidas = {validar_fecha_iso(errores, "excluded_dates", v, "Cada fecha excluida") for v in valores}
+    if errores:
+        return None, " ".join(errores.values())
+    fuera = sorted(excluidas - set(fechas))
+    if fuera:
+        return None, "Hay fechas excluidas fuera del rango: " + ", ".join(f.isoformat() for f in fuera)
+    return excluidas, None
+
+
 def armar_fechas_pedido(datos):
     """Obtiene la lista de fechas que cubre una carga según su periodicidad.
 
     Recibe "periodicidad" (diaria por defecto) y "fecha", el día de inicio.
     El fin se calcula a partir de la periodicidad; si el cliente envía
-    "fecha_hasta", debe coincidir con el calculado. No admite fechas pasadas.
+    "fecha_hasta", debe coincidir con el calculado. Si envía "excluded_dates"
+    (lista de fechas dentro del rango), esos días se saltean. No admite fechas pasadas.
     Devuelve (fechas, None) si está todo bien, o (None, mensaje_de_error).
     """
     errores = {}
@@ -75,6 +95,12 @@ def armar_fechas_pedido(datos):
 
     dias = (hasta - desde).days + 1
     fechas = [desde + timedelta(days=i) for i in range(dias)]
+    excluidas, mensaje = _fechas_excluidas(datos.get("excluded_dates"), fechas)
+    if mensaje:
+        return None, mensaje
+    fechas = [f for f in fechas if f not in excluidas]
+    if not fechas:
+        return None, "No se pueden excluir todos los días de la carga"
     mensaje = validar_horario_corte(fechas)
     if mensaje:
         return None, mensaje

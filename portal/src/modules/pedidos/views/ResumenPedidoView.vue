@@ -6,8 +6,9 @@ import { useAvisosStore } from '@/stores/avisos'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { cuposDelSector } from '../services/cupos'
 import { crearPedido, editarPedido } from '../services/pedidos'
-import { calcularRango, formatearFecha } from '@/utils/fechas'
+import { calcularRango, diasDelRango, formatearFecha } from '@/utils/fechas'
 import RangoPedido from '../components/RangoPedido.vue'
+import CalendarioDias from '../components/CalendarioDias.vue'
 import EstadoCarga from '@/components/EstadoCarga.vue'
 
 const router = useRouter()
@@ -20,6 +21,14 @@ const cargando = ref(true)
 const enviando = ref(false)
 
 const rango = computed(() => calcularRango(borrador.fecha, borrador.periodicidad))
+
+// Días del rango en las cargas semanales y mensuales; los excluidos no se crean
+const diasRango = computed(() =>
+  rango.value && !borrador.editandoId && borrador.periodicidad !== 'diaria'
+    ? diasDelRango(rango.value.desdeIso, rango.value.hastaIso)
+    : [],
+)
+const cantPedidos = computed(() => diasRango.value.length - borrador.excluidas.length)
 
 // Por comida: la lista en el orden en que se manda, con su condición según el cupo
 const resumen = computed(() =>
@@ -69,6 +78,7 @@ async function confirmar() {
       : await crearPedido({
           fecha: borrador.fecha,
           periodicidad: borrador.periodicidad,
+          ...(borrador.excluidas.length && { excluded_dates: borrador.excluidas }),
           comidas: comidasPedido,
         })
     avisos.exito(editando ? 'Pedido modificado.' : 'Pedido creado.')
@@ -97,7 +107,15 @@ onMounted(async () => {
   <section class="card" style="padding: 20px">
     <h2>Resumen del pedido</h2>
     <p v-if="borrador.editandoId">Pedido del <strong>{{ formatearFecha(borrador.fecha) }}</strong></p>
-    <RangoPedido v-else-if="rango" :rango="rango" />
+    <RangoPedido v-else-if="rango" :rango="{ ...rango, dias: rango.dias - borrador.excluidas.length }" />
+    <template v-if="diasRango.length">
+      <p>
+        Se {{ cantPedidos === 1 ? 'va a crear' : 'van a crear' }}
+        <strong>{{ cantPedidos }} {{ cantPedidos === 1 ? 'pedido' : 'pedidos' }}</strong>.
+        Para los siguientes días:
+      </p>
+      <CalendarioDias :dias="diasRango" :excluidas="borrador.excluidas" />
+    </template>
     <p v-if="comidasExcepcion" class="nota-advertencia" role="alert">
       {{ personasExcepcion }} {{ personasExcepcion === 1 ? 'persona quedará' : 'personas quedarán' }}
       como Excepción en {{ comidasExcepcion }} {{ comidasExcepcion === 1 ? 'comida' : 'comidas' }}

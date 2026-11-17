@@ -17,6 +17,29 @@ function fechaFin(desde, tipo) {
   return fin
 }
 
+const DIAS_SEMANA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+
+// Los días de un rango, de desde a hasta inclusive. Cada uno trae su fecha ISO, el número del día,
+// el día de la semana (0 = domingo), una etiqueta corta ('mar 17/11'), el nombre completo
+// y el mes con su año ('noviembre 2026'), para armar un calendario por mes
+export function diasDelRango(desdeIso, hastaIso) {
+  const [a, m, d] = desdeIso.split('-').map(Number)
+  const dias = []
+  for (let f = new Date(a, m - 1, d); aIso(f) <= hastaIso; f.setDate(f.getDate() + 1)) {
+    const dd = String(f.getDate()).padStart(2, '0')
+    const mm = String(f.getMonth() + 1).padStart(2, '0')
+    dias.push({
+      iso: aIso(f),
+      dia: f.getDate(),
+      semana: f.getDay(),
+      etiqueta: `${DIAS_SEMANA[f.getDay()]} ${dd}/${mm}`,
+      nombre: f.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }),
+      mesAnio: `${f.toLocaleDateString('es-AR', { month: 'long' })} ${f.getFullYear()}`,
+    })
+  }
+  return dias
+}
+
 export function calcularRango(fechaIso, periodicidad) {
   if (!fechaIso) return null
   const [a, m, d] = fechaIso.split('-').map(Number)

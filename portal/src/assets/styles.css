@@ -661,7 +661,7 @@ button.account-dropdown__item {
   border-bottom: 1px solid var(--border);
 }
 .encabezado h2 { font-size: 16px; }
-.encabezado__derecha { display: flex; align-items: center; gap: 14px; }
+.encabezado__derecha { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 14px; }
 
 /* Paginación: botones */
 button.pagination__page { background: #fff; cursor: pointer; }
@@ -744,6 +744,7 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
   .tabla-compacta .btn-icono { padding: 2px; }
 }
 .tabla-pedidos { table-layout: fixed; width: 100%; min-width: 680px; }
+.tabla-pedidos .col-sel { width: 44px; text-align: center; overflow: visible; text-overflow: clip; }
 .tabla-pedidos .col-fecha { width: 130px; font-weight: 600; }
 .tabla-pedidos .col-estado { width: 140px; }
 .tabla-pedidos .col-acciones { width: 150px; text-align: center; }
@@ -755,7 +756,7 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
   .tabla-pedidos { table-layout: auto; min-width: 0; }
   .tabla-pedidos .col-comida { display: none; }
   .tabla-pedidos .col-resumen { display: table-cell; text-align: left; }
-  .tabla-pedidos .col-fecha, .tabla-pedidos .col-estado, .tabla-pedidos .col-acciones { width: 1%; white-space: nowrap; }
+  .tabla-pedidos .col-sel, .tabla-pedidos .col-fecha, .tabla-pedidos .col-estado, .tabla-pedidos .col-acciones { width: 1%; white-space: nowrap; }
   .tabla-pedidos th, .tabla-pedidos td { padding-left: 8px; padding-right: 8px; }
 }
 .cantidad {
@@ -831,6 +832,9 @@ button.pagination__page:disabled { color: var(--text-disabled); cursor: default;
 .ocupadas { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ocupadas li { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .ocupadas .badge { text-transform: capitalize; }
+/* Con "ver todos": varias columnas, y una sola en el celular */
+.ocupadas--todas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px 16px; }
+.enlace-boton { margin-top: 8px; padding: 0; border: 0; background: none; font-family: inherit; text-decoration: underline; cursor: pointer; }
 
 
 /* Tabla de cupos y totales por menú */
@@ -886,7 +890,7 @@ input[type="checkbox"].check--excepcion { accent-color: var(--amber-fg); }
   text-transform: uppercase;
   color: var(--text-muted);
 }
-.cupos-toggle {
+.plegable {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -899,8 +903,8 @@ input[type="checkbox"].check--excepcion { accent-color: var(--amber-fg); }
   color: inherit;
   cursor: pointer;
 }
-.cupos-flecha { transition: transform 0.15s; }
-.cupos-flecha--cerrada { transform: rotate(-90deg); }
+.plegable__flecha { transition: transform 0.15s; }
+.plegable__flecha--cerrada { transform: rotate(-90deg); }
 .cupos-actuales {
   list-style: none;
   margin: 0;
@@ -931,3 +935,81 @@ input[type="checkbox"].check--excepcion { accent-color: var(--amber-fg); }
 .confirmado__totales { display: flex; gap: 8px; margin: 12px 0 0; }
 .confirmado__acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .confirmado__comida { text-transform: capitalize; }
+
+.dias-pedido { margin: 12px 0 0; min-width: 0; }
+.dias-pedido__titulo { margin: 0; font-size: 1rem; font-weight: 600; }
+.dias-pedido__cuerpo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 10px; }
+.cal__barra { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 220px; }
+.cal__punto {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #F5B13D;
+}
+/* Celdas chicas con mouse; con pantalla táctil vuelven a 44 px para que se puedan tocar bien */
+.cal__meses { --celda: 32px; display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
+@media (pointer: coarse) { .cal__meses { --celda: 44px; } }
+.cal {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+}
+.cal__titulo {
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+/* Las casillas llegan a --celda pero se achican si falta lugar */
+.cal__grilla { display: grid; grid-template-columns: repeat(7, minmax(0, var(--celda))); gap: 3px; }
+.cal__cab {
+  text-align: center;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.cal__dia {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* En pantallas angostas cada mes ocupa todo el ancho y las casillas se reparten el lugar */
+@media (max-width: 520px) {
+  .cal { flex: 1 1 100%; }
+  .cal__grilla { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cal__barra { max-width: none; }
+}
+.cal__dia--lectura { display: flex; align-items: center; justify-content: center; cursor: default; }
+.cal__dia--fuera {
+  border-color: var(--border);
+  background: #fff;
+  color: var(--text-muted);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+.cal__dia--ocupado::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #F5B13D;
+  box-shadow: 0 0 0 1px #fff;
+}
