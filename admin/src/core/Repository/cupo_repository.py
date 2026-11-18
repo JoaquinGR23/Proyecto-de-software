@@ -83,4 +83,18 @@ def eliminar_cupo(id: int) -> bool:
     _confirmar()
     return True
 
+def cupo_tiene_pedidos(sector_id: int, tipo_comida: str) -> bool:
+    """Devuelve True si existe al menos un pedido registrado para ese sector y tipo de comida."""
+    from src.core.models.pedido import Pedido
+    from src.core.models.detalle_pedido import DetallePedido
 
+    existe = (
+        db.session.query(DetallePedido.id)
+        .join(Pedido, DetallePedido.pedido_id == Pedido.id)
+        .filter(
+            Pedido.sector_id == sector_id,
+            DetallePedido.tipo_comida == tipo_comida,
+        )
+        .first()
+    )
+    return existe is not None

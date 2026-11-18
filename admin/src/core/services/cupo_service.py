@@ -6,6 +6,7 @@ from src.core.Repository.cupo_repository import (
     actualizar_cupo as repo_actualizar_cupo,
     listar_cupos_busqueda,
     eliminar_cupo as repo_eliminar_cupo,
+    cupo_tiene_pedidos as repo_cupo_tiene_pedidos
 )
 from src.core.Repository.sectores_repository import obtener_sector_por_id
 from src.core.services.ajuste_service import obtener_items_por_pagina
@@ -115,3 +116,7 @@ def eliminar_cupo(cupo_id: int) -> tuple[bool, dict]:
     if not repo_eliminar_cupo(cupo_id):
         return False, {"error": "No se pudo eliminar el cupo."}
     return True, {}
+
+def cupo_tiene_pedidos(sector_id: int, tipo_comida: str) -> bool:
+    """Indica si el sector ya tiene pedidos registrados para ese tipo de comida."""
+    return repo_cupo_tiene_pedidos(sector_id, tipo_comida)

@@ -9,6 +9,7 @@ from src.core.services.cupo_service import (
     listar_cupos as service_listar_cupos,
     eliminar_cupo as service_eliminar_cupo,
     validar_parametros_listado_quotas,
+    cupo_tiene_pedidos
 )
 from src.core.services.ajuste_service import obtener_items_por_pagina
 
@@ -22,6 +23,7 @@ def _serializar_cupo(cupo):
         "sector_nombre": cupo.sector.nombre if cupo.sector else None,
         "tipo_comida": cupo.tipo_comida,
         "cantidad": cupo.cantidad,
+        "tiene_pedidos": cupo_tiene_pedidos(cupo.sector_id, cupo.tipo_comida),
         "created_at": cupo.created_at.isoformat() if cupo.created_at else None,
         "updated_at": cupo.updated_at.isoformat() if cupo.updated_at else None,
     }

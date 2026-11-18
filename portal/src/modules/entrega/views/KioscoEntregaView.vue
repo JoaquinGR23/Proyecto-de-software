@@ -411,7 +411,6 @@ const { run: abrirModalResumen, loading: cargandoResumen } = useAsyncAction(asyn
   modalActivo.value = 'resumen'
   filtroComidaResumen.value = 'todas'
   filtroMenuResumen.value = 'todos'
-  modalActivo.value = 'resumen'
   try {
     const res = await entregaService.obtenerResumenDia(fechaHoy.value)
     resumenDia.value = res?.data?.reporte || []
@@ -554,7 +553,7 @@ onUnmounted(() => {
             v-model="inputNombre"
             type="text"
             placeholder="Escribí nombre o apellido..."
-            arial-label="Campo de búsqueda por nombre o apellido"
+            aria-label="Campo de búsqueda por nombre o apellido"
             class="input-kiosco"
             @keyup.enter="ejecutarBusqueda"
           />
@@ -564,7 +563,7 @@ onUnmounted(() => {
         </div>
 
         <div v-else-if="modoBusqueda === 'sector'" class="buscador-inline">
-          <select v-model="sectorSeleccionado" arial-label="Seleccionar sector" class="input-kiosco">
+          <select v-model="sectorSeleccionado" aria-label="Seleccionar sector" class="input-kiosco">
             <option value="">-- Seleccioná un sector --</option>
             <option v-for="s in sectores" :key="s.id" :value="s.id">{{ s.nombre }}</option>
           </select>
@@ -600,7 +599,7 @@ onUnmounted(() => {
                     ? 'borde-seleccionada'
                     : 'borde-pendiente',
             ]"
-            @click="toggleComidaCarrito(grupo.persona, grupo.comidas[comidaActual])"
+              @click="tipoRetiro === 'grupal' ? toggleComidaCarrito(grupo.persona, grupo.comidas[comidaActual]) : abrirConfirmacionIndividual(grupo.persona, grupo.comidas[comidaActual])"
             >
                 <div class="persona-datos">
                     <strong>{{ grupo.persona.nombre_completo }}</strong>
@@ -718,7 +717,7 @@ onUnmounted(() => {
           </li>
         </ul>
         <p class="responsable-resumen">
-          <strong>Retira:</strong>
+          <strong>Retira: </strong>
           <span v-if="tipoResponsable === 'incluido'">
             {{ personasUnicasEnCarrito.find((p) => p.id === responsableId)?.nombre }}
           </span>
