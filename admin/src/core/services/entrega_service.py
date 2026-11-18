@@ -18,12 +18,15 @@ def listar_entregas_service(filtros):
     page = validar_pagina(errores, filtros.get('page'))
     fecha = validar_fecha_iso(errores, "fecha", filtros.get('fecha'),
                               "El parámetro fecha", obligatorio=False)
+    sector_raw = filtros.get('sector_id') or filtros.get('sector')
+    sector_id = validar_entero(errores, "sector_id", sector_raw,
+                               "El parámetro sector_id", obligatorio=False, minimo=1)
     if errores:
         raise ValueError(" ".join(errores.values()))
     per_page = obtener_items_por_pagina()
 
     entregas, total = entrega_repository.listar_entregas_con_filtros(
-        fecha, filtros.get('tipo_comida'), page, per_page)
+        fecha, filtros.get('tipo_comida'), sector_id, page, per_page)
     return entregas, total, page, calcular_total_paginas(total, per_page)
 
 def registrar_entrega_multiple(data, usuario_actual_id):
@@ -41,7 +44,7 @@ def registrar_entrega_multiple(data, usuario_actual_id):
     detalles_a_validar = []  # lista de tuplas (DetallePedido, Pedido, Personal)
     personas_involucradas = set()
 
-    # Modo A (Recomendado Etapa 2): lista de detalle_pedido_ids (permite distintas personas y comidas juntas)
+    # lista de detalle_pedido_ids (permite distintas personas y comidas juntas)
     if detalle_ids_raw is not None:
         if not isinstance(detalle_ids_raw, list) or not detalle_ids_raw:
             raise ValueError("detalle_pedido_ids debe ser una lista no vacía.")
@@ -57,7 +60,7 @@ def registrar_entrega_multiple(data, usuario_actual_id):
             detalles_a_validar.append((dp, pedido, persona))
             personas_involucradas.add(persona.id)
 
-    # Modo B (Compatibilidad Etapa 1): person_ids + tipo_comida
+    # person_ids + tipo_comida
     elif person_ids_raw is not None:
         if not isinstance(person_ids_raw, list) or not person_ids_raw:
             raise ValueError("Debe incluir al menos una persona para registrar la entrega.")
@@ -104,6 +107,8 @@ def registrar_entrega_multiple(data, usuario_actual_id):
         responsable_id_int = a_entero(responsable_id_raw)
         if not responsable_id_int or responsable_id_int < 1:
             raise ValueError("responsable_id inválido.")
+        if responsable_id_int not in personas_involucradas:
+            raise ValueError("responsable_id debe corresponder a una de las personas incluidas en el retiro.")
         responsable = obtener_personal_por_id(responsable_id_int)
         if not responsable or not responsable.activo:
             raise ValueError("El responsable indicado no existe o no está activo.")
@@ -146,13 +151,14 @@ def obtener_detalle_entrega(delivery_id):
 
 
 def obtener_resumen_service(filtros):
-    '''
-    Obtiene un resumen de entregas para una fecha y tipo de comida específicos.
-    '''
+    """Obtiene un resumen de entregas para una fecha, tipo de comida y/o sector."""
     errores = {}
     fecha = validar_fecha_iso(errores, "fecha", filtros.get('fecha'),
                               "El parámetro fecha", obligatorio=False)
+    sector_raw = filtros.get('sector_id') or filtros.get('sector')
+    sector_id = validar_entero(errores, "sector_id", sector_raw,
+                               "El parámetro sector_id", obligatorio=False, minimo=1)
     if errores:
-        raise ValueError(errores["fecha"])
+        raise ValueError(" ".join(errores.values()))
     return entrega_repository.obtener_resumen_totales(
-        fecha or date.today(), filtros.get('tipo_comida'))
+        fecha or date.today(), filtros.get('tipo_comida'), sector_id)

@@ -36,3 +36,9 @@ export function listarSectores({ estado = 'activo' } = {}) {
   })
   return apiFetch(`/sectors?${params.toString()}`)
 }
+
+export function eliminarCupo(id) {
+  return apiFetch(`/quotas/${id}`, {
+    method: 'DELETE',
+  })
+}

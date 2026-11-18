@@ -12,6 +12,55 @@ from src.core.services.ajuste_service import obtener_items_por_pagina
 
 entregas_api_bp = Blueprint('entregas_api', __name__, url_prefix='/api/v1')
 
+#helper para la entrega de detalles de pedido
+def _serializar_entrega(e, incluir_detalles=False):
+    """Convierte una entrega en diccionario JSON completo."""
+    resp_nombre = None
+    if e.responsable_id and getattr(e, 'responsable', None):
+        resp_nombre = f"{e.responsable.nombre} {e.responsable.apellido} (DNI {e.responsable.dni})"
+    elif e.responsable_nombre or e.responsable_apellido:
+        dni_txt = f" (DNI {e.responsable_dni})" if e.responsable_dni else ""
+        resp_nombre = f"{e.responsable_nombre or ''} {e.responsable_apellido or ''}".strip() + dni_txt
+
+    personas_retiro = []
+    detalles_info = []
+    if hasattr(e, 'detalles_entrega'):
+        for d in e.detalles_entrega:
+            dp = getattr(d, 'detalle_pedido', None)
+            p = getattr(dp, 'persona', None) if dp else None
+            if p:
+                personas_retiro.append(f"{p.nombre} {p.apellido}")
+            if incluir_detalles and dp:
+                detalles_info.append({
+                    "detalle_pedido_id": dp.id,
+                    "persona_id": p.id if p else None,
+                    "persona_nombre": f"{p.apellido}, {p.nombre}" if p else None,
+                    "persona_dni": p.dni if p else None,
+                    "tipo_comida": dp.tipo_comida,
+                    "tipo_menu": dp.tipo_menu.nombre if getattr(dp, 'tipo_menu', None) else None,
+                })
+
+    data = {
+        "id": e.id,
+        "entregado_en": e.entregado_en.isoformat() if e.entregado_en else None,
+        "entregado_por": e.entregado_por,
+        "responsable_id": e.responsable_id,
+        "responsable_nombre_completo": resp_nombre,
+        "responsable_tercero": {
+            "dni": e.responsable_dni,
+            "nombre": e.responsable_nombre,
+            "apellido": e.responsable_apellido
+        } if e.responsable_dni or e.responsable_nombre or e.responsable_apellido else None,
+        "personas": personas_retiro,
+        "detalles_pedido_ids": [d.detalle_pedido_id for d in e.detalles_entrega] if hasattr(e, 'detalles_entrega') else []
+    }
+    if incluir_detalles:
+        data["detalles"] = detalles_info
+    return data
+
+# ==========================================
+# 1. GET /api/deliveries — Listado
+# ==========================================
 @entregas_api_bp.route('/deliveries', methods=['GET'])
 @token_requerido
 @api_permission_required('entregas', 'ver')
@@ -25,34 +74,7 @@ def api_listar_entregas():
     except ValueError as e:
         return api_error(400, str(e))
 
-    resultado = []
-    for e in entregas:
-        resp_nombre = None
-        if e.responsable_id and getattr(e, 'responsable', None):
-            resp_nombre = f"{e.responsable.nombre} {e.responsable.apellido} (DNI {e.responsable.dni})"
-
-        personas_retiro = []
-        if hasattr(e, 'detalles_entrega'):
-            for d in e.detalles_entrega:
-                if getattr(d, 'detalle_pedido', None) and getattr(d.detalle_pedido, 'persona', None):
-                    p = d.detalle_pedido.persona
-                    personas_retiro.append(f"{p.nombre} {p.apellido}")
-
-        resultado.append({
-            "id": e.id,
-            "entregado_en": e.entregado_en.isoformat() if e.entregado_en else None,
-            "entregado_por": e.entregado_por,
-            "responsable_id": e.responsable_id,
-            "responsable_nombre_completo": resp_nombre,
-            "personas": personas_retiro,
-            "responsable_tercero": {
-                "dni": e.responsable_dni,
-                "nombre": e.responsable_nombre,
-                "apellido": e.responsable_apellido
-            } if e.responsable_dni or e.responsable_nombre or e.responsable_apellido else None,
-            "detalles_pedido_ids": [d.detalle_pedido_id for d in e.detalles_entrega] if hasattr(e, 'detalles_entrega') else []
-        })
-
+    resultado = [_serializar_entrega(e, incluir_detalles=False) for e in entregas]
 
     per_page = obtener_items_por_pagina()
     return jsonify({
@@ -65,8 +87,6 @@ def api_listar_entregas():
             "total_pages": total_paginas
         }
     }), 200
-
-
 
 # ==========================================
 # 2. POST /api/deliveries — Registrar entrega
@@ -86,19 +106,7 @@ def api_registrar_entrega():
         return jsonify({
             "status": "success",
             "message": "Entrega registrada de forma exitosa.",
-            "entrega": {
-                "id": entrega_guardada.id,
-                "responsable_id": entrega_guardada.responsable_id,
-                "responsable_tercero": {
-                    "dni": entrega_guardada.responsable_dni,
-                    "nombre": entrega_guardada.responsable_nombre,
-                    "apellido": entrega_guardada.responsable_apellido
-                } if entrega_guardada.responsable_dni or entrega_guardada.responsable_nombre or entrega_guardada.responsable_apellido else None,
-                "entregado_por": entrega_guardada.entregado_por,
-                "person_ids": datos.get('person_ids', []),
-                "tipo_comida": datos.get('tipo_comida'),
-                "detalle_pedido_ids": [d.detalle_pedido_id for d in entrega_guardada.detalles_entrega]
-            }
+            "entrega": _serializar_entrega(entrega_guardada, incluir_detalles=True)
         }), 201
 
     except ValueError as e:
@@ -110,7 +118,6 @@ def api_registrar_entrega():
     except Exception:
         # El manejador global de 500 para /api/ devolverá JSON
         raise
-
 
 # ==========================================
 # 3. GET /api/deliveries/{delivery_id} — Detalle
@@ -124,17 +131,11 @@ def api_obtener_detalle_entrega(delivery_id):
     
     if entrega is None:
         return api_error(404, f"La entrega con ID {delivery_id} no existe.")
-        
+    
     return jsonify({
         "status": "success",
-        "entrega": {
-            "id": entrega.id,
-            "entregado_en": entrega.entregado_en.isoformat() if entrega.entregado_en else None,
-            "entregado_por": entrega.entregado_por,
-            "responsable_id": entrega.responsable_id
-        }
+        "entrega": _serializar_entrega(entrega, incluir_detalles=True)
     }), 200
-
 
 # ==========================================
 # 4. GET /api/deliveries/summary — Resumen
