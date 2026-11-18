@@ -1,5 +1,6 @@
 <script setup>
 import { formatDate } from '@/shared/formatDate'
+import '@/assets/autorizacion.css'
 
 const props = defineProps({
   filas: { type: Array, required: true },
@@ -26,11 +27,11 @@ const nombreSector = (id) => props.sectores.find((x) => String(x.id) === String(
     </div>
 
     <div v-else class="table-scroll">
-      <table class="tabla-pedidos tabla-compacta">
+      <table class="tabla-pedidos tabla-compacta tabla-autorizaciones">
         <thead>
           <tr>
             <th scope="col" class="col-fecha">Fecha</th>
-            <th scope="col">Sector</th>
+            <th scope="col" class="col-sector">Sector</th>
             <th scope="col" class="col-estado">Estado</th>
             <th scope="col" class="num">Pedidas</th>
             <th scope="col" class="num">Autorizadas</th>
@@ -40,14 +41,14 @@ const nombreSector = (id) => props.sectores.find((x) => String(x.id) === String(
         <tbody>
           <tr v-for="f in filas" :key="f.p.id">
             <td class="col-fecha">{{ formatDate(f.p.fecha) }}</td>
-            <td><strong>{{ nombreSector(f.p.sectorId) }}</strong></td>
+            <td class="col-sector"><strong>{{ nombreSector(f.p.sectorId) }}</strong></td>
             <td class="col-estado">
               <span class="badge" :class="ESTADO_BADGE[f.p.estado]">{{ ESTADO_LABEL[f.p.estado] ?? f.p.estado }}</span>
             </td>
             <td class="num"><span class="cantidad">{{ f.pedidas }}</span></td>
             <td class="num"><span class="cantidad">{{ f.autorizadas }}</span></td>
             <td class="col-acciones">
-              <button type="button" class="btn btn-primary" style="height: 32px; font-size: 12.5px;" @click="$emit('abrir-detalle', f.p.id)">
+              <button type="button" class="btn btn-primary btn--sm btn-tabla-accion" @click="$emit('abrir-detalle', f.p.id)">
                 {{ f.p.estado === 'confirmado' && f.p.fecha >= hoy ? 'Revisar' : 'Ver detalle' }}
               </button>
             </td>

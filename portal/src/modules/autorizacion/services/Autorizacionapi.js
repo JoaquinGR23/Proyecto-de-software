@@ -1,24 +1,11 @@
-/**
- * Servicio de API del módulo de Autorización.
- *
- * Usa apiFetch (./api): agrega el token, arma la URL con VITE_API_URL y lanza ApiError
- * con `status` (la vista busca `status === 409` para avisar que el pedido cambió).
- * Los paths son relativos a VITE_API_URL (sin el prefijo /api si ya está en esa variable).
- *
- * Los almuerzos de residentes (POST /resident-lunches) los implementa otra persona:
- * la vista solo tiene un botón sin acción.
- */
+
 import { apiFetch } from '@/services/api'
 
-const MAX_PAGINAS = 100 // tope de seguridad para no quedar en un bucle infinito
+const MAX_PAGINAS = 100 
 
 const lista = (data) => (Array.isArray(data) ? data : (data?.data ?? []))
 
-/**
- * Los listados de la API vienen paginados: { data: [...], pagination: { page, total_pages, ... } }
- * (con un tamaño de página máximo de 25). Esta función recorre todas las páginas y devuelve
- * todos los elementos juntos.
- */
+
 async function traerTodas(path, query = {}) {
   const todas = []
   let pagina = 1
@@ -33,11 +20,7 @@ async function traerTodas(path, query = {}) {
   return todas
 }
 
-/**
- * GET /authorizations devuelve un RESUMEN por pedido (sin personas):
- *   { id, fecha, estado, sector_id, totales_pedidos: { comida: { menuId: cant } }, totales_autorizados: {...} }
- * Se adapta a: { id, fecha, estado, sectorId, totalesPedidos, totalesAutorizados }
- */
+
 const adaptarPedidoResumen = (raw) => ({
   id: raw.id,
   fecha: raw.fecha,
@@ -47,18 +30,7 @@ const adaptarPedidoResumen = (raw) => ({
   totalesAutorizados: raw.totales_autorizados ?? {},
 })
 
-/**
- * GET /authorizations/{id} devuelve el detalle con las personas agrupadas por comida:
- *   { id, fecha, estado, sector_id, comidas: { comida: [{ detalle_id, persona_id, nombre, apellido, dni,
- *     tipo_menu_id, condicion, autorizado }] }, totales_pedidos, totales_autorizados }
- * Se adapta a una lista plana de solicitudes (una por persona y comida).
- *
- * Supuestos (confirmar con la API):
- *  - Cada solicitud solo puede estar autorizada (true) o no (false); lo que no se elige queda en false.
- *  - La versión del pedido es su `updated_at`: se manda de vuelta al autorizar o rechazar.
- *  - El detalle no trae `motivo` de rechazo, historial de correcciones ni si una comida
- *    ya se entregó: quedan vacíos / en false hasta que la API los incluya.
- */
+
 function adaptarDetalle(raw) {
   const solicitudes = Object.entries(raw.comidas ?? {})
     .flatMap(([comida, detalles]) =>

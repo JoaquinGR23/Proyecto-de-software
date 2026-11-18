@@ -124,6 +124,33 @@
 }
 
 /* ==========================================================================
+   Tabla de Totales Agrupados
+   ========================================================================== */
+
+.tabla-agrupados {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.tabla-agrupados .col-grupo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabla-agrupados th.num,
+.tabla-agrupados td.num {
+  width: 140px;
+  text-align: right;
+  padding-right: 18px;
+}
+
+.tabla-agrupados .fila-total {
+  font-weight: 600;
+  background: var(--border-light);
+}
+
+/* ==========================================================================
    Modal de Detalle de Autorizaciones
    ========================================================================== */
 
@@ -145,14 +172,6 @@
   border-radius: 0 0 12px 12px;
 }
 
-.nota-solo-lectura {
-  background: var(--neutral-bg);
-  border-left: 4px solid var(--text-muted);
-  padding: 8px 12px;
-  border-radius: 4px;
-  font-size: 13px;
-  margin: 0 0 12px;
-}
 
 .modal-titulo {
   margin: 0 0 4px;
@@ -293,6 +312,48 @@
 .modal-flex-end {
   justify-content: flex-end;
 }
+
+/* ==========================================================================
+   Tabla de Pedidos del Período
+   ========================================================================== */
+
+.tabla-autorizaciones {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.tabla-autorizaciones .col-fecha {
+  width: 120px;
+}
+
+.tabla-autorizaciones .col-sector {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabla-autorizaciones .col-estado {
+  width: 135px;
+  text-align: center;
+}
+
+.tabla-autorizaciones th.num,
+.tabla-autorizaciones td.num {
+  width: 115px;
+  text-align: right;
+  padding-right: 18px;
+}
+
+.tabla-autorizaciones .col-acciones {
+  width: 130px;
+  text-align: center;
+}
+
+.tabla-autorizaciones .btn-tabla-accion {
+  min-width: 96px;
+  justify-content: center;
+}
+
 /* ── Escritorio (> 1025px) ── */
 @media (min-width: 1025px) {
   .calendario {
