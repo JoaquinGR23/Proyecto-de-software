@@ -29,17 +29,21 @@ def listar_entregas():
     "Devuelve todas las entregas registradas sin filtros ni paginación."
     return db.session.scalars(select(Entrega)).unique().all()
 
-def listar_entregas_con_filtros(fecha=None, tipo_comida=None, page=1, per_page=25):
+def listar_entregas_con_filtros(fecha=None, tipo_comida=None, sector_id=None, page=1, per_page=25):
     """Lista entregas con filtros y paginación. Devuelve (entregas, total)."""
     stmt = select(Entrega).distinct()
 
     if fecha:
         stmt = stmt.where(func.date(Entrega.entregado_en) == fecha)
 
-    if tipo_comida:
+    if tipo_comida or sector_id:
         stmt = stmt.join(DetalleEntrega, DetalleEntrega.entrega_id == Entrega.id) \
-                   .join(DetallePedido, DetallePedido.id == DetalleEntrega.detalle_pedido_id) \
-                   .where(DetallePedido.tipo_comida == tipo_comida)
+                   .join(DetallePedido, DetallePedido.id == DetalleEntrega.detalle_pedido_id)
+        if tipo_comida:
+            stmt = stmt.where(DetallePedido.tipo_comida == tipo_comida)
+        if sector_id:
+            stmt = stmt.join(Pedido, Pedido.id == DetallePedido.pedido_id) \
+                       .where(Pedido.sector_id == sector_id)
 
     # Total para paginación
     total_stmt = select(func.count()).select_from(stmt.subquery())
@@ -58,19 +62,25 @@ def verificar_ya_entregado(detalle_pedido_id) -> bool:
     stmt = select(DetalleEntrega).where(DetalleEntrega.detalle_pedido_id == detalle_pedido_id)
     return db.session.scalar(stmt) is not None
 
-def obtener_resumen_totales(fecha, tipo_comida=None):
+def obtener_resumen_totales(fecha, tipo_comida=None, sector_id=None):
     """Obtiene un resumen de totales de autorizados y entregados para una fecha dada."""
     # 1. Consulta para contar autorizados agrupados por comida y menú
     stmt_aut = (
         select(DetallePedido.tipo_comida, TipoMenu.nombre, func.count(DetallePedido.id))
         .join(Pedido)
         .join(TipoMenu, TipoMenu.id == DetallePedido.tipo_menu_id)
-        .where(Pedido.fecha == fecha, DetallePedido.autorizado == True)
+        .where(
+            Pedido.fecha == fecha,
+            Pedido.estado == EstadoPedido.autorizado.value,
+            DetallePedido.autorizado.is_(True),
+        )
         .group_by(DetallePedido.tipo_comida, TipoMenu.nombre)
     )
     if tipo_comida:
         stmt_aut = stmt_aut.where(DetallePedido.tipo_comida == tipo_comida)
-    
+    if sector_id:
+        stmt_aut = stmt_aut.where(Pedido.sector_id == sector_id)
+
     autorizados_db = db.session.execute(stmt_aut).all()
 
     # 2. Consulta para contar entregados reales agrupados por comida y menú
@@ -84,7 +94,9 @@ def obtener_resumen_totales(fecha, tipo_comida=None):
     )
     if tipo_comida:
         stmt_ent = stmt_ent.where(DetallePedido.tipo_comida == tipo_comida)
-        
+    if sector_id:
+        stmt_ent = stmt_ent.where(Pedido.sector_id == sector_id)
+
     entregados_db = db.session.execute(stmt_ent).all()
 
     # Mapeamos los resultados en un diccionario combinado fácil de leer
@@ -102,9 +114,13 @@ def obtener_resumen_totales(fecha, tipo_comida=None):
 
     return {
         "fecha": str(fecha),
-        "filtros_aplicados": {"tipo_comida": tipo_comida if tipo_comida else "TODOS"},
+        "filtros_aplicados": {
+            "tipo_comida": tipo_comida if tipo_comida else "TODOS",
+            "sector_id": sector_id if sector_id else "TODOS",
+        },
         "reporte": resumen_lista
     }
+
 
 def obtener_entrega_por_id(delivery_id) -> Entrega:
     """Obtiene una entrega por su ID. Devuelve None si no existe."""

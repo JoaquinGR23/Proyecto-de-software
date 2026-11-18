@@ -1,15 +1,18 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
-import { listarCupos, listarSectores } from '../services/cuposService'
+import { eliminarCupo, listarCupos, listarSectores } from '../services/cuposService'
+import { useAvisosStore } from '@/stores/avisos'
 import { notifyApiError } from '@/shared/notifyApiError'
 import EstadoCarga from '@/components/EstadoCarga.vue'
 import EstadoVacio from '@/components/EstadoVacio.vue'
 import PaginacionTabla from '@/components/PaginacionTabla.vue'
 import BotonIcono from '@/components/BotonIcono.vue'
+import ModalDialogo from '@/components/ModalDialogo.vue'
 
 const route = useRoute()
 const router = useRouter()
+const avisos = useAvisosStore()
 
 const comidas = [
   { value: 'desayuno', label: 'Desayuno' },
@@ -28,6 +31,9 @@ const cupos = ref([])
 const sectores = ref([])
 const paginacion = ref({ page: 1, total_pages: 1, total: 0 })
 const cargando = ref(false)
+
+const aEliminar = ref(null)
+const eliminando = ref(false)
 
 function sincronizarUrl(pagina) {
   const query = {}
@@ -70,9 +76,28 @@ function limpiar() {
   cargar(1)
 }
 
+async function confirmarEliminar() {
+  if (!aEliminar.value) return
+  eliminando.value = true
+  try {
+    await eliminarCupo(aEliminar.value.id)
+    avisos.exito('Cupo eliminado correctamente.')
+    aEliminar.value = null
+    const pagina = paginacion.value.page
+    cargar(cupos.value.length === 1 && pagina > 1 ? pagina - 1 : pagina)
+  } catch (e) {
+    notifyApiError(e)
+    if (e?.status === 404) {
+      aEliminar.value = null
+      cargar(paginacion.value.page)
+    }
+  } finally {
+    eliminando.value = false
+  }
+}
+
 onMounted(async () => {
   try {
-    // En el filtro del listado se traen todos los sectores (activos e inactivos)
     const rSectores = await listarSectores({ estado: 'todos' })
     sectores.value = rSectores.data
   } catch (e) {
@@ -146,7 +171,7 @@ onMounted(async () => {
               </th>
               <th scope="col">Tipo de comida</th>
               <th scope="col" class="num">Cantidad</th>
-              <th scope="col" style="text-align: center; width: 120px;">Acciones</th>
+              <th scope="col" style="text-align: center; width: 140px;">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -167,6 +192,18 @@ onMounted(async () => {
                     <path d="m15 5 4 4" />
                   </svg>
                 </BotonIcono>
+                <BotonIcono
+                  etiqueta="Eliminar"
+                  peligro
+                  @click="aEliminar = c"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h18" />
+                    <path d="M8 6V4h8v2" />
+                    <path d="M19 6l-1 14H6L5 6" />
+                  </svg>
+                </BotonIcono>
               </td>
             </tr>
           </tbody>
@@ -179,4 +216,25 @@ onMounted(async () => {
       />
     </template>
   </section>
+
+  <ModalDialogo :abierto="aEliminar !== null" titulo="Eliminar cupo" @cerrar="aEliminar = null">
+    <template v-if="aEliminar">
+      <p>
+        ¿Seguro que querés eliminar el cupo de <strong>{{ aEliminar.sector_nombre }}</strong>
+        para <strong style="text-transform: capitalize;">{{ aEliminar.tipo_comida }}</strong>?
+      </p>
+      <p v-if="aEliminar.tiene_pedidos" class="nota-advertencia" role="status">
+        Este sector ya tiene pedidos cargados para esta comida. Los pedidos existentes no se modifican, pero los próximos se registrarán como Excepción.
+      </p>
+      <div class="filtros__acciones" style="margin-top: 16px; justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary" :disabled="eliminando" @click="aEliminar = null">
+          Cancelar
+        </button>
+        <button type="button" class="btn btn-danger" :disabled="eliminando" @click="confirmarEliminar">
+          {{ eliminando ? 'Eliminando…' : 'Eliminar' }}
+        </button>
+      </div>
+    </template>
+  </ModalDialogo>
+
 </template>
