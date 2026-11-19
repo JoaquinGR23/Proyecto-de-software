@@ -27,7 +27,7 @@ const nombreSector = (id) => props.sectores.find((x) => String(x.id) === String(
     </div>
 
     <div v-else class="table-scroll">
-      <table class="tabla-pedidos tabla-compacta tabla-autorizaciones">
+      <table class="tabla-compacta tabla-autorizaciones">
         <thead>
           <tr>
             <th scope="col" class="col-fecha">Fecha</th>

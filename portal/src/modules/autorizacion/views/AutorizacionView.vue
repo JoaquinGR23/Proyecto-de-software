@@ -424,7 +424,7 @@ function abrirDetalle(id) {
         </div>
 
 <div v-if="grupos.length" class="table-scroll">
-          <table class="tabla-pedidos tabla-compacta tabla-agrupados">
+          <table class="tabla-compacta tabla-agrupados">
             <thead>
               <tr>
                 <th scope="col" class="col-grupo">{{ etiquetaGrupo }}</th>
