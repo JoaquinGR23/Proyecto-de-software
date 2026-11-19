@@ -146,6 +146,30 @@ def create_app(env="development", static_folder="../../static"):
             flask_session.clear()
             return redirect(url_for('auth.login'))
 
+    @app.before_request
+    def mantenimiento_api():
+        """Devuelve 503 para /api/v1 cuando el sitio está en mantenimiento, con excepciones."""
+        from flask import request
+        from src.web.handlers.api.errores_api import api_error
+        path = request.path
+        method = request.method.upper()
+
+        # Solo aplica a /api/v1
+        if not path.startswith('/api/v1'):
+            return None
+        # Excepciones
+        if method == 'OPTIONS':
+            return None
+        if path.startswith('/api/v1/configuration'):
+            return None
+        if path.startswith('/api/v1/status'):
+            return None
+
+        from src.core.Repository.ajuste_repository import obtener_ajustes
+        ajustes = obtener_ajustes()
+        if ajustes and ajustes.sitio_deshabilitado:
+            return api_error(503, ajustes.mensaje_mantenimiento)
+
     @app.route("/")
     def home():
         """Página de inicio, redirige a login si no está autenticado."""

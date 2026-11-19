@@ -1,8 +1,19 @@
 <script setup>
 import { computed } from 'vue'
 import { useConfigStore } from '../stores/config'
+import { apiFetch } from '../services/api'
 const config = useConfigStore()
 const mensaje = computed(() => config.mensaje_mantenimiento || 'El sitio se encuentra en mantenimiento. Por favor, vuelva más tarde.')
+
+async function reintentar() {
+  try {
+    const cfg = await apiFetch('/configuration', { token: null, handle401: false })
+    config.set(cfg)
+    if (!cfg?.sitio_deshabilitado) {
+      config.mantenimientoActiva = false
+    }
+  } catch {}
+}
 </script>
 
 <template>
@@ -10,6 +21,7 @@ const mensaje = computed(() => config.mensaje_mantenimiento || 'El sitio se encu
     <div class="mantenimiento-box">
       <h1>Mantenimiento</h1>
       <p class="mensaje">{{ mensaje }}</p>
+      <button class="btn btn-primary" @click="reintentar">Reintentar</button>
     </div>
   </div>
 </template>

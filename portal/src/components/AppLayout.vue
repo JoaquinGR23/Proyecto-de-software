@@ -49,6 +49,9 @@ onMounted(() => {
   if (auth.token && !auth.user) {
     reintentarUsuario()
   }
+  if (window.innerWidth < 768) {
+    sidebarAbierta.value = false
+  }
 })
 
 async function salir() {
@@ -190,12 +193,12 @@ router.afterEach(() => {
 @media (max-width: 767px) {
   .topbar__hamburger { display: flex; align-items: center; justify-content: center; background: transparent; border: none; padding: 8px; color: var(--text-primary); }
   .topbar__hamburger:hover { background: var(--neutral-bg); border-radius: var(--radius-sm); }
-  .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 280px; max-width: 85vw; z-index: 50; transform: translateX(-100%); transition: transform 0.25s ease; box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15); }
+  .sidebar { position: fixed; top: 0; left: 0; height: 100dvh; width: 280px; max-width: 85vw; z-index: 50; transform: translateX(-100%); transition: transform 0.25s ease; box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column; }
   .app-shell.sidebar-open .sidebar { transform: translateX(0); }
   .sidebar-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); z-index: 40; opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0.25s ease; }
   .app-shell.sidebar-open .sidebar-overlay { opacity: 1; visibility: visible; }
-  .sidebar__brand { padding: 16px 24px; border-bottom: 1px solid var(--navy-border); }
-  .sidebar__nav { padding: 12px 0; }
+  .sidebar__brand { padding: 16px 24px; border-bottom: 1px solid var(--navy-border); display: flex; align-items: center; justify-content: space-between; }
+  .sidebar__nav { padding: 12px 0; display: flex; flex-direction: column; justify-content: flex-start; }
   .sidebar__link { padding: 14px 24px; }
 }
 
