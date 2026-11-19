@@ -34,11 +34,10 @@
   font-weight: 600;
   border: none;
   border-radius: 10px;
-  background: #0f766e;
+  background: var(--accent, #185FA5);
   color: white;
   cursor: pointer;
 }
-.btn-buscar-dni:disabled {
-  background: #94a3b8;
-  cursor: not-allowed;
+.btn-buscar-dni:hover:not(:disabled) {
+  background: var(--accent-light, #3C79B8);
 }
