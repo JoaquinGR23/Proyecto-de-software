@@ -41,10 +41,11 @@ const DIAS_CORTOS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const route = useRoute()
 const router = useRouter()
 const store = useAutorizacionStore()
-const { pedidos, sectores, tiposMenu, cargando } = storeToRefs(store)
+const { pedidos, perPage, sectores, tiposMenu, cargando } = storeToRefs(store)
 
 const nombreSector = (id) => sectores.value.find((x) => String(x.id) === String(id))?.nombre ?? `Sector ${id}`
 const nombreMenu = (id) => tiposMenu.value.find((x) => String(x.id) === String(id))?.nombre ?? `Menú ${id}`
+
 
 // Sincronización de estado con la URL
 const enQuery = (clave, porDefecto = '') =>
@@ -410,6 +411,7 @@ function abrirDetalle(id) {
         :filas="filas"
         :sectores="sectores"
         :hoy="hoy"
+        :por-pagina="perPage"
         @abrir-detalle="abrirDetalle"
       />
 

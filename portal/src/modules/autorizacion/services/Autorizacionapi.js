@@ -10,14 +10,16 @@ async function traerTodas(path, query = {}) {
   const todas = []
   let pagina = 1
   let totalPaginas = 1
+  let perPage = 10
   do {
     const qs = new URLSearchParams({ ...query, page: pagina }).toString()
     const resp = await apiFetch(`${path}?${qs}`)
     todas.push(...lista(resp))
+    if (resp?.pagination?.per_page) perPage = resp.pagination.per_page
     totalPaginas = resp?.pagination?.total_pages ?? 1
     pagina++
   } while (pagina <= totalPaginas && pagina <= MAX_PAGINAS)
-  return todas
+  return { items: todas, perPage }
 }
 
 
@@ -67,7 +69,6 @@ const adaptarTipoMenu = (raw) => ({ id: raw.id, nombre: raw.nombre })
 
 /**
  * GET /authorization-dates devuelve las fechas del rango que tienen pedidos, con la cantidad por estado.
- * TODO: confirmar los nombres de los campos de la respuesta.
  * Se adapta a: { fecha, pendientes, autorizados, rechazados }
  */
 const adaptarFecha = (raw) => ({
@@ -78,15 +79,6 @@ const adaptarFecha = (raw) => ({
 })
 
 export const api = {
-  // GET /authorizations (todas las páginas). `filtros` se manda como query al servidor.
-  // Solo se manda `condicion` (la API no la puede resolver con los totales). Los demás filtros
-  // se aplican en la vista. TODO: confirmar el nombre y los valores del parámetro `condicion`,
-  // y si se puede filtrar por fechas para no traer todos los pedidos.
-  async listarPedidos(filtros = {}) {
-    const query = {}
-    if (filtros.condicion) query.condicion = filtros.condicion
-    return (await traerTodas('/authorizations', query)).map(adaptarPedidoResumen)
-  },
 
   // GET /authorizations/{id}
   async obtenerPedido(id) {
@@ -110,22 +102,31 @@ export const api = {
       body: { updated_at: version, motivo_rechazo: motivo } 
     })
   },
-
-  // GET /menu-types (todas las páginas)
-  async listarTiposMenu() {
-    return (await traerTodas('/menu-types')).map(adaptarTipoMenu)
+  // GET /authorizations (todas las páginas). `filtros` se manda como query al servidor.
+  // Solo se manda `condicion` (la API no la puede resolver con los totales). Los demás filtros
+  // se aplican en la vista. TODO: confirmar el nombre y los valores del parámetro `condicion`,
+  // y si se puede filtrar por fechas para no traer todos los pedidos.
+  async listarPedidos(filtros = {}) {
+    const query = {}
+    if (filtros.condicion) query.condicion = filtros.condicion
+    const { items, perPage } = await traerTodas('/authorizations', query)
+    return { items: items.map(adaptarPedidoResumen), perPage }
   },
 
-  // GET /sectors?estado=activo (todas las páginas)
+  async listarTiposMenu() {
+    const { items } = await traerTodas('/menu-types')
+    return items.map(adaptarTipoMenu)
+  },
+
   async listarSectores() {
-    return (await traerTodas('/sectors', { estado: 'activo' })).map(adaptarSector)
+    const { items } = await traerTodas('/sectors', { estado: 'activo' })
+    return items.map(adaptarSector)
   },
 
   // GET /authorization-dates: días con pedidos (y cuántos hay pendientes, autorizados y rechazados),
   // para marcarlos en el calendario y navegar solo entre ellos.
   // `desde` y `hasta` (YYYY-MM-DD) son obligatorios: la API responde 400 si faltan o son inválidos.
   // `sectorId` y `estado` son opcionales.
-  // TODO: confirmar el nombre de los parámetros (desde/hasta, sector_id, estado) y los valores de `estado`.
   async listarFechas({ desde, hasta, sectorId, estado } = {}) {
     const query = { fecha_desde: desde, fecha_hasta: hasta }
     if (sectorId) query.sector_id = sectorId

@@ -1,11 +1,15 @@
 <script setup>
+import { computed, ref, watch } from 'vue'
 import { formatDate } from '@/shared/formatDate'
+import EstadoVacio from '@/components/EstadoVacio.vue'
+import PaginacionTabla from '@/components/PaginacionTabla.vue'
 import '@/assets/autorizacion.css'
 
 const props = defineProps({
   filas: { type: Array, required: true },
   sectores: { type: Array, default: () => [] },
   hoy: { type: String, required: true },
+  porPagina: { type: Number, default: 10 },
 })
 
 defineEmits(['abrir-detalle'])
@@ -14,6 +18,21 @@ const ESTADO_LABEL = { confirmado: 'Pendiente', autorizado: 'Autorizado', rechaz
 const ESTADO_BADGE = { confirmado: 'badge--accent', autorizado: 'badge--success', rechazado: 'badge--danger' }
 
 const nombreSector = (id) => props.sectores.find((x) => String(x.id) === String(id))?.nombre ?? `Sector ${id}`
+
+const pagina = ref(1)
+
+const totalPaginas = computed(() => Math.max(1, Math.ceil(props.filas.length / props.porPagina)))
+const visibles = computed(() =>
+  props.filas.slice((pagina.value - 1) * props.porPagina, pagina.value * props.porPagina),
+)
+
+// Si cambian los filtros o la fecha del calendario, vuelve a la página 1
+watch(
+  () => props.filas,
+  () => {
+    pagina.value = 1
+  },
+)
 </script>
 
 <template>
@@ -22,39 +41,39 @@ const nombreSector = (id) => props.sectores.find((x) => String(x.id) === String(
       <h2>Pedidos del período</h2>
     </header>
 
-    <div v-if="!filas.length" style="padding: 24px; text-align: center;">
-      <p style="margin: 0; color: var(--text-muted);">No hay pedidos para este período y estos filtros.</p>
-    </div>
-
-    <div v-else class="table-scroll">
-      <table class="tabla-compacta tabla-autorizaciones">
-        <thead>
-          <tr>
-            <th scope="col" class="col-fecha">Fecha</th>
-            <th scope="col" class="col-sector">Sector</th>
-            <th scope="col" class="col-estado">Estado</th>
-            <th scope="col" class="num">Pedidas</th>
-            <th scope="col" class="num">Autorizadas</th>
-            <th scope="col" class="col-acciones">Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="f in filas" :key="f.p.id">
-            <td class="col-fecha">{{ formatDate(f.p.fecha) }}</td>
-            <td class="col-sector"><strong>{{ nombreSector(f.p.sectorId) }}</strong></td>
-            <td class="col-estado">
-              <span class="badge" :class="ESTADO_BADGE[f.p.estado]">{{ ESTADO_LABEL[f.p.estado] ?? f.p.estado }}</span>
-            </td>
-            <td class="num"><span class="cantidad">{{ f.pedidas }}</span></td>
-            <td class="num"><span class="cantidad">{{ f.autorizadas }}</span></td>
-            <td class="col-acciones">
-              <button type="button" class="btn btn-primary btn--sm btn-tabla-accion" @click="$emit('abrir-detalle', f.p.id)">
-                {{ f.p.estado === 'confirmado' && f.p.fecha >= hoy ? 'Revisar' : 'Ver detalle' }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <EstadoVacio v-if="!filas.length">No hay pedidos para este período y estos filtros.</EstadoVacio>
+    <template v-else>
+      <div class="table-scroll">
+        <table class="tabla-compacta tabla-autorizaciones">
+          <thead>
+            <tr>
+              <th scope="col" class="col-fecha">Fecha</th>
+              <th scope="col" class="col-sector">Sector</th>
+              <th scope="col" class="col-estado">Estado</th>
+              <th scope="col" class="num">Pedidas</th>
+              <th scope="col" class="num">Autorizadas</th>
+              <th scope="col" class="col-acciones">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="f in visibles" :key="f.p.id">
+              <td class="col-fecha">{{ formatDate(f.p.fecha) }}</td>
+              <td class="col-sector"><strong>{{ nombreSector(f.p.sectorId) }}</strong></td>
+              <td class="col-estado">
+                <span class="badge" :class="ESTADO_BADGE[f.p.estado]">{{ ESTADO_LABEL[f.p.estado] ?? f.p.estado }}</span>
+              </td>
+              <td class="num"><span class="cantidad">{{ f.pedidas }}</span></td>
+              <td class="num"><span class="cantidad">{{ f.autorizadas }}</span></td>
+              <td class="col-acciones">
+                <button type="button" class="btn btn-primary btn--sm btn-tabla-accion" @click="$emit('abrir-detalle', f.p.id)">
+                  {{ f.p.estado === 'confirmado' && f.p.fecha >= hoy ? 'Revisar' : 'Ver detalle' }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <PaginacionTabla :pagina="pagina" :total-paginas="totalPaginas" @cambiar="pagina = $event" />
+    </template>
   </section>
 </template>
