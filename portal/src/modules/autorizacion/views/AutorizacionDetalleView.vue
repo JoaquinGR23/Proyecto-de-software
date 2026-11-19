@@ -6,6 +6,7 @@ import { useAvisosStore } from '@/stores/avisos'
 import { formatDate } from '@/shared/formatDate'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { useAsyncAction } from '@/shared/useAsyncAction'
+import ModalDialogo from '@/components/ModalDialogo.vue' // TODO: ajustar la ruta según dónde esté el componente
 
 const route = useRoute()
 const router = useRouter()
@@ -119,6 +120,17 @@ function descartarCambios() {
   confirmando.value = false
 }
 
+function abrirRechazo() {
+  motivo.value = ''
+  errorMotivo.value = ''
+  rechazando.value = true
+}
+
+function cerrarRechazo() {
+  rechazando.value = false
+  errorMotivo.value = ''
+}
+
 function volver() {
   router.back()
 }
@@ -170,7 +182,7 @@ async function ejecutarRechazo(textoMotivo) {
       return
     }
     notifyApiError(e, {
-      onConflict: () => recargarPorConflicto(false),
+      onConflict: () => { cerrarRechazo(); recargarPorConflicto(false) },
       onRetry: () => ejecutarRechazo(textoMotivo),
     })
   }
@@ -303,59 +315,39 @@ const enviando = computed(() => enviandoConfirmar.value || enviandoRechazar.valu
         </table>
       </div>
 
-      <ul v-if="pedido.correcciones?.length" class="lista-correcciones">
-        <li v-for="(c, i) in pedido.correcciones" :key="i">Corregido por {{ c.usuario }} el {{ c.fecha }} a las {{ c.hora }}.</li>
-      </ul>
 
-      <!-- Formulario de Rechazo -->
+      <!-- Rechazo del pedido completo (el motivo se pide en un modal) -->
       <div v-if="puedeRechazar" class="modal-seccion-rechazo">
-        <p v-if="!rechazando" class="modal-ayuda-rechazo">
+        <p class="modal-ayuda-rechazo">
           Rechazar el pedido completo lo deja en estado «Rechazado» y todas sus comidas pasan a quedar sin autorizar.
         </p>
-        <button v-if="!rechazando" type="button" class="btn btn-danger" @click="rechazando = true; confirmando = false">
+        <button type="button" class="btn btn-danger" @click="abrirRechazo">
           Rechazar pedido completo
         </button>
-        <form v-else novalidate @submit.prevent="solicitarRechazar" class="form-group">
-          <label for="motivo">Motivo del rechazo (obligatorio)</label>
-          <textarea
-            id="motivo"
-            v-model="motivo"
-            rows="3"
-            :maxlength="MAX_MOTIVO"
-            class="form-control full-width"
-            :aria-invalid="!!errorMotivo"
-            required
-            @input="errorMotivo = ''"
-          />
-          <p v-if="errorMotivo" class="texto-error-motivo">{{ errorMotivo }}</p>
-          <div class="toolbar__group modal-top-10">
-            <button type="submit" class="btn btn-danger" :disabled="enviando">
-              {{ enviandoRechazar ? 'Rechazando...' : 'Confirmar Rechazo' }}
-            </button>
-            <button type="button" class="btn btn-secondary" :disabled="enviando" @click="rechazando = false; errorMotivo = ''">
-              Cancelar
-            </button>
-          </div>
-        </form>
       </div>
 
-      <!-- Pie de Pagina / Confirmación -->
-      <footer v-if="puedeEditar && !rechazando" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);">
+      <!-- Pie de Pagina -->
+      <footer v-if="puedeEditar" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);">
         <div class="modal-footer-resumen">
           <span class="texto-resumen-totales">
             Pedidas <strong>{{ resumen.pedidas }}</strong> · Quedarían autorizadas <strong>{{ resumen.autorizadas }}</strong>
           </span>
-          <template v-if="!confirmando">
-            <div class="toolbar__group">
-              <button type="button" class="btn btn-primary" :disabled="!puedeConfirmar" @click="confirmando = true">
-                {{ esCorreccion ? 'Revisar corrección' : 'Revisar y confirmar' }}
-              </button>
-              <button v-if="hayCambios" type="button" class="btn btn-secondary" @click="descartarCambios">Descartar cambios</button>
-            </div>
-          </template>
+          <div class="toolbar__group">
+            <button type="button" class="btn btn-primary" :disabled="!puedeConfirmar" @click="confirmando = true">
+              {{ esCorreccion ? 'Revisar corrección' : 'Revisar y confirmar' }}
+            </button>
+            <button v-if="hayCambios" type="button" class="btn btn-secondary" @click="descartarCambios">Descartar cambios</button>
+          </div>
         </div>
+      </footer>
 
-        <div v-if="confirmando" class="modal-confirmacion-bloque">
+      <!-- Modal: confirmar autorización o corrección -->
+      <ModalDialogo
+        :abierto="confirmando"
+        :titulo="esCorreccion ? 'Confirmar corrección' : 'Confirmar autorización'"
+        @cerrar="confirmando = false"
+      >
+        <div class="modal-confirmacion-bloque">
           <table class="tabla-compacta modal-seccion-espacio-sm">
             <thead>
               <tr>
@@ -381,7 +373,34 @@ const enviando = computed(() => enviandoConfirmar.value || enviandoRechazar.valu
             </button>
           </div>
         </div>
-      </footer>
+      </ModalDialogo>
+
+      <!-- Modal: rechazar el pedido completo (motivo obligatorio) -->
+      <ModalDialogo :abierto="rechazando" titulo="Rechazar pedido completo" @cerrar="cerrarRechazo">
+        <form novalidate class="form-group" @submit.prevent="solicitarRechazar">
+          <label for="motivo">Motivo del rechazo (obligatorio)</label>
+          <textarea
+            id="motivo"
+            v-model="motivo"
+            rows="3"
+            :maxlength="MAX_MOTIVO"
+            class="form-control full-width"
+            :aria-invalid="!!errorMotivo"
+            required
+            autofocus
+            @input="errorMotivo = ''"
+          />
+          <p v-if="errorMotivo" class="texto-error-motivo">{{ errorMotivo }}</p>
+          <div class="toolbar__group modal-top-10">
+            <button type="submit" class="btn btn-danger" :disabled="enviando">
+              {{ enviandoRechazar ? 'Rechazando...' : 'Confirmar rechazo' }}
+            </button>
+            <button type="button" class="btn btn-secondary" :disabled="enviando" @click="cerrarRechazo">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </ModalDialogo>
     </div>
   </div>
 </template>
