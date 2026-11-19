@@ -41,7 +41,7 @@ const DIAS_CORTOS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const route = useRoute()
 const router = useRouter()
 const store = useAutorizacionStore()
-const { pedidos, perPage, sectores, tiposMenu, cargando } = storeToRefs(store)
+const { pedidos, pedidosGrupos, perPage, sectores, tiposMenu, cargando } = storeToRefs(store)
 
 const nombreSector = (id) => sectores.value.find((x) => String(x.id) === String(id))?.nombre ?? `Sector ${id}`
 const nombreMenu = (id) => tiposMenu.value.find((x) => String(x.id) === String(id))?.nombre ?? `Menú ${id}`
@@ -67,11 +67,10 @@ const filtros = reactive({
 const mesVisible = ref(fecha.value.slice(0, 7))
 
 /* ───────────────────────── Carga de Datos ───────────────────────── */
-const filtrosServidor = () => (filtros.condicion ? { condicion: filtros.condicion } : {})
-
+// `filtrosServidor` (con los filtros que se mandan a la API) se define más abajo, después de `rango`.
 async function cargarInicial() {
   try {
-    await store.cargarTodo(filtrosServidor())
+    await store.cargarTodo(filtrosServidor.value)
   } catch (e) {
     notifyApiError(e, { onRetry: cargarInicial })
   }
@@ -79,15 +78,13 @@ async function cargarInicial() {
 
 async function recargarPedidos() {
   try {
-    await store.cargarPedidos(filtrosServidor())
+    await store.cargarPedidos(filtrosServidor.value)
   } catch (e) {
     notifyApiError(e, { onRetry: recargarPedidos })
   }
 }
 
 onMounted(cargarInicial)
-
-watch(() => filtros.condicion, recargarPedidos)
 
 const VENTANA_MESES = 6
 const fechasInfo = ref([]) // [{ fecha, pendientes, autorizados, rechazados }]
@@ -112,6 +109,39 @@ watch([mesVisible, () => filtros.sector], cargarFechas, { immediate: true })
 
 /* ───────────────────────── Navegación y Calendario ───────────────────────── */
 const rango = computed(() => (vista.value === 'diaria' ? [fecha.value, fecha.value] : [lunes(fecha.value), addDays(lunes(fecha.value), 6)]))
+
+/* Filtros que se mandan al servidor. El servidor hace todo el filtrado, así que solo se descargan
+   los pedidos del período elegido.
+   - tabla: pedidos de la tabla y las tarjetas, con todos los filtros.
+   - grupos: pedidos de los totales agrupados; al agrupar por una dimensión se omite el filtro de esa
+     misma dimensión (por sector: el sector; por comida: la comida; por menú: el menú). */
+const filtrosServidor = computed(() => {
+  const dim = agruparPor.value
+  const base = {
+    fechaDesde: rango.value[0],
+    fechaHasta: rango.value[1],
+    estado: filtros.estado || undefined,
+    condicion: filtros.condicion || undefined,
+  }
+  return {
+    tabla: {
+      ...base,
+      sectorId: filtros.sector || undefined,
+      comida: filtros.comida || undefined,
+      menuId: filtros.menu || undefined,
+    },
+    grupos: {
+      ...base,
+      sectorId: (dim !== 'sector' && filtros.sector) || undefined,
+      comida: (dim !== 'comida' && filtros.comida) || undefined,
+      menuId: (dim !== 'menu' && filtros.menu) || undefined,
+    },
+  }
+})
+
+// Se vuelve a pedir al servidor cuando cambia el período o cualquier filtro que le afecta.
+watch(() => JSON.stringify(filtrosServidor.value), recargarPedidos)
+
 const esPeriodoAnterior = computed(() => rango.value[1] < hoy)
 const etiquetaPeriodo = computed(() =>
   vista.value === 'diaria'
@@ -168,27 +198,23 @@ function limpiarFiltros() {
 const verPendientes = () => { filtros.estado = 'confirmado' }
 
 /* ───────────────────────── Cálculos de Métricas ───────────────────────── */
-function sumar(totalesMap, { comida = '', menu = '' } = {}) {
+// Los totales de cada pedido ya vienen filtrados por el servidor (comida, menú y condición).
+function sumar(totalesMap) {
   let n = 0
-  for (const [c, porMenu] of Object.entries(totalesMap ?? {})) {
-    if (comida && c !== comida) continue
-    for (const [m, cant] of Object.entries(porMenu)) {
-      if (menu && String(menu) !== m) continue
-      n += cant
-    }
+  for (const porMenu of Object.values(totalesMap ?? {})) {
+    for (const cant of Object.values(porMenu)) n += cant
   }
   return n
 }
 
 const contarPedido = (p) => ({
-  pedidas: sumar(p.totalesPedidos, { comida: filtros.comida, menu: filtros.menu }),
-  autorizadas: sumar(p.totalesAutorizados, { comida: filtros.comida, menu: filtros.menu }),
+  pedidas: sumar(p.totalesPedidos),
+  autorizadas: sumar(p.totalesAutorizados),
 })
 
+// `pedidos` ya trae solo los del período y los filtros elegidos: acá solo se ordenan.
 const pedidosEnPeriodo = computed(() =>
   pedidos.value
-    .filter((p) => p.fecha >= rango.value[0] && p.fecha <= rango.value[1])
-    .filter((p) => (!filtros.sector || String(p.sectorId) === String(filtros.sector)) && (!filtros.estado || p.estado === filtros.estado))
     .filter((p) => contarPedido(p).pedidas > 0)
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || nombreSector(a.sectorId).localeCompare(nombreSector(b.sectorId))),
 )
@@ -206,19 +232,9 @@ const totales = computed(() => {
   }
 })
 
-/* Pedidos que alimentan los totales agrupados.
-   Siguen siempre el período elegido en el calendario (un día o una semana).
-   Al agrupar por una dimensión se ignora el filtro de esa misma dimensión (por sector: el sector;
-   por comida: la comida; por menú: el menú), para ver todos sus valores. */
-const pedidosParaGrupos = computed(() => {
-  const dim = agruparPor.value
-  return pedidos.value.filter(
-    (p) =>
-      p.fecha >= rango.value[0] && p.fecha <= rango.value[1] &&
-      (dim === 'sector' || !filtros.sector || String(p.sectorId) === String(filtros.sector)) &&
-      (!filtros.estado || p.estado === filtros.estado),
-  )
-})
+/* Pedidos que alimentan los totales agrupados: los trae el servidor ya filtrados por período y por
+   todos los filtros, salvo el de la dimensión agrupada (ver `filtrosServidor`), para ver todos sus valores. */
+const pedidosParaGrupos = computed(() => pedidosGrupos.value)
 
 const leyendaAlcance = computed(() => {
   const dim = agruparPor.value
@@ -250,9 +266,7 @@ const grupos = computed(() => {
 
   for (const p of pedidosParaGrupos.value) {
     for (const [comida, porMenu] of Object.entries(p.totalesPedidos)) {
-      if (dim !== 'comida' && filtros.comida && comida !== filtros.comida) continue
       for (const [menu, cant] of Object.entries(porMenu)) {
-        if (dim !== 'menu' && filtros.menu && String(filtros.menu) !== menu) continue
         if (!cant) continue
         const etiqueta = { sector: nombreSector(p.sectorId), fecha: formatDate(p.fecha), comida: COMIDA_LABEL[comida] ?? comida, menu: nombreMenu(menu) }[agruparPor.value]
         const orden = dim === 'fecha' ? p.fecha : dim === 'comida' ? ordenComida(comida) : etiqueta
