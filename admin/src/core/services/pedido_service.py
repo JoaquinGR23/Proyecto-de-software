@@ -1,3 +1,5 @@
+"""Reglas de negocio de los pedidos: fechas, horario de corte, condición y orden de las solicitudes."""
+
 from datetime import date, datetime, time, timedelta, timezone
 import calendar
 

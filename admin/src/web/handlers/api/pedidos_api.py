@@ -1,3 +1,5 @@
+"""Endpoints de pedidos de comidas (/requests) para el Jefe de Servicio."""
+
 from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import IntegrityError
 from datetime import date
@@ -27,7 +29,9 @@ from src.core.models.enums import EstadoPedido, TipoComida
 
 from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.services.validaciones import calcular_total_paginas, leer_pagina, validar_fecha_iso
-from src.core.services.pedido_service import armar_filas_pedido, armar_fechas_pedido, ConflictoPedido, validar_horario_corte
+from src.core.services.pedido_service import (
+    armar_filas_pedido, armar_fechas_pedido, ConflictoPedido, validar_horario_corte,
+)
 
 pedidos_api_bp = Blueprint('pedidos_api', __name__, url_prefix='/api/v1')
 

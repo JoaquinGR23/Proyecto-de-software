@@ -1,3 +1,5 @@
+"""Acceso a datos de las solicitudes (detalles) de cada pedido."""
+
 from src.core.database import db
 from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.personal import Personal

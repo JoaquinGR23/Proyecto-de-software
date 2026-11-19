@@ -1,3 +1,5 @@
+"""Acceso a datos de pedidos y sus solicitudes: altas, consultas, autorización y rechazo."""
+
 from src.core.database import db
 from src.core.models.pedido import Pedido
 from src.core.models.detalle_pedido import DetallePedido
@@ -39,7 +41,8 @@ def actualizar_pedido(id: int, **campos) -> Pedido | None:
     return pedido
 
 
-def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=None, tipo_comida=None, person_id=None, solo_pendientes=False):
+def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=None, tipo_comida=None,
+                                person_id=None, solo_pendientes=False):
     """Consulta las comidas autorizadas aplicando los filtros recibidos.
 
     Exige al menos un filtro (person_id alcanza por sí solo). Devuelve
@@ -162,7 +165,10 @@ def listar_pedidos_filtrados(sector_id: int, filtros: dict, pagina: int, por_pag
 
 
 def listar_pedidos_filtrados_todos_sectores(filtros: dict, pagina: int, por_pagina: int = 25):
-    """Pedidos de todos los sectores con filtros y paginación. sector_id es opcional en filtros. Devuelve (pedidos, total)."""
+    """Pedidos de todos los sectores con filtros y paginación.
+
+    sector_id es opcional en filtros. Devuelve (pedidos, total).
+    """
     query = db.session.query(Pedido)
     if filtros.get("sector_id"):
         query = query.filter(Pedido.sector_id == filtros["sector_id"])
@@ -330,6 +336,11 @@ def sector_con_comida_de_persona(persona_id, fecha, tipo_comida, sector_id):
 
 
 def fechas_con_pedido(sector_id: int, fechas: list) -> dict:
+    """Indica cuáles de las fechas ya tienen pedido en el sector.
+
+    Devuelve un diccionario {fecha: id del pedido existente}, que se usa para
+    informar el 409 y ofrecer editar el pedido de esa fecha.
+    """
     filas = (
         db.session.query(Pedido.fecha, Pedido.id)
         .filter(Pedido.sector_id == sector_id, Pedido.fecha.in_(fechas))
