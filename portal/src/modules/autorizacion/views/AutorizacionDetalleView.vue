@@ -153,11 +153,6 @@ async function ejecutarConfirmacion() {
 }
 
 const { run: solicitarConfirmar, loading: enviandoConfirmar } = useAsyncAction(async () => {
-  const mensaje = esCorreccion.value
-    ? '¿Estás seguro de que deseas guardar la corrección de esta autorización?'
-    : '¿Estás seguro de que deseas confirmar la autorización de este pedido?'
-
-  if (!confirm(mensaje)) return
   await ejecutarConfirmacion()
 })
 
@@ -189,9 +184,6 @@ const { run: solicitarRechazar, loading: enviandoRechazar } = useAsyncAction(asy
   }
   if (textoMotivo.length > MAX_MOTIVO) {
     errorMotivo.value = `El motivo no puede superar los ${MAX_MOTIVO} caracteres.`
-    return
-  }
-  if (!confirm('¿Estás seguro de que deseas rechazar este pedido completo? Esta acción no se puede deshacer.')) {
     return
   }
 

@@ -153,8 +153,7 @@ def autorizar_pedido(pedido_id: int, solicitudes: list, updated_at_str: str | No
 
     if pedido.estado == EstadoPedido.rechazado.value:
         return None, ["Un pedido rechazado no puede autorizarse ni corregirse"], 409
-    if pedido.estado == EstadoPedido.autorizado.value:  # o el nombre exacto de tu Enum
-        return None, ["Un pedido ya autorizado no puede modificarse"], 409
+
 
     detalles = repo_listar_detalles(pedido_id)
     entregados_ids = obtener_detalles_entregados_ids([d.id for d in detalles])
