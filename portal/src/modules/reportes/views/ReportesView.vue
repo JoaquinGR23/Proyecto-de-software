@@ -286,10 +286,6 @@ onMounted(async () => {
 <template>
   <section class="card rep-card">
     <h2>Reportes y estadísticas</h2>
-    <p class="is-muted">
-      Consultá los pedidos, autorizaciones y entregas de comidas. Los totales los calcula el servidor
-      con los filtros que elijas.
-    </p>
 
     <form class="rep-filtros" novalidate @submit.prevent="aplicar">
       <div class="rep-campo">
@@ -438,7 +434,6 @@ onMounted(async () => {
 
       <TablaResumen
         titulo="Pedidas y autorizadas"
-        ayuda="Diferencia = pedidas − autorizadas. Regulares, excepciones y residentes desglosan las comidas pedidas."
         :etiqueta-columna="columnaPrimera"
         :columnas="COLUMNAS_AUT"
         :filas="filasAut"
@@ -448,7 +443,6 @@ onMounted(async () => {
       />
       <TablaResumen
         titulo="Autorizadas y entregadas"
-        ayuda="Diferencia = autorizadas − entregadas. Regulares, excepciones y residentes desglosan las comidas autorizadas."
         :etiqueta-columna="columnaPrimera"
         :columnas="COLUMNAS_ENT"
         :filas="filasEnt"
