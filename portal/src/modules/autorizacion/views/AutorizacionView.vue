@@ -206,13 +206,14 @@ const totales = computed(() => {
 })
 
 /* Pedidos que alimentan los totales agrupados.
-   Al agrupar por una dimensión se ignora el filtro de esa misma dimensión (por fecha: el período;
-   por sector: el sector; por comida: la comida; por menú: el menú), para ver todos sus valores. */
+   Siguen siempre el período elegido en el calendario (un día o una semana).
+   Al agrupar por una dimensión se ignora el filtro de esa misma dimensión (por sector: el sector;
+   por comida: la comida; por menú: el menú), para ver todos sus valores. */
 const pedidosParaGrupos = computed(() => {
   const dim = agruparPor.value
   return pedidos.value.filter(
     (p) =>
-      (dim === 'fecha' || (p.fecha >= rango.value[0] && p.fecha <= rango.value[1])) &&
+      p.fecha >= rango.value[0] && p.fecha <= rango.value[1] &&
       (dim === 'sector' || !filtros.sector || String(p.sectorId) === String(filtros.sector)) &&
       (!filtros.estado || p.estado === filtros.estado),
   )
@@ -220,7 +221,7 @@ const pedidosParaGrupos = computed(() => {
 
 const leyendaAlcance = computed(() => {
   const dim = agruparPor.value
-  const partes = [dim === 'fecha' ? 'Todas las fechas' : etiquetaPeriodo.value]
+  const partes = [etiquetaPeriodo.value]
   if (filtros.sector && dim !== 'sector') partes.push(nombreSector(filtros.sector))
   if (filtros.comida && dim !== 'comida') partes.push(COMIDA_LABEL[filtros.comida] ?? filtros.comida)
   if (filtros.menu && dim !== 'menu') partes.push(nombreMenu(filtros.menu))
@@ -232,11 +233,16 @@ const etiquetaGrupo = computed(() => AGRUPACIONES.find((a) => a.id === agruparPo
 const grupos = computed(() => {
   const m = new Map()
   const dim = agruparPor.value
-  const nuevoGrupo = (etiqueta, orden) => ({ etiqueta, orden, pedidas: 0, autorizadas: 0, noAutorizadas: 0, rechazadas: 0 })
+  const nuevoGrupo = (etiqueta, orden) => ({ etiqueta, orden, pedidas: 0, autorizadas: 0 })
   const ordenComida = (c) => (COMIDAS.includes(c) ? String(COMIDAS.indexOf(c)) : `9${c}`)
 
   // Se parte de todos los valores de la dimensión en 0, para que aparezcan aunque no tengan pedidos.
-  // (Por fecha no se precarga: no tiene sentido mostrar días sin pedidos.)
+  // Por fecha se precargan los días del período: uno en vista diaria, siete en la semanal.
+  if (dim === 'fecha') {
+    for (let d = rango.value[0]; d <= rango.value[1]; d = addDays(d, 1)) {
+      m.set(formatDate(d), nuevoGrupo(formatDate(d), d))
+    }
+  }
   if (dim === 'sector') sectores.value.forEach((s) => m.set(s.nombre, nuevoGrupo(s.nombre, s.nombre)))
   if (dim === 'comida') COMIDAS.forEach((c) => m.set(COMIDA_LABEL[c], nuevoGrupo(COMIDA_LABEL[c], ordenComida(c))))
   if (dim === 'menu') tiposMenu.value.forEach((t) => m.set(t.nombre, nuevoGrupo(t.nombre, t.nombre)))
@@ -251,17 +257,9 @@ const grupos = computed(() => {
         const orden = dim === 'fecha' ? p.fecha : dim === 'comida' ? ordenComida(comida) : etiqueta
 
         const cantAut = p.totalesAutorizados?.[comida]?.[menu] ?? 0
-        // Rechazada: comida de un pedido rechazado (se rechaza el pedido entero).
-        // No autorizada: comida que quedó sin autorizar dentro de un pedido autorizado.
-        // Las comidas de pedidos pendientes no entran en ninguna: quedan como pedidas sin resolver.
-        const cantRech = p.estado === 'rechazado' ? cant : 0
-        const cantNoAut = p.estado === 'autorizado' ? cant - cantAut : 0
-
         const g = m.get(etiqueta) || nuevoGrupo(etiqueta, orden)
         g.pedidas += cant
-        g.autorizadas += p.estado === 'rechazado' ? 0 : cantAut
-        g.noAutorizadas += cantNoAut
-        g.rechazadas += cantRech
+        g.autorizadas += p.estado === 'rechazado' ? 0 : cantAut // un pedido rechazado no tiene comidas autorizadas
         m.set(etiqueta, g)
       }
     }
@@ -274,10 +272,8 @@ const totalesAgrupados = computed(() =>
     (acc, g) => ({
       pedidas: acc.pedidas + g.pedidas,
       autorizadas: acc.autorizadas + g.autorizadas,
-      noAutorizadas: acc.noAutorizadas + g.noAutorizadas,
-      rechazadas: acc.rechazadas + g.rechazadas,
     }),
-    { pedidas: 0, autorizadas: 0, noAutorizadas: 0, rechazadas: 0 },
+    { pedidas: 0, autorizadas: 0 },
   ),
 )
 
@@ -438,8 +434,6 @@ function abrirDetalle(id) {
                 <th scope="col">{{ etiquetaGrupo }}</th>
                 <th scope="col" class="num">Pedidas</th>
                 <th scope="col" class="num">Autorizadas</th>
-                <th scope="col" class="num" title="Comidas no autorizadas dentro de pedidos autorizados">No autorizadas</th>
-                <th scope="col" class="num" title="Comidas de pedidos rechazados">Rechazadas</th>
               </tr>
             </thead>
             <tbody>
@@ -447,8 +441,6 @@ function abrirDetalle(id) {
                 <td>{{ g.etiqueta }}</td>
                 <td class="num">{{ g.pedidas }}</td>
                 <td class="num">{{ g.autorizadas }}</td>
-                <td class="num">{{ g.noAutorizadas }}</td>
-                <td class="num">{{ g.rechazadas }}</td>
               </tr>
             </tbody>
             <tfoot>
@@ -456,8 +448,6 @@ function abrirDetalle(id) {
                 <td>Total</td>
                 <td class="num">{{ totalesAgrupados.pedidas }}</td>
                 <td class="num">{{ totalesAgrupados.autorizadas }}</td>
-                <td class="num">{{ totalesAgrupados.noAutorizadas }}</td>
-                <td class="num">{{ totalesAgrupados.rechazadas }}</td>
               </tr>
             </tfoot>
           </table>

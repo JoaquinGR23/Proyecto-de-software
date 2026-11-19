@@ -134,13 +134,16 @@ def _aplicar_filtros_pedido(query, filtros: dict):
     if filtros.get("estado"):
         query = query.filter(Pedido.estado == filtros["estado"])
 
-    # comida / menú son datos del detalle: se queda con los pedidos que tengan alguno que coincida
-    if filtros.get("tipo_comida") or filtros.get("tipo_menu_id"):
+    # comida / menú / condición son datos del detalle: se queda con los pedidos que tengan
+    # algún detalle que cumpla todos los filtros a la vez
+    if filtros.get("tipo_comida") or filtros.get("tipo_menu_id") or filtros.get("condicion"):
         detalles = db.session.query(DetallePedido.pedido_id)
         if filtros.get("tipo_comida"):
             detalles = detalles.filter(DetallePedido.tipo_comida == filtros["tipo_comida"])
         if filtros.get("tipo_menu_id"):
             detalles = detalles.filter(DetallePedido.tipo_menu_id == filtros["tipo_menu_id"])
+        if filtros.get("condicion"):
+            detalles = detalles.filter(DetallePedido.condicion == filtros["condicion"])
         query = query.filter(Pedido.id.in_(detalles))
     return query
 
@@ -186,6 +189,8 @@ def totales_de_pedidos(pedido_ids: list, filtros: dict, solo_autorizados: bool =
         query = query.filter(DetallePedido.tipo_comida == filtros["tipo_comida"])
     if filtros.get("tipo_menu_id"):
         query = query.filter(DetallePedido.tipo_menu_id == filtros["tipo_menu_id"])
+    if filtros.get("condicion"):
+        query = query.filter(DetallePedido.condicion == filtros["condicion"])
     return query.group_by(DetallePedido.pedido_id, DetallePedido.tipo_comida,
                           DetallePedido.tipo_menu_id).all()
 
