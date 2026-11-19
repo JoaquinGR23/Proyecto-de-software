@@ -19,12 +19,12 @@ const avisos = useAvisosStore()
 const cupoId = route.params.id ? Number(route.params.id) : null
 const editando = computed(() => cupoId !== null)
 
-const comidas = [
+const comidas = ref([
   { value: 'desayuno', label: 'Desayuno' },
   { value: 'almuerzo', label: 'Almuerzo' },
   { value: 'merienda', label: 'Merienda' },
   { value: 'cena', label: 'Cena' },
-]
+])
 
 const form = reactive({
   sector_id: '',

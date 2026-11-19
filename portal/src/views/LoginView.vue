@@ -37,18 +37,34 @@ const email = ref('')
 const password = ref('')
 const verPassword = ref(false)
 const error = ref(null)
+const emailError = ref('')
+const passwordError = ref('')
 
 const { run: ejecutarLogin, loading: cargando } = useAsyncAction(async () => {
   await login(email.value, password.value)
 })
 
-function irAlDestino() {
-  const auth = import('../stores/auth').then(m => m.useAuthStore())
-  // We'll resolve auth later in async context
+function validarCampos() {
+  emailError.value = ''
+  passwordError.value = ''
+  let valido = true
+  if (!email.value) {
+    emailError.value = 'El email es obligatorio'
+    valido = false
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
+    emailError.value = 'Formato de email inválido'
+    valido = false
+  }
+  if (!password.value) {
+    passwordError.value = 'La contraseña es obligatoria'
+    valido = false
+  }
+  return valido
 }
 
 async function ingresar() {
   error.value = null
+  if (!validarCampos()) return
   try {
     await ejecutarLogin()
     await irAlDestinoAsync()
@@ -140,8 +156,10 @@ async function handleGoogleLogin(response) {
             autocomplete="username"
             required
             autofocus
-            :aria-describedby="error ? 'login-error' : undefined"
+            :aria-describedby="emailError ? 'email-error' : (error ? 'login-error' : undefined)"
+            aria-invalid="!!emailError"
           />
+          <div v-if="emailError" id="email-error" class="form-error" role="alert">{{ emailError }}</div>
         </div>
 
         <div class="form-group">
@@ -154,7 +172,8 @@ async function handleGoogleLogin(response) {
               placeholder="••••••••••"
               autocomplete="current-password"
               required
-              :aria-describedby="error ? 'login-error' : undefined"
+              :aria-describedby="passwordError ? 'password-error' : (error ? 'login-error' : undefined)"
+              aria-invalid="!!passwordError"
             />
             <button
               type="button"
@@ -178,6 +197,7 @@ async function handleGoogleLogin(response) {
               </svg>
             </button>
           </div>
+          <div v-if="passwordError" id="password-error" class="form-error" role="alert">{{ passwordError }}</div>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block" :disabled="cargando">
