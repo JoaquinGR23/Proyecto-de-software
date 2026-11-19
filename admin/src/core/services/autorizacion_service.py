@@ -14,7 +14,7 @@ from src.core.Repository.detalle_pedido_repository import (
 )
 
 from src.core.Repository.detalle_entrega_repository import obtener_detalles_entregados_ids
-from src.core.models.enums import EstadoPedido, TipoComida, Condicion
+from src.core.models.enums import EstadoPedido, TipoComida
 from src.core.services.ajuste_service import obtener_items_por_pagina
 
 
@@ -138,6 +138,8 @@ def obtener_detalle_autorizacion(pedido_id: int):
 
 
 def autorizar_pedido(pedido_id: int, solicitudes: list, updated_at_str: str | None, usuario_id: int):
+    """Autoriza total o parcialmente los detalles de un pedido"""
+    
     # 1. Existencia del recurso (404)
     pedido = repo_obtener_por_id(pedido_id)
     if pedido is None:
