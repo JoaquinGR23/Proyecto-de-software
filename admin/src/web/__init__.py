@@ -1,4 +1,10 @@
 
+"""Inicialización de la aplicación Flask principal y registro de blueprints.
+
+Contiene la fábrica create_app con configuración, middleware de mantenimiento API,
+validación de sesión activa y registro de manejadores de error.
+"""
+
 from flask import Flask
 from flask_cors import CORS
 from flask import render_template, redirect, url_for
@@ -61,6 +67,15 @@ from src.web.handlers.api.almuerzos_residentes_api import almuerzos_residentes_a
 
 server_session = Session()
 def create_app(env="development", static_folder="../../static"):
+    """Crea y configura la aplicación Flask.
+
+    Args:
+        env: Entorno de configuración a cargar.
+        static_folder: Ruta a la carpeta de archivos estáticos.
+
+    Returns:
+        Flask: Instancia de aplicación configurada.
+    """
     app = Flask(__name__, static_folder=static_folder)
     app.config.from_object(config[env])
 

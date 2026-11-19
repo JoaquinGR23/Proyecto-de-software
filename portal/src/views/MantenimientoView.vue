@@ -18,11 +18,11 @@ async function reintentar() {
 
 <template>
   <div class="mantenimiento-overlay">
-    <div class="mantenimiento-box">
-      <h1>Mantenimiento</h1>
+    <main class="mantenimiento-box" role="dialog" aria-modal="true" aria-labelledby="mantenimiento-titulo">
+      <h1 id="mantenimiento-titulo">Mantenimiento</h1>
       <p class="mensaje">{{ mensaje }}</p>
       <button class="btn btn-primary" @click="reintentar">Reintentar</button>
-    </div>
+    </main>
   </div>
 </template>
 
