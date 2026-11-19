@@ -257,14 +257,16 @@ onMounted(async () => {
           <thead>
             <tr>
               <th scope="col" class="col-sel">
-                <input
-                  type="checkbox"
-                  :checked="todosMarcados"
-                  :disabled="!eliminables.length"
-                  aria-label="Marcar todos los pedidos que se pueden eliminar"
-                  title="Marcar todos los pedidos que se pueden eliminar"
-                  @change="marcarTodos"
-                />
+                <label class="check-tactil">
+                  <input
+                    type="checkbox"
+                    :checked="todosMarcados"
+                    :disabled="!eliminables.length"
+                    aria-label="Marcar todos los pedidos que se pueden eliminar"
+                    title="Marcar todos los pedidos que se pueden eliminar"
+                    @change="marcarTodos"
+                  />
+                </label>
               </th>
               <th scope="col" class="col-fecha">Fecha</th>
               <th scope="col" class="col-estado">Estado</th>
@@ -276,14 +278,16 @@ onMounted(async () => {
           <tbody>
             <tr v-for="p in pedidos" :key="p.id">
               <td class="col-sel">
-                <input
-                  v-model="seleccion"
-                  type="checkbox"
-                  :value="p.id"
-                  :disabled="!corteStore.puedeModificar(p)"
-                  :title="corteStore.puedeModificar(p) ? undefined : corteStore.motivoBloqueo(p, 'eliminarse')"
-                  :aria-label="`Marcar el pedido del ${formatDate(p.fecha)}`"
-                />
+                <label class="check-tactil">
+                  <input
+                    v-model="seleccion"
+                    type="checkbox"
+                    :value="p.id"
+                    :disabled="!corteStore.puedeModificar(p)"
+                    :title="corteStore.puedeModificar(p) ? undefined : corteStore.motivoBloqueo(p, 'eliminarse')"
+                    :aria-label="`Marcar el pedido del ${formatDate(p.fecha)}`"
+                  />
+                </label>
               </td>
               <td class="col-fecha">{{ formatDate(p.fecha) }}</td>
               <td class="col-estado">
