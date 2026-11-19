@@ -10,14 +10,17 @@ import { api } from '../services/Autorizacionapi'
  */
 export const useAutorizacionStore = defineStore('autorizacion', () => {
   const pedidos = ref([])
-  const sectores = ref([]) // [{ id, nombre }]
-  const tiposMenu = ref([]) // [{ id, nombre }]
+  const perPage = ref(10)
+  const sectores = ref([])
+  const tiposMenu = ref([])
   const cargando = ref(true)
-  let filtrosServidor = {} // filtros que se mandan a la API (hoy: condicion)
+  let filtrosServidor = {}
 
   async function cargarPedidos(filtros = filtrosServidor) {
     filtrosServidor = filtros
-    pedidos.value = await api.listarPedidos(filtros)
+    const res = await api.listarPedidos(filtros)
+    pedidos.value = res.items
+    perPage.value = res.perPage
   }
   async function cargarTodo(filtros = {}) {
     cargando.value = true
@@ -42,5 +45,5 @@ export const useAutorizacionStore = defineStore('autorizacion', () => {
     await api.rechazar(id, payload)
     await cargarPedidos()
   }
-  return { pedidos, sectores, tiposMenu, cargando, cargarPedidos, cargarTodo, obtenerPedido, autorizar, rechazar }
+  return { pedidos, perPage, sectores, tiposMenu, cargando, cargarPedidos, cargarTodo, obtenerPedido, autorizar, rechazar }
 })
