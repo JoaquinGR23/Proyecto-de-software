@@ -138,11 +138,28 @@ def obtener_detalle_autorizacion(pedido_id: int):
 
 
 def autorizar_pedido(pedido_id: int, solicitudes: list, updated_at_str: str | None, usuario_id: int):
+    # 1. Existencia del recurso (404)
     pedido = repo_obtener_por_id(pedido_id)
     if pedido is None:
         return None, ["El pedido no existe"], 404
 
-    # Validar formato ISO de la fecha enviada
+    # 2. Reglas de negocio según el estado actual en BD (409)
+    # Se validan antes del body para rechazar de inmediato pedidos no modificables
+    fecha_hoy = date.today()
+    if pedido.fecha < fecha_hoy:
+        return None, ["Los pedidos de días anteriores no pueden autorizarse ni corregirse"], 409
+
+    if pedido.estado == EstadoPedido.rechazado.value:
+        return None, ["Un pedido rechazado no puede autorizarse ni corregirse"], 409
+    if pedido.estado == EstadoPedido.autorizado.value:  # o el nombre exacto de tu Enum
+        return None, ["Un pedido ya autorizado no puede modificarse"], 409
+
+    detalles = repo_listar_detalles(pedido_id)
+    entregados_ids = obtener_detalles_entregados_ids([d.id for d in detalles])
+    if entregados_ids:
+        return None, ["No se puede modificar el pedido porque alguna de sus comidas ya fue entregada"], 409
+
+    # 3. Validación de concurrencia optimista (400 / 409)
     if not updated_at_str:
         return None, ["El campo 'updated_at' es obligatorio para autorizar"], 400
 
@@ -151,24 +168,10 @@ def autorizar_pedido(pedido_id: int, solicitudes: list, updated_at_str: str | No
     except (ValueError, TypeError):
         return None, ["Formato de fecha u hora inválido en 'updated_at'"], 400
 
-    # Validar concurrencia ANTES de validar los detalles/solicitudes
     if pedido.updated_at and pedido.updated_at.replace(tzinfo=None) != updated_at_recibido.replace(tzinfo=None):
         return None, ["El pedido ha sido modificado por otro usuario. Por favor revise la versión actual."], 409
 
-    fecha_hoy = date.today()
-
-    if pedido.fecha < fecha_hoy:
-        return None, ["Los pedidos de días anteriores no pueden autorizarse ni corregirse"], 409
-
-    if pedido.estado == EstadoPedido.rechazado.value:
-        return None, ["Un pedido rechazado no puede autorizarse ni corregirse"], 409
-
-    detalles = repo_listar_detalles(pedido_id)
-    entregados_ids = obtener_detalles_entregados_ids([d.id for d in detalles])
-    if entregados_ids:
-        return None, ["No se puede modificar el pedido porque alguna de sus comidas ya fue entregada"], 409
-
-    # Validaciones del payload (solicitudes)
+    # 4. Validaciones del payload (solicitudes) (400)
     if not solicitudes:
         return None, ["La lista de solicitudes es obligatoria"], 400
 
@@ -195,13 +198,13 @@ def autorizar_pedido(pedido_id: int, solicitudes: list, updated_at_str: str | No
     if ids_recibidos - ids_reales:
         return None, ["Existen detalles enviados que no pertenecen al pedido"], 400
 
-    # Ejecutar la actualización en base de datos
+    # 5. Ejecutar la actualización en base de datos
     ok, conflicto = repo_autorizar_completo(pedido_id, solicitudes, usuario_id, updated_at_recibido)
 
     if not ok:
         return None, ["El pedido ha sido modificado por otro usuario. Por favor revise la versión actual."], 409
 
-    # Re-leer pedido actualizado
+    # 6. Re-leer pedido actualizado y armar respuesta
     pedido_actualizado = repo_obtener_por_id(pedido_id)
     pedido_ids = [pedido_actualizado.id]
 

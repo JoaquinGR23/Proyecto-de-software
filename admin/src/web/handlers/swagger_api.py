@@ -521,6 +521,49 @@ def swagger_spec():
                     }
                 }
             },
+            "/api/v1/authorization-dates": {
+                "get": {
+                    "tags": ["Autorizaciones (Servicio de Alimentación)"],
+                    "summary": "Obtiene fechas con pedidos registrados en un rango (Servicio de Alimentación)",
+                    "description": "Requiere permiso pedidos.autorizar. Devuelve el listado de fechas dentro del rango indicado que tienen pedidos registrados, junto con la cantidad de pedidos pendientes, autorizados y rechazados por cada fecha. Se utiliza para marcar los días con datos en el calendario.",
+                    "parameters": [
+                        {
+                            "name": "fecha_desde",
+                            "in": "query",
+                            "required": True,
+                            "schema": {"type": "string", "format": "date", "example": "2026-11-01"},
+                            "description": "Fecha de inicio del rango (YYYY-MM-DD)"
+                        },
+                        {
+                            "name": "fecha_hasta",
+                            "in": "query",
+                            "required": True,
+                            "schema": {"type": "string", "format": "date", "example": "2026-11-30"},
+                            "description": "Fecha de fin del rango (YYYY-MM-DD)"
+                        },
+                        {
+                            "name": "sector_id",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "integer", "example": 1},
+                            "description": "ID del sector para filtrar los pedidos"
+                        },
+                        {
+                            "name": "estado",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string", "example": "confirmado"},
+                            "description": "Estado del pedido para filtrar los resultados"
+                        }
+                    ],
+                    "responses": {
+                        "200": {"description": "Listado de fechas con pedidos y sus cantidades por estado"},
+                        "400": {"description": "Falta el rango de fechas (fecha_desde / fecha_hasta) o es inválido"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "Sin permiso pedidos.autorizar"}
+                    }
+                }
+            },
             "/api/v1/quotas": {
                 "get": {
                     "tags": ["Cupos"],
