@@ -21,6 +21,11 @@ export function crearPedido(datos) {
   return apiFetch('/requests', { method: 'POST', body: datos })
 }
 
+// Residentes que ya tienen esas comidas en otro sector en las fechas de la carga
+export function validarPedido(datos) {
+  return apiFetch('/requests/validation', { method: 'POST', body: datos })
+}
+
 export function editarPedido(id, datos) {
   return apiFetch(`/requests/${id}`, { method: 'PUT', body: datos })
 }

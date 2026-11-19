@@ -346,6 +346,40 @@ def swagger_spec():
                     }
                 }
             },
+            "/api/v1/requests/validation": {
+                "post": {
+                    "tags": ["Pedidos (Jefe de Servicio)"],
+                    "summary": "Validar un pedido antes de confirmarlo (Jefe de Servicio)",
+                    "description": "Recibe lo mismo que POST /requests pero no crea nada. Informa qué Residentes ya tienen alguna de las comidas pedidas por otro sector en las fechas de la carga (sin contar los días excluidos ni los pedidos rechazados).",
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "periodicidad": {"type": "string", "enum": ["diaria", "semanal", "mensual"], "default": "diaria"},
+                                        "fecha": {"type": "string", "format": "date", "example": "2026-10-20"},
+                                        "excluded_dates": {"type": "array", "items": {"type": "string", "format": "date"}},
+                                        "comidas": {
+                                            "type": "object",
+                                            "additionalProperties": {"type": "array", "items": {"type": "integer"}},
+                                            "example": {"almuerzo": [1, 3], "cena": [1]}
+                                        }
+                                    },
+                                    "required": ["fecha", "comidas"]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {"description": "Devuelve 'conflictos': lista (vacía si no hay) con persona, tipo_comida, sector y fechas de cada residente que ya tiene esa comida en otro sector"},
+                        "400": {"description": "Datos inválidos (los mismos controles de fecha, periodicidad y detalle que POST /requests)"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "El usuario no tiene permiso pedidos.crear"}
+                    }
+                }
+            },
             "/api/v1/auth/me": {
                 "get": {
                     "tags": ["Autenticación"],

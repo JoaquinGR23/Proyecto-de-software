@@ -5,7 +5,7 @@ import { useBorradorPedidoStore } from '../stores/borradorPedido'
 import { useAvisosStore } from '@/stores/avisos'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { cuposDelSector } from '../services/cupos'
-import { crearPedido, editarPedido } from '../services/pedidos'
+import { crearPedido, editarPedido, validarPedido } from '../services/pedidos'
 import { calcularRango, diasDelRango, formatearFecha } from '@/utils/fechas'
 import RangoPedido from '../components/RangoPedido.vue'
 import CalendarioDias from '../components/CalendarioDias.vue'
@@ -17,6 +17,7 @@ const avisos = useAvisosStore()
 
 const comidas = ['desayuno', 'almuerzo', 'merienda', 'cena']
 const cupos = ref({})
+const conflictos = ref([])
 const cargando = ref(true)
 const enviando = ref(false)
 
@@ -65,21 +66,22 @@ function volver() {
   router.push(destino)
 }
 
+// Ids de las personas elegidas por comida, como los recibe la API
+const comidasPedido = () =>
+  Object.fromEntries(resumen.value.map((r) => [r.comida, borrador.seleccion[r.comida]]))
+
 async function confirmar() {
   enviando.value = true
   try {
-    const comidasPedido = Object.fromEntries(
-      resumen.value.map((r) => [r.comida, borrador.seleccion[r.comida]]),
-    )
     const editando = Boolean(borrador.editandoId)
     // Para varios días, todos los pedidos llevan las mismas personas: alcanza con mirar el primero
     const guardado = editando
-      ? await editarPedido(borrador.editandoId, { comidas: comidasPedido })
+      ? await editarPedido(borrador.editandoId, { comidas: comidasPedido() })
       : await crearPedido({
           fecha: borrador.fecha,
           periodicidad: borrador.periodicidad,
           ...(borrador.excluidas.length && { excluded_dates: borrador.excluidas }),
-          comidas: comidasPedido,
+          comidas: comidasPedido(),
         })
     avisos.exito(editando ? 'Pedido modificado.' : 'Pedido creado.')
     borrador.limpiar()
@@ -103,6 +105,19 @@ onMounted(async () => {
     cupos.value = await cuposDelSector()
   } catch (e) {
     notifyApiError(e)
+  }
+  try {
+    // Si falla se sigue igual: al confirmar la API vuelve a controlar lo mismo (409)
+    conflictos.value = (
+      await validarPedido({
+        fecha: borrador.fecha,
+        periodicidad: borrador.editandoId ? 'diaria' : borrador.periodicidad,
+        ...(borrador.excluidas.length && { excluded_dates: borrador.excluidas }),
+        comidas: comidasPedido(),
+      })
+    ).conflictos
+  } catch {
+    conflictos.value = []
   } finally {
     cargando.value = false
   }
@@ -127,6 +142,16 @@ onMounted(async () => {
       como Excepción en {{ comidasExcepcion }} {{ comidasExcepcion === 1 ? 'comida' : 'comidas' }}
       por superar el cupo del sector.
     </p>
+    <div v-if="conflictos.length" class="nota-advertencia" role="alert">
+      <p>No se puede confirmar: hay residentes que ya tienen esa comida pedida por otro sector.</p>
+      <ul>
+        <li v-for="c in conflictos" :key="`${c.persona}-${c.tipo_comida}-${c.sector}`">
+          <strong>{{ c.persona }}</strong>: {{ c.tipo_comida }} el
+          {{ c.fechas.map(formatearFecha).join(', ') }} (sector {{ c.sector }})
+        </li>
+      </ul>
+      <p>Volvé al armado y sacalos de la comida (o de los días indicados) para poder confirmar.</p>
+    </div>
     <p class="is-muted">
       Los cupos pueden cambiar hasta que confirmes: la condición definitiva se asigna al guardar.
     </p>
@@ -167,7 +192,7 @@ onMounted(async () => {
       <button type="button" class="btn btn-secondary" @click="volver">
         Volver
       </button>
-      <button type="button" class="btn btn-primary" :disabled="enviando" @click="confirmar">
+      <button type="button" class="btn btn-primary" :disabled="enviando || conflictos.length > 0" @click="confirmar">
         Confirmar pedido
       </button>
     </div>
