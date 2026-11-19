@@ -206,15 +206,14 @@ const totales = computed(() => {
 })
 
 /* Pedidos que alimentan los totales agrupados.
-   Siguen el período elegido en el calendario (día o semana), salvo al agrupar por fecha: ahí se muestran
-   todas las fechas, porque con un solo día la tabla tendría una única fila.
+   Siguen siempre el período elegido en el calendario (un día o una semana).
    Al agrupar por una dimensión se ignora el filtro de esa misma dimensión (por sector: el sector;
    por comida: la comida; por menú: el menú), para ver todos sus valores. */
 const pedidosParaGrupos = computed(() => {
   const dim = agruparPor.value
   return pedidos.value.filter(
     (p) =>
-      (dim === 'fecha' || (p.fecha >= rango.value[0] && p.fecha <= rango.value[1])) &&
+      p.fecha >= rango.value[0] && p.fecha <= rango.value[1] &&
       (dim === 'sector' || !filtros.sector || String(p.sectorId) === String(filtros.sector)) &&
       (!filtros.estado || p.estado === filtros.estado),
   )
@@ -222,7 +221,7 @@ const pedidosParaGrupos = computed(() => {
 
 const leyendaAlcance = computed(() => {
   const dim = agruparPor.value
-  const partes = [dim === 'fecha' ? 'Todas las fechas' : etiquetaPeriodo.value]
+  const partes = [etiquetaPeriodo.value]
   if (filtros.sector && dim !== 'sector') partes.push(nombreSector(filtros.sector))
   if (filtros.comida && dim !== 'comida') partes.push(COMIDA_LABEL[filtros.comida] ?? filtros.comida)
   if (filtros.menu && dim !== 'menu') partes.push(nombreMenu(filtros.menu))
@@ -238,7 +237,12 @@ const grupos = computed(() => {
   const ordenComida = (c) => (COMIDAS.includes(c) ? String(COMIDAS.indexOf(c)) : `9${c}`)
 
   // Se parte de todos los valores de la dimensión en 0, para que aparezcan aunque no tengan pedidos.
-  // (Por fecha no se precarga: no tiene sentido mostrar días sin pedidos.)
+  // Por fecha se precargan los días del período: uno en vista diaria, siete en la semanal.
+  if (dim === 'fecha') {
+    for (let d = rango.value[0]; d <= rango.value[1]; d = addDays(d, 1)) {
+      m.set(formatDate(d), nuevoGrupo(formatDate(d), d))
+    }
+  }
   if (dim === 'sector') sectores.value.forEach((s) => m.set(s.nombre, nuevoGrupo(s.nombre, s.nombre)))
   if (dim === 'comida') COMIDAS.forEach((c) => m.set(COMIDA_LABEL[c], nuevoGrupo(COMIDA_LABEL[c], ordenComida(c))))
   if (dim === 'menu') tiposMenu.value.forEach((t) => m.set(t.nombre, nuevoGrupo(t.nombre, t.nombre)))
@@ -423,25 +427,25 @@ function abrirDetalle(id) {
           </div>
         </div>
 
-<div v-if="grupos.length" class="table-scroll">
-          <table class="tabla-compacta tabla-agrupados">
+        <div v-if="grupos.length" class="table-scroll">
+          <table class="tabla-compacta" style="max-width: 650px;">
             <thead>
               <tr>
-                <th scope="col" class="col-grupo">{{ etiquetaGrupo }}</th>
+                <th scope="col">{{ etiquetaGrupo }}</th>
                 <th scope="col" class="num">Pedidas</th>
                 <th scope="col" class="num">Autorizadas</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="g in grupos" :key="g.etiqueta">
-                <td class="col-grupo">{{ g.etiqueta }}</td>
+                <td>{{ g.etiqueta }}</td>
                 <td class="num">{{ g.pedidas }}</td>
                 <td class="num">{{ g.autorizadas }}</td>
               </tr>
             </tbody>
             <tfoot>
-              <tr class="fila-total">
-                <td class="col-grupo">Total</td>
+              <tr style="font-weight: 600; background: var(--border-light);">
+                <td>Total</td>
                 <td class="num">{{ totalesAgrupados.pedidas }}</td>
                 <td class="num">{{ totalesAgrupados.autorizadas }}</td>
               </tr>
