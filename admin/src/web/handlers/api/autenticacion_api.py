@@ -1,3 +1,9 @@
+"""Endpoints de autenticación y utilidades de token para la API.
+
+Proporciona login tradicional, login con Google, cierre de sesión, verificación de
+usuario y decoradores de autorización.
+"""
+
 import jwt
 import logging
 from functools import wraps

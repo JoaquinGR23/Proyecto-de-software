@@ -4,13 +4,25 @@ import { Toaster } from 'vue-sonner'
 import 'vue-sonner/style.css'
 import { useConfigStore } from './stores/config'
 import { useAuthStore } from './stores/auth'
-import { watch, onUnmounted } from 'vue'
+import { watch, onUnmounted, onMounted } from 'vue'
 import { apiFetch } from './services/api'
 import MantenimientoView from './views/MantenimientoView.vue'
 
 const config = useConfigStore()
 const auth = useAuthStore()
 let pollTimer: ReturnType<typeof setInterval> | null = null
+
+async function cargarConfiguracionInicial() {
+  try {
+    const cfg = await apiFetch('/configuration', { token: null, handle401: false })
+    config.set(cfg)
+    config.mantenimientoActiva = !!cfg?.sitio_deshabilitado
+  } catch {}
+}
+
+onMounted(() => {
+  cargarConfiguracionInicial()
+})
 
 async function rehidratarUsuario() {
   if (!auth.token || auth.user) return

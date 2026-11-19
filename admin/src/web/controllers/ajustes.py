@@ -1,3 +1,8 @@
+"""Controlador administrativo para ajustes del sistema.
+
+Gestión de configuración como mantenimiento, horarios e items por página.
+"""
+
 import logging
 from flask import Blueprint, render_template, redirect, url_for, request, flash, session
 from src.core.services.session_service import login_required

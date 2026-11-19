@@ -1,3 +1,8 @@
+"""Endpoints generales públicos y semi-públicos de la API.
+
+Ofrece tipos de menú, tipos de personal y configuración del sistema.
+"""
+
 from flask import Blueprint, jsonify, request, current_app
 from .autenticacion_api import token_requerido
 from src.core.Repository.menu_repository import listar_tipos_menu
