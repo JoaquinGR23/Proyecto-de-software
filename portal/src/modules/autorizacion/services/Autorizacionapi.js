@@ -1,4 +1,3 @@
-
 import { apiFetch } from '@/services/api'
 
 const MAX_PAGINAS = 100 
@@ -56,7 +55,6 @@ function adaptarDetalle(raw) {
     sectorId: raw.sector_id,
     version: raw.updated_at, // marca de la última modificación: la API la pide de vuelta para detectar cambios (409)
     motivo: raw.motivo_rechazo ?? raw.motivo ?? '',
-    correcciones: raw.correcciones ?? [],
     solicitudes,
   }
 }
@@ -102,12 +100,19 @@ export const api = {
       body: { updated_at: version, motivo_rechazo: motivo } 
     })
   },
-  // GET /authorizations (todas las páginas). `filtros` se manda como query al servidor.
-  // Solo se manda `condicion` (la API no la puede resolver con los totales). Los demás filtros
-  // se aplican en la vista. TODO: confirmar el nombre y los valores del parámetro `condicion`,
-  // y si se puede filtrar por fechas para no traer todos los pedidos.
+  // GET /authorizations (todas las páginas del resultado). Los filtros los aplica el servidor,
+  // así que solo se descargan los pedidos que hacen falta (por ejemplo, los del día o la semana elegidos).
+  // Filtros: { fechaDesde, fechaHasta, sectorId, estado, comida, menuId, condicion } (todos opcionales).
+  // Los totales de cada pedido (totales_pedidos / totales_autorizados) ya vienen filtrados
+  // por comida, menú y condición.
   async listarPedidos(filtros = {}) {
     const query = {}
+    if (filtros.fechaDesde) query.fecha_desde = filtros.fechaDesde
+    if (filtros.fechaHasta) query.fecha_hasta = filtros.fechaHasta
+    if (filtros.sectorId) query.sector_id = filtros.sectorId
+    if (filtros.estado) query.estado = filtros.estado
+    if (filtros.comida) query.tipo_comida = filtros.comida
+    if (filtros.menuId) query.tipo_menu_id = filtros.menuId
     if (filtros.condicion) query.condicion = filtros.condicion
     const { items, perPage } = await traerTodas('/authorizations', query)
     return { items: items.map(adaptarPedidoResumen), perPage }
