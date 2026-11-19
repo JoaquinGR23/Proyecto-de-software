@@ -6,7 +6,8 @@ export const useAvisosStore = defineStore('avisos', () => {
   const info = (texto) => toast.info(texto)
   const exito = (texto) => toast.success(texto)
   const advertencia = (texto) => toast.warning(texto)
-  const error = (texto) => toast.error(texto, { duration: 8000 })
+  // opciones: lo que acepta vue-sonner, por ejemplo { action: { label, onClick } } para un botón en el aviso
+  const error = (texto, opciones = {}) => toast.error(texto, { duration: 8000, ...opciones })
 
   return { info, exito, advertencia, error }
 })

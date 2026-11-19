@@ -10,6 +10,7 @@ import { formatDate } from '@/shared/formatDate'
 import { useCorteStore } from '../stores/corte'
 import EstadoCarga from '@/components/EstadoCarga.vue'
 import EstadoVacio from '@/components/EstadoVacio.vue'
+import EstadoError from '@/components/EstadoError.vue'
 import PaginacionTabla from '@/components/PaginacionTabla.vue'
 import BotonIcono from '@/components/BotonIcono.vue'
 import ModalDialogo from '@/components/ModalDialogo.vue'
@@ -24,6 +25,7 @@ const cupos = ref({})
 const verCupos = ref(true)
 const paginacion = ref({ page: 1, total_pages: 1, total: 0 })
 const cargando = ref(false)
+const errorCarga = ref(false)
 const masFiltros = ref(false)
 
 const corteStore = useCorteStore()
@@ -49,12 +51,14 @@ function resumenComidas(totales) {
 
 async function cargar(pagina = 1) {
   cargando.value = true
+  errorCarga.value = false
   try {
     const r = await listarPedidos({ ...filtros, page: pagina })
     pedidos.value = r.data
     seleccion.value = []
     paginacion.value = r.pagination
   } catch (e) {
+    errorCarga.value = true
     notifyApiError(e)
   } finally {
     cargando.value = false
@@ -245,6 +249,7 @@ onMounted(async () => {
     </header>
 
     <EstadoCarga v-if="cargando" texto="Cargando pedidos…" />
+    <EstadoError v-else-if="errorCarga" texto="No se pudieron cargar los pedidos." @reintentar="cargar()" />
     <EstadoVacio v-else-if="pedidos.length === 0">No se encontraron pedidos con esos filtros.</EstadoVacio>
     <template v-else>
       <div class="table-scroll">
@@ -252,14 +257,16 @@ onMounted(async () => {
           <thead>
             <tr>
               <th scope="col" class="col-sel">
-                <input
-                  type="checkbox"
-                  :checked="todosMarcados"
-                  :disabled="!eliminables.length"
-                  aria-label="Marcar todos los pedidos que se pueden eliminar"
-                  title="Marcar todos los pedidos que se pueden eliminar"
-                  @change="marcarTodos"
-                />
+                <label class="check-tactil">
+                  <input
+                    type="checkbox"
+                    :checked="todosMarcados"
+                    :disabled="!eliminables.length"
+                    aria-label="Marcar todos los pedidos que se pueden eliminar"
+                    title="Marcar todos los pedidos que se pueden eliminar"
+                    @change="marcarTodos"
+                  />
+                </label>
               </th>
               <th scope="col" class="col-fecha">Fecha</th>
               <th scope="col" class="col-estado">Estado</th>
@@ -271,14 +278,16 @@ onMounted(async () => {
           <tbody>
             <tr v-for="p in pedidos" :key="p.id">
               <td class="col-sel">
-                <input
-                  v-model="seleccion"
-                  type="checkbox"
-                  :value="p.id"
-                  :disabled="!corteStore.puedeModificar(p)"
-                  :title="corteStore.puedeModificar(p) ? undefined : corteStore.motivoBloqueo(p, 'eliminarse')"
-                  :aria-label="`Marcar el pedido del ${formatDate(p.fecha)}`"
-                />
+                <label class="check-tactil">
+                  <input
+                    v-model="seleccion"
+                    type="checkbox"
+                    :value="p.id"
+                    :disabled="!corteStore.puedeModificar(p)"
+                    :title="corteStore.puedeModificar(p) ? undefined : corteStore.motivoBloqueo(p, 'eliminarse')"
+                    :aria-label="`Marcar el pedido del ${formatDate(p.fecha)}`"
+                  />
+                </label>
               </td>
               <td class="col-fecha">{{ formatDate(p.fecha) }}</td>
               <td class="col-estado">

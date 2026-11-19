@@ -864,6 +864,14 @@ input[type="checkbox"].check--excepcion { accent-color: var(--amber-fg); }
 
 /* Marcar toda una columna */
 .marcar-todos { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+/* Casillas de las tablas de selección: el área de toque es el label que las envuelve */
+.check-tactil { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.check-tactil input, .marcar-todos input { width: 18px; height: 18px; margin: 0; cursor: inherit; }
+@media (pointer: coarse), (max-width: 1024px) {
+  .check-tactil { min-width: 44px; min-height: 44px; }
+  .check-tactil input, .marcar-todos input { width: 22px; height: 22px; }
+  .marcar-todos { min-height: 44px; padding: 0 6px; }
+}
 
 /* Buscador dentro de un encabezado de tarjeta */
 .buscador {

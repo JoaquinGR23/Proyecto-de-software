@@ -69,7 +69,7 @@ async function ingresar() {
     await ejecutarLogin()
     await irAlDestinoAsync()
   } catch (e) {
-    manejarErrorLogin(e, { onRetry: () => ejecutarLogin() })
+    manejarErrorLogin(e, { onRetry: ingresar })
   }
 }
 

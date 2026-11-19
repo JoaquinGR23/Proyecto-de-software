@@ -149,24 +149,28 @@ function marcarPersona(p) {
               </td>
               <td class="is-muted">{{ p.tipo_menu ?? '—' }}</td>
               <td class="num">
-                <input
-                  type="checkbox"
-                  :checked="tieneTodas(p)"
-                  :disabled="p.activo === false && !comidas.some((c) => seleccion[c].includes(p.id))"
-                  :aria-label="`Todas las comidas: ${p.apellido}, ${p.nombre}`"
-                  @change="marcarPersona(p)"
-                />
+                <label class="check-tactil">
+                  <input
+                    type="checkbox"
+                    :checked="tieneTodas(p)"
+                    :disabled="p.activo === false && !comidas.some((c) => seleccion[c].includes(p.id))"
+                    :aria-label="`Todas las comidas: ${p.apellido}, ${p.nombre}`"
+                    @change="marcarPersona(p)"
+                  />
+                </label>
               </td>
               <td v-for="c in comidas" :key="c" class="num">
-                <input
-                  v-model="seleccion[c]"
-                  type="checkbox"
-                  :value="p.id"
-                  :disabled="p.activo === false && !seleccion[c].includes(p.id)"
-                  :class="{ 'check--regular': condicion(p, c) === 'Regular', 'check--excepcion': condicion(p, c) === 'Excepción' }"
-                  :title="condicion(p, c) ?? undefined"
-                  :aria-label="etiqueta(p, c)"
-                />
+                <label class="check-tactil">
+                  <input
+                    v-model="seleccion[c]"
+                    type="checkbox"
+                    :value="p.id"
+                    :disabled="p.activo === false && !seleccion[c].includes(p.id)"
+                    :class="{ 'check--regular': condicion(p, c) === 'Regular', 'check--excepcion': condicion(p, c) === 'Excepción' }"
+                    :title="condicion(p, c) ?? undefined"
+                    :aria-label="etiqueta(p, c)"
+                  />
+                </label>
               </td>
             </tr>
           </tbody>
