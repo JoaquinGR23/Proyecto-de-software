@@ -8,7 +8,7 @@ from src.core.models.enums import TipoComida, Condicion
 from src.core.Repository.ajuste_repository import obtener_ajustes
 from src.core.Repository.cupo_repository import obtener_cupo
 from src.core.Repository.personal_repository import obtener_personal_por_id
-from src.core.Repository.pedido_repository import sector_con_comida_de_persona
+from src.core.Repository.pedido_repository import sector_con_comida_de_persona, conflictos_de_personas
 from src.core.services.validaciones import a_entero, validar_fecha_iso, validar_opcion
 
 TIPO_PERSONAL_FIJO = 2  
@@ -107,6 +107,33 @@ def armar_fechas_pedido(datos):
     if mensaje:
         return None, mensaje
     return fechas, None
+
+
+def buscar_conflictos_residentes(comidas, usuario, fechas):
+    """Indica qué Residentes ya tienen alguna de esas comidas en otro sector en esas fechas.
+
+    Devuelve una lista con un elemento por residente, comida y sector:
+    {"persona", "tipo_comida", "sector", "fechas": [AAAA-MM-DD, ...]}.
+    No modifica nada: sirve para avisar antes de confirmar el pedido.
+    """
+    pedidas = {}
+    for tipo_comida, ids in comidas.items():
+        if tipo_comida in [t.value for t in TipoComida] and isinstance(ids, list):
+            pedidas[tipo_comida] = {i for i in map(a_entero, ids) if i is not None}
+    persona_ids = set().union(*pedidas.values())
+    if not persona_ids:
+        return []
+
+    conflictos = {}
+    for persona_id, apellido, nombre, tipo_personal, tipo_comida, fecha, sector in conflictos_de_personas(
+            persona_ids, fechas, usuario.sector_id):
+        if tipo_personal != TIPO_PERSONAL_RESIDENTE or persona_id not in pedidas.get(tipo_comida, ()):
+            continue
+        item = conflictos.setdefault((persona_id, tipo_comida, sector), {
+            "persona": f"{apellido}, {nombre}", "tipo_comida": tipo_comida, "sector": sector, "fechas": [],
+        })
+        item["fechas"].append(fecha.isoformat())
+    return list(conflictos.values())
 
 
 def armar_filas_pedido(comidas, usuario, fecha, orden_previo=None):

@@ -335,6 +335,32 @@ def sector_con_comida_de_persona(persona_id, fecha, tipo_comida, sector_id):
 
 
 
+def conflictos_de_personas(persona_ids, fechas, sector_id):
+    """Busca las comidas de esas personas en esas fechas pedidas por otros sectores.
+
+    Devuelve filas (persona_id, apellido, nombre, tipo_personal_id, tipo_comida, fecha, sector),
+    sin contar los pedidos rechazados ni los del propio sector.
+    """
+    return (
+        db.session.query(
+            Personal.id, Personal.apellido, Personal.nombre, Personal.tipo_personal_id,
+            DetallePedido.tipo_comida, Pedido.fecha, Sectores.nombre,
+        )
+        .select_from(DetallePedido)
+        .join(Pedido, DetallePedido.pedido_id == Pedido.id)
+        .join(Sectores, Pedido.sector_id == Sectores.id)
+        .join(Personal, DetallePedido.persona_id == Personal.id)
+        .filter(
+            DetallePedido.persona_id.in_(persona_ids),
+            Pedido.fecha.in_(fechas),
+            Pedido.sector_id != sector_id,
+            Pedido.estado != EstadoPedido.rechazado.value,
+        )
+        .order_by(Pedido.fecha)
+        .all()
+    )
+
+
 def fechas_con_pedido(sector_id: int, fechas: list) -> dict:
     """Indica cuáles de las fechas ya tienen pedido en el sector.
 
