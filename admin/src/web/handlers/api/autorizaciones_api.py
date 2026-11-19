@@ -1,7 +1,7 @@
 from datetime import date
 from flask import Blueprint, jsonify, request
 from .autenticacion_api import token_requerido, api_permission_required
-from src.core.models.enums import EstadoPedido, TipoComida
+from src.core.models.enums import EstadoPedido, TipoComida, Condicion
 from src.core.services.autorizacion_service import (
     autorizar_pedido,
     listar_autorizaciones,
@@ -37,6 +37,12 @@ def api_listar_autorizaciones():
         if estado not in {e.value for e in EstadoPedido}:
             return jsonify({"status": "error", "message": f"Estado inválido: {estado}"}), 400
         filtros["estado"] = estado
+
+    condicion = request.args.get("condicion")
+    if condicion:
+        if condicion not in {c.value for c in Condicion}:  # ajustá el nombre del enum
+            return jsonify({"status": "error", "message": f"Condición inválida: {condicion}"}), 400
+        filtros["condicion"] = condicion
 
     tipo_menu_id = request.args.get("tipo_menu_id", type=int)
     if tipo_menu_id:

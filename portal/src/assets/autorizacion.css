@@ -1,10 +1,14 @@
-/* Estilos específicos del módulo de autorización */
+/* ==========================================================================
+   Estilos específicos del módulo de Autorización
+   ========================================================================== */
+
 .aut-container {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
+/* ── Avisos y Banners ── */
 .aviso {
   display: flex;
   align-items: center;
@@ -27,10 +31,17 @@
   border: 1px solid var(--danger-fg);
 }
 
-.periodo {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-primary);
+.banner-pend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--amber-bg);
+  color: var(--amber-fg);
+  border: 1px solid var(--amber-fg);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  margin-bottom: 18px;
+  font-size: 13.5px;
 }
 
 .nota-solo-lectura {
@@ -40,6 +51,13 @@
   border-radius: 4px;
   font-size: 13px;
   margin: 0 0 12px;
+}
+
+/* ── Navegación y Calendario ── */
+.periodo {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .calendario-caja {
@@ -110,17 +128,65 @@
   color: #fff;
 }
 
-.banner-pend {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--amber-bg);
-  color: var(--amber-fg);
-  border: 1px solid var(--amber-fg);
-  border-radius: var(--radius-sm);
-  padding: 10px 16px;
-  margin-bottom: 18px;
-  font-size: 13.5px;
+/* ==========================================================================
+   Tablas (Pedidos del Período y Totales Agrupados)
+   ========================================================================== */
+
+.tabla-autorizaciones,
+.tabla-agrupados {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.tabla-autorizaciones .col-sector,
+.tabla-agrupados .col-grupo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabla-autorizaciones th.num,
+.tabla-autorizaciones td.num,
+.tabla-agrupados th.num,
+.tabla-agrupados td.num {
+  text-align: right;
+  padding-right: 18px;
+}
+
+/* Columnas específicas: Pedidos del período */
+.tabla-autorizaciones .col-fecha {
+  width: 120px;
+}
+
+.tabla-autorizaciones .col-estado {
+  width: 135px;
+  text-align: center;
+}
+
+.tabla-autorizaciones th.num,
+.tabla-autorizaciones td.num {
+  width: 115px;
+}
+
+.tabla-autorizaciones .col-acciones {
+  width: 130px;
+  text-align: center;
+}
+
+.tabla-autorizaciones .btn-tabla-accion {
+  min-width: 96px;
+  justify-content: center;
+}
+
+/* Columnas específicas: Totales agrupados */
+.tabla-agrupados th.num,
+.tabla-agrupados td.num {
+  width: 140px;
+}
+
+.tabla-agrupados .fila-total {
+  font-weight: 600;
+  background: var(--border-light);
 }
 
 /* ==========================================================================
@@ -145,15 +211,6 @@
   border-radius: 0 0 12px 12px;
 }
 
-.nota-solo-lectura {
-  background: var(--neutral-bg);
-  border-left: 4px solid var(--text-muted);
-  padding: 8px 12px;
-  border-radius: 4px;
-  font-size: 13px;
-  margin: 0 0 12px;
-}
-
 .modal-titulo {
   margin: 0 0 4px;
 }
@@ -164,6 +221,10 @@
 
 .modal-seccion-espacio-sm {
   margin-bottom: 12px;
+}
+
+.modal-top-10 {
+  margin-top: 10px;
 }
 
 .modal-stat-card {
@@ -180,7 +241,8 @@
   background: var(--bg-app);
 }
 
-.modal-acciones-ayuda {
+.modal-acciones-ayuda,
+.modal-ayuda-rechazo {
   margin: 0 0 8px;
   font-size: 13px;
   color: var(--text-muted);
@@ -224,6 +286,10 @@
   width: 40px;
 }
 
+.full-width {
+  width: 100%;
+}
+
 .fila-modificada {
   background: var(--accent-bg);
 }
@@ -252,24 +318,10 @@
   padding-top: 14px;
 }
 
-.modal-ayuda-rechazo {
-  font-size: 13px;
-  color: var(--text-muted);
-  margin: 0 0 8px;
-}
-
-.full-width {
-  width: 100%;
-}
-
 .texto-error-motivo {
   color: var(--danger-fg);
   font-size: 12px;
   margin: 4px 0 0;
-}
-
-.modal-top-10 {
-  margin-top: 10px;
 }
 
 .modal-footer-resumen {
@@ -293,6 +345,11 @@
 .modal-flex-end {
   justify-content: flex-end;
 }
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
 /* ── Escritorio (> 1025px) ── */
 @media (min-width: 1025px) {
   .calendario {
