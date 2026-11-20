@@ -358,10 +358,6 @@ onMounted(async () => {
   <template v-else-if="datos">
     <section class="card rep-card" :aria-busy="cargando">
       <p class="rep-aplicados"><strong>Mostrando:</strong> {{ resumenFiltros }}</p>
-      <p v-if="avisoEstado" class="nota-advertencia" role="status">
-        Las entregas solo cuentan comidas autorizadas de pedidos autorizados: con este estado
-        pueden figurar en 0.
-      </p>
 
       <p v-if="!hayDatos" class="is-muted">No hay comidas pedidas para los filtros elegidos.</p>
 
