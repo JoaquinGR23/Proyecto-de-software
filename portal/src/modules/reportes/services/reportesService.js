@@ -46,10 +46,24 @@ export function obtenerResumen(tipo, filtros, agrupar = '') {
   return apiFetch(`/summaries/${tipo}?${armarQuery(filtros, agrupar)}`)
 }
 
-/** GET /sectors (todos, activos e inactivos: hay pedidos históricos de sectores dados de baja). */
+/** Máximo de registros por página que acepta la API. */
+const POR_PAGINA = 25
+
+/**
+ * GET /sectors (todos, activos e inactivos: hay pedidos históricos de sectores dados de baja).
+ * Recorre todas las páginas, porque la API limita cada una a 25 registros.
+ */
 export async function listarSectores() {
-  const resp = await apiFetch('/sectors?estado=todos&per_page=100')
-  return (resp?.data ?? []).map((s) => ({ id: s.id, nombre: s.nombre }))
+  const sectores = []
+  let pagina = 1
+  let totalPaginas = 1
+  do {
+    const resp = await apiFetch(`/sectors?estado=todos&per_page=${POR_PAGINA}&page=${pagina}`)
+    sectores.push(...(resp?.data ?? []))
+    totalPaginas = resp?.pagination?.total_pages ?? 1
+    pagina++
+  } while (pagina <= totalPaginas)
+  return sectores.map((s) => ({ id: s.id, nombre: s.nombre }))
 }
 
 /** GET /menu-types: [{ id, nombre }] */
@@ -69,7 +83,13 @@ export async function descargarCsv(tipo, filtros, agrupar = '') {
   const token = useAuthStore().token
   const url = `${base}/summaries/${tipo}?${armarQuery(filtros, agrupar, { formato: 'csv' })}`
 
-  const resp = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+  let resp
+  try {
+    resp = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+  } catch {
+    // Sin red o servidor caído: status 0 para que notifyApiError muestre el aviso de conexión
+    throw Object.assign(new Error('No se pudo conectar con el servidor.'), { status: 0 })
+  }
   if (!resp.ok) {
     let mensaje = 'No se pudo descargar el archivo CSV.'
     try {
