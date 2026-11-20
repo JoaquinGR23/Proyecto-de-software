@@ -5,11 +5,17 @@ export const useConfigStore = defineStore('config', () => {
   const sitio_deshabilitado = ref(false)
   const mensaje_mantenimiento = ref('')
   const mantenimientoActiva = ref(false)
+  const itemsPorPagina = ref(25)
+  const horariosComidas = ref({})
+  const horarioCorte = ref('18:00')
   let pollTimer = null
 
   function set(cfg) {
     sitio_deshabilitado.value = !!cfg?.sitio_deshabilitado
     mensaje_mantenimiento.value = cfg?.mensaje_mantenimiento || ''
+    itemsPorPagina.value = cfg?.items_por_pagina ?? 25
+    horariosComidas.value = cfg?.horarios_comidas ?? {}
+    horarioCorte.value = cfg?.horario_corte ?? '18:00'
   }
 
   function startPolling(fetchFn) {
@@ -32,5 +38,5 @@ export const useConfigStore = defineStore('config', () => {
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null }
   }
 
-  return { sitio_deshabilitado, mensaje_mantenimiento, mantenimientoActiva, set, startPolling, stopPolling }
+  return { sitio_deshabilitado, mensaje_mantenimiento, mantenimientoActiva, itemsPorPagina, horariosComidas, horarioCorte, set, startPolling, stopPolling }
 })
