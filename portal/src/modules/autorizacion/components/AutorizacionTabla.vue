@@ -20,6 +20,8 @@ const ESTADO_BADGE = { confirmado: 'badge--accent', autorizado: 'badge--success'
 
 const nombreSector = (id) => props.sectores.find((x) => String(x.id) === String(id))?.nombre ?? `Sector ${id}`
 
+const hayAutorizados = computed(() => props.filas.some((f) => f.p.estado === 'autorizado'))
+
 const pagina = ref(1)
 
 const totalPaginas = computed(() => Math.max(1, Math.ceil(props.filas.length / props.porPagina)))
@@ -27,7 +29,6 @@ const visibles = computed(() =>
   props.filas.slice((pagina.value - 1) * props.porPagina, pagina.value * props.porPagina),
 )
 
-// Si cambian los filtros o la fecha del calendario, vuelve a la página 1
 watch(
   () => props.filas,
   () => {
@@ -43,7 +44,8 @@ watch(
       <button
         type="button"
         class="btn btn-secondary btn--sm"
-        :disabled="exportando || !filas.length"
+        :disabled="exportando || !hayAutorizados"
+        :title="!hayAutorizados ? 'No hay pedidos autorizados para exportar en este período' : ''"
         @click="$emit('exportar')"
       >
         {{ exportando ? 'Exportando…' : 'Exportar personas autorizadas (CSV)' }}
@@ -94,5 +96,23 @@ watch(
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: auto;
+  background-color: var(--neutral-bg, #f1f5f9);
+  color: var(--text-muted, #64748b);
+  border-color: var(--border, #cbd5e1);
+  box-shadow: none;
+}
+
+.btn:disabled:hover,
+.btn:disabled:focus {
+  background-color: var(--neutral-bg, #f1f5f9);
+  color: var(--text-muted, #64748b);
+  border-color: var(--border, #cbd5e1);
+  transform: none;
 }
 </style>
