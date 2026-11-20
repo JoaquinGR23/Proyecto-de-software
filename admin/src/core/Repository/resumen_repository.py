@@ -117,7 +117,10 @@ def resumen_autorizaciones(filtros: dict, agrupar: list) -> list:
     """
     return _ejecutar(_armar_consulta(filtros, agrupar, [
         func.count().label("pedidas"),
-        func.count().filter(DetallePedido.autorizado.is_(True)).label("autorizadas"),
+        func.count().filter(
+            DetallePedido.autorizado.is_(True),
+            Pedido.estado == EstadoPedido.autorizado.value,
+        ).label("autorizadas"),
         *_medidas_condicion(),
     ]))
 
