@@ -1794,7 +1794,6 @@ def swagger_spec():
                 "post": {
                     "tags": ["Autorizaciones (Servicio de Alimentación)"],
                     "summary": "Generar los almuerzos autorizados de los residentes (Servicio de Alimentación)",
-                    "description": "Genera una solicitud de almuerzo ya autorizada por cada Residente activo y cada fecha del rango, en el pedido de esa fecha del sector Residentes (si el pedido ya existe, solo agrega los residentes que faltan). No consume cupos. Omite, con el motivo, a quienes ya tienen almuerzo ese día en otro sector o ya generado. Registra el usuario, la fecha y la hora de la operación. Todo se guarda en una sola transacción.",
                     "requestBody": {
                         "required": True,
                         "content": {
