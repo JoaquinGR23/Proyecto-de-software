@@ -10,7 +10,6 @@ import { entregaService } from '../services/entregaService'
 import TecladoNumerico from '../components/TecladoNumerico.vue'
 import { logout } from '../../../services/auth'
 
-
 const router = useRouter()
 const auth = useAuthStore()
 const avisos = useAvisosStore()
@@ -57,8 +56,29 @@ function capitalizar(texto) {
 }
 
 const modoBusqueda = ref('dni')
-
 const tipoRetiro = ref('individual') // 'individual' | 'grupal'
+
+const erroresKiosco = ref({
+  dni: '',
+  nombre: '',
+  sector: '',
+  responsable: '',
+  terceroDni: '',
+  terceroNombre: '',
+  terceroApellido: '',
+})
+
+function limpiarErrores() {
+  erroresKiosco.value = {
+    dni: '',
+    nombre: '',
+    sector: '',
+    responsable: '',
+    terceroDni: '',
+    terceroNombre: '',
+    terceroApellido: '',
+  }
+}
 
 function cambiarTipoRetiro(nuevoTipo) {
   reiniciarInactividad()
@@ -83,14 +103,13 @@ const terceroDni = ref('')
 const terceroNombre = ref('')
 const terceroApellido = ref('')
 const mostrarConfirmacion = ref(false)
-const entregaIndividualPendiente = ref(null) // Guarda { persona, comida } antes de confirmar
+const entregaIndividualPendiente = ref(null)
 
 function abrirConfirmacionIndividual(persona, comidaObj) {
   reiniciarInactividad()
   if (!comidaObj || comidaObj.entregado) return
   entregaIndividualPendiente.value = { persona, comida: comidaObj }
 }
-
 
 const modalActivo = ref(null)
 const entregasTurno = ref([])
@@ -187,26 +206,27 @@ function agruparPorPersona(filas) {
 
 const { run: ejecutarBusqueda, loading: buscando } = useAsyncAction(async () => {
   reiniciarInactividad()
-  const params = { 
+  limpiarErrores()
+  const params = {
     fecha: fechaHoy.value,
     tipo_comida: comidaActual.value,
-   }
+  }
 
   if (modoBusqueda.value === 'dni') {
     if (!/^\d{7,8}$/.test(inputDni.value)) {
-      avisos.advertencia('Ingresá un DNI válido de 7 u 8 dígitos.')
+      erroresKiosco.value.dni = 'Ingresá un DNI válido de 7 u 8 dígitos.'
       return
     }
     params.dni = inputDni.value
   } else if (modoBusqueda.value === 'nombre') {
     if (inputNombre.value.trim().length < 2) {
-      avisos.advertencia('Ingresá al menos 2 letras para buscar.')
+      erroresKiosco.value.nombre = 'Ingresá al menos 2 letras para buscar.'
       return
     }
     params.nombre = inputNombre.value.trim()
   } else if (modoBusqueda.value === 'sector') {
     if (!sectorSeleccionado.value) {
-      avisos.advertencia('Seleccioná un sector.')
+      erroresKiosco.value.sector = 'Seleccioná un sector de la lista.'
       return
     }
     params.sector = sectorSeleccionado.value
@@ -281,24 +301,31 @@ function seleccionarTodasPendientesSector() {
 
 function abrirResumenConfirmacion() {
   reiniciarInactividad()
+  limpiarErrores()
   if (carrito.value.length === 0) {
     avisos.advertencia('Seleccioná al menos una comida pendiente para entregar.')
     return
   }
   if (requiereResponsable.value) {
     if (tipoResponsable.value === 'incluido' && !responsableId.value) {
-      avisos.advertencia('Seleccioná quién retira las viandas.')
+      erroresKiosco.value.responsable = 'Seleccioná quién retira las viandas.'
       return
     }
     if (tipoResponsable.value === 'tercero') {
+      let hayError = false
       if (!/^\d{7,8}$/.test(terceroDni.value.trim())) {
-        avisos.advertencia('El DNI del tercero debe tener 7 u 8 dígitos.')
-        return
+        erroresKiosco.value.terceroDni = 'El DNI debe tener 7 u 8 dígitos numéricos.'
+        hayError = true
       }
-      if (!terceroNombre.value.trim() || !terceroApellido.value.trim()) {
-        avisos.advertencia('Completá nombre y apellido del responsable.')
-        return
+      if (!terceroNombre.value.trim()) {
+        erroresKiosco.value.terceroNombre = 'Ingresá el nombre del responsable.'
+        hayError = true
       }
+      if (!terceroApellido.value.trim()) {
+        erroresKiosco.value.terceroApellido = 'Ingresá el apellido del responsable.'
+        hayError = true
+      }
+      if (hayError) return
     }
   }
   mostrarConfirmacion.value = true
@@ -320,21 +347,21 @@ const { run: confirmarEntrega, loading: confirmando } = useAsyncAction(async () 
   }
 
   try {
-        await entregaService.registrarEntrega(payload)
-        avisos.exito('Entrega registrada correctamente.')
-        mostrarConfirmacion.value = false
-        setTimeout(() => {
-        limpiarPantalla()
-        }, 1500)
-    } catch (e) {
-        if (e?.status === 409) {
-        avisos.error(e.message || 'Una de las comidas seleccionadas ya fue entregada.')
-        mostrarConfirmacion.value = false
-        ejecutarBusqueda()
-        } else {
-        notifyApiError(e)
-        }
+    await entregaService.registrarEntrega(payload)
+    avisos.exito('Entrega registrada correctamente.')
+    mostrarConfirmacion.value = false
+    setTimeout(() => {
+      limpiarPantalla()
+    }, 1500)
+  } catch (e) {
+    if (e?.status === 409) {
+      avisos.error(e.message || 'Una de las comidas seleccionadas ya fue entregada.')
+      mostrarConfirmacion.value = false
+      ejecutarBusqueda()
+    } else {
+      notifyApiError(e)
     }
+  }
 })
 
 const { run: entregarIndividualDirecto, loading: entregandoDirecto } = useAsyncAction(async (persona, comidaObj) => {
@@ -382,6 +409,7 @@ function limpiarPantalla() {
   tipoRetiro.value = 'individual'
   inputDni.value = ''
   inputNombre.value = ''
+  sectorSeleccionado.value = ''
   personasEncontradas.value = []
   busquedaRealizada.value = false
   carrito.value = []
@@ -392,6 +420,7 @@ function limpiarPantalla() {
   terceroApellido.value = ''
   mostrarConfirmacion.value = false
   entregaIndividualPendiente.value = null
+  limpiarErrores()
 }
 
 const { run: abrirModalEntregas, loading: cargandoEntregas } = useAsyncAction(async () => {
@@ -449,13 +478,12 @@ onMounted(async () => {
   } catch {}
 
   healthInterval = setInterval(chequearConexion, 30000)
-  
+
   relojInterval = setInterval(() => {
     horaActual.value = obtenerHoraActual()
-    fechaHoy.value = obtenerHoyIso() // Por si cambia el día a las 00:00 en turno noche
-    }, 1000)
+    fechaHoy.value = obtenerHoyIso()
+  }, 1000)
 })
-
 
 onUnmounted(() => {
   clearTimeout(inactivityTimer)
@@ -463,6 +491,7 @@ onUnmounted(() => {
   clearInterval(relojInterval)
 })
 </script>
+
 <template>
   <div class="kiosco-layout" @click="reiniciarInactividad">
     <div v-if="sinConexion" class="banner-offline">
@@ -470,112 +499,128 @@ onUnmounted(() => {
     </div>
 
     <header class="kiosco-header">
-    <div class="header-izq">
+      <div class="header-izq">
         <div class="kiosco-brand">
-        <strong>Sector Comedor</strong>
-        <span>Entrega de Pedidos</span>
+          <strong>Sector Comedor</strong>
+          <span>Entrega de Pedidos</span>
         </div>
         <div class="pills-turno">
-        <button
+          <button
             v-for="c in COMIDAS"
             :key="c"
             type="button"
             :class="['pill-turno', { activo: comidaActual === c }]"
             @click="cambiarTurno(c)"
-        >
-            {{ c.charAt(0).toUpperCase() + c.slice(1) }}
-        </button>
+          >
+            {{ capitalizar(c) }}
+          </button>
         </div>
-    </div>
+      </div>
 
-    <div class="header-der">
+      <div class="header-der">
         <span class="badge-fecha">📅 {{ formatDate(fechaHoy) }} · 🕒 {{ horaActual }} hs</span>
         <button type="button" class="btn-header" @click="abrirModalEntregas">📋 Entregas del turno</button>
         <button type="button" class="btn-header" @click="abrirModalResumen">📊 Totales del día</button>
         <button type="button" class="btn-header btn-salir" @click="cerrarSesion">Salir</button>
-    </div>
+      </div>
     </header>
 
     <main class="kiosco-main">
       <section class="panel-busqueda">
         <div class="selector-modo-retiro">
-            <button
-                type="button"
-                :class="['btn-modo', { activo: tipoRetiro === 'individual' }]"
-                @click="cambiarTipoRetiro('individual')"
-            >
-                👤 Persona individual
-            </button>
-            <button
-                type="button"
-                :class="['btn-modo', { activo: tipoRetiro === 'grupal' }]"
-                @click="cambiarTipoRetiro('grupal')"
-            >
-                👥 Retiro múltiple / Grupo
-            </button>
+          <button
+            type="button"
+            :class="['btn-modo', { activo: tipoRetiro === 'individual' }]"
+            @click="cambiarTipoRetiro('individual')"
+          >
+            👤 Persona individual
+          </button>
+          <button
+            type="button"
+            :class="['btn-modo', { activo: tipoRetiro === 'grupal' }]"
+            @click="cambiarTipoRetiro('grupal')"
+          >
+            👥 Retiro múltiple / Grupo
+          </button>
         </div>
 
         <div class="tabs-busqueda">
           <button
             type="button"
             :class="['tab-btn', { activo: modoBusqueda === 'dni' }]"
-            @click="modoBusqueda = 'dni'; personasEncontradas = []; busquedaRealizada = false"
+            @click="modoBusqueda = 'dni'; personasEncontradas = []; busquedaRealizada = false; limpiarErrores()"
           >
             🔢 Por DNI
           </button>
           <button
             type="button"
             :class="['tab-btn', { activo: modoBusqueda === 'nombre' }]"
-            @click="modoBusqueda = 'nombre'; personasEncontradas = []; busquedaRealizada = false"
+            @click="modoBusqueda = 'nombre'; personasEncontradas = []; busquedaRealizada = false; limpiarErrores()"
           >
             👤 Nombre / Apellido
           </button>
           <button
             type="button"
             :class="['tab-btn', { activo: modoBusqueda === 'sector' }]"
-            @click="modoBusqueda = 'sector'; personasEncontradas = []; busquedaRealizada = false"
+            @click="modoBusqueda = 'sector'; personasEncontradas = []; busquedaRealizada = false; limpiarErrores()"
           >
             🏥 Por Sector
           </button>
         </div>
 
         <div v-if="modoBusqueda === 'dni'" class="buscador-dni-box">
-          <div class="display-dni">{{ inputDni || 'Ingresá DNI con el teclado' }}</div>
+          <div class="display-dni" :class="{ 'input-invalido': erroresKiosco.dni }">
+            {{ inputDni || 'Ingresá DNI con el teclado' }}
+          </div>
+          <p v-if="erroresKiosco.dni" class="error-campo-kiosco" role="alert">{{ erroresKiosco.dni }}</p>
           <TecladoNumerico
             v-model="inputDni"
             :disabled="buscando"
+            @update:model-value="erroresKiosco.dni = ''"
             @buscar="ejecutarBusqueda"
           />
         </div>
 
-        <div v-else-if="modoBusqueda === 'nombre'" class="buscador-inline">
-          <input
-            v-model="inputNombre"
-            type="text"
-            placeholder="Escribí nombre o apellido..."
-            aria-label="Campo de búsqueda por nombre o apellido"
-            class="input-kiosco"
-            @keyup.enter="ejecutarBusqueda"
-          />
-          <button type="button" class="btn-primario" :disabled="buscando" @click="ejecutarBusqueda">
-            {{ buscando ? 'Buscando...' : 'Buscar' }}
-          </button>
+        <div v-else-if="modoBusqueda === 'nombre'" style="width: 100%;">
+          <div class="buscador-inline">
+            <input
+              v-model="inputNombre"
+              type="text"
+              placeholder="Escribí nombre o apellido..."
+              aria-label="Campo de búsqueda por nombre o apellido"
+              class="input-kiosco"
+              :class="{ 'input-invalido': erroresKiosco.nombre }"
+              @input="erroresKiosco.nombre = ''"
+              @keyup.enter="ejecutarBusqueda"
+            />
+            <button type="button" class="btn-primario" :disabled="buscando" @click="ejecutarBusqueda">
+              {{ buscando ? 'Buscando...' : 'Buscar' }}
+            </button>
+          </div>
+          <p v-if="erroresKiosco.nombre" class="error-campo-kiosco" role="alert">{{ erroresKiosco.nombre }}</p>
         </div>
 
-        <div v-else-if="modoBusqueda === 'sector'" class="buscador-inline">
-          <select v-model="sectorSeleccionado" aria-label="Seleccionar sector" class="input-kiosco">
-            <option value="">-- Seleccioná un sector --</option>
-            <option v-for="s in sectores" :key="s.id" :value="s.id">{{ s.nombre }}</option>
-          </select>
-          <button type="button" class="btn-primario" :disabled="buscando" @click="ejecutarBusqueda">
-            {{ buscando ? 'Cargando...' : 'Listar pendientes' }}
-          </button>
+        <div v-else-if="modoBusqueda === 'sector'" style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="grid-opciones-tactiles" role="group" aria-label="Seleccionar sector">
+            <button
+              v-for="s in sectores"
+              :key="s.id"
+              type="button"
+              class="btn-opcion-tactil"
+              :class="{ activo: sectorSeleccionado === s.id }"
+              @click="sectorSeleccionado = s.id; erroresKiosco.sector = ''; ejecutarBusqueda()"
+            >
+              <span>{{ s.nombre }}</span>
+              <span v-if="sectorSeleccionado === s.id">✓</span>
+            </button>
+          </div>
+          <p v-if="erroresKiosco.sector" class="error-campo-kiosco" role="alert">{{ erroresKiosco.sector }}</p>
         </div>
 
         <div v-if="buscando" class="estado-vacio">Consultando autorizaciones...</div>
 
         <div v-else-if="busquedaRealizada && personasEncontradas.length === 0" class="estado-vacio">
-            No se encontraron comidas autorizadas para la búsqueda ingresada en el turno <strong>{{ capitalizar(comidaActual) }}</strong>.
+          No se encontraron comidas autorizadas para la búsqueda ingresada en el turno <strong>{{ capitalizar(comidaActual) }}</strong>.
         </div>
 
         <div v-else-if="personasEncontradas.length > 0" class="lista-resultados">
@@ -586,54 +631,53 @@ onUnmounted(() => {
             </button>
           </div>
 
-            <article
+          <article
             v-for="grupo in personasEncontradas"
             :key="grupo.persona.id"
             :class="[
-                'card-persona-unica',
-                !grupo.comidas[comidaActual]
+              'card-persona-unica',
+              !grupo.comidas[comidaActual]
                 ? 'borde-no-autorizada'
                 : grupo.comidas[comidaActual].entregado
-                    ? 'borde-entregada'
-                    : estaEnCarrito(grupo.comidas[comidaActual].detalle_id)
+                  ? 'borde-entregada'
+                  : estaEnCarrito(grupo.comidas[comidaActual].detalle_id)
                     ? 'borde-seleccionada'
                     : 'borde-pendiente',
             ]"
-              @click="tipoRetiro === 'grupal' ? toggleComidaCarrito(grupo.persona, grupo.comidas[comidaActual]) : abrirConfirmacionIndividual(grupo.persona, grupo.comidas[comidaActual])"
-            >
-                <div class="persona-datos">
-                    <strong>{{ grupo.persona.nombre_completo }}</strong>
-                    <span>{{ grupo.persona.sector }} · DNI {{ grupo.persona.dni }}</span>
-                </div>
+            @click="tipoRetiro === 'grupal' ? toggleComidaCarrito(grupo.persona, grupo.comidas[comidaActual]) : abrirConfirmacionIndividual(grupo.persona, grupo.comidas[comidaActual])"
+          >
+            <div class="persona-datos">
+              <strong>{{ grupo.persona.nombre_completo }}</strong>
+              <span>{{ grupo.persona.sector }} · DNI {{ grupo.persona.dni }}</span>
+            </div>
 
-                <div class="persona-badges">
-                    <span v-if="!grupo.comidas[comidaActual]" class="badge-estado estado-no-autorizada">
-                    ⛔ No autorizada
-                    </span>
-                    <template v-else>
-                    <span v-if="grupo.comidas[comidaActual].entregado" class="badge-estado estado-entregada">
-                        ✔️ Ya entregada
-                    </span>
-                    <span v-else-if="estaEnCarrito(grupo.comidas[comidaActual].detalle_id)" class="badge-estado estado-seleccionada">
-                        ☑️ Agregada al retiro
-                    </span>
-                    <span v-else class="badge-estado estado-pendiente">
-                        ✓ Autorizado 
-                    </span>
-                    <span class="badge-menu">{{ grupo.comidas[comidaActual].tipo_menu }}</span>
-                    <button
-                      v-if="tipoRetiro === 'individual' && grupo.comidas[comidaActual] && !grupo.comidas[comidaActual].entregado"
-                      type="button"
-                      class="btn-entregar-directo"
-                      :disabled="entregandoDirecto"
-                      @click.stop="abrirConfirmacionIndividual(grupo.persona, grupo.comidas[comidaActual])"
-                    >
-                      ✓ Entregar vianda
-                    </button>
-
-                    </template>
-                </div>
-            </article>
+            <div class="persona-badges">
+              <span v-if="!grupo.comidas[comidaActual]" class="badge-estado estado-no-autorizada">
+                ⛔ No autorizada
+              </span>
+              <template v-else>
+                <span v-if="grupo.comidas[comidaActual].entregado" class="badge-estado estado-entregada">
+                  ✔️ Ya entregada
+                </span>
+                <span v-else-if="estaEnCarrito(grupo.comidas[comidaActual].detalle_id)" class="badge-estado estado-seleccionada">
+                  ☑️ Agregada al retiro
+                </span>
+                <span v-else class="badge-estado estado-pendiente">
+                  ✓ Autorizado
+                </span>
+                <span class="badge-menu">{{ grupo.comidas[comidaActual].tipo_menu }}</span>
+                <button
+                  v-if="tipoRetiro === 'individual' && grupo.comidas[comidaActual] && !grupo.comidas[comidaActual].entregado"
+                  type="button"
+                  class="btn-entregar-directo"
+                  :disabled="entregandoDirecto"
+                  @click.stop="abrirConfirmacionIndividual(grupo.persona, grupo.comidas[comidaActual])"
+                >
+                  ✓ Entregar vianda
+                </button>
+              </template>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -646,7 +690,7 @@ onUnmounted(() => {
         </div>
 
         <div v-if="carrito.length === 0" class="carrito-vacio">
-          Tocá las comidas en verde (<strong>Autorizada pendiente</strong>) para agregarlas al retiro.
+          Tocá las comidas en verde (<strong>Autorizado</strong>) para agregarlas al retiro.
         </div>
 
         <template v-else>
@@ -676,27 +720,71 @@ onUnmounted(() => {
 
             <div class="radio-grupo">
               <label>
-                <input v-model="tipoResponsable" type="radio" value="incluido" aria-label="Persona incluida" />
+                <input v-model="tipoResponsable" type="radio" value="incluido" aria-label="Persona incluida" @change="limpiarErrores" />
                 Persona incluida
               </label>
               <label>
-                <input v-model="tipoResponsable" type="radio" value="tercero" aria-label="Otra persona (Tercero)" />
+                <input v-model="tipoResponsable" type="radio" value="tercero" aria-label="Otra persona (Tercero)" @change="limpiarErrores" />
                 Otra persona (Tercero)
               </label>
             </div>
 
             <div v-if="tipoResponsable === 'incluido'">
-              <select v-model="responsableId" aria-label="Seleccionar responsable incluido" class="input-kiosco">
-                <option v-for="p in personasUnicasEnCarrito" :key="p.id" :value="p.id">
-                  {{ p.nombre }} (DNI {{ p.dni }})
-                </option>
-              </select>
+              <div class="grid-opciones-tactiles" role="group" aria-label="Seleccionar responsable incluido">
+                <button
+                  v-for="p in personasUnicasEnCarrito"
+                  :key="p.id"
+                  type="button"
+                  class="btn-opcion-tactil"
+                  :class="{ activo: responsableId === p.id }"
+                  @click="responsableId = p.id; erroresKiosco.responsable = ''"
+                >
+                  <span>{{ p.nombre }} (DNI {{ p.dni }})</span>
+                  <span v-if="responsableId === p.id">✓</span>
+                </button>
+              </div>
+              <p v-if="erroresKiosco.responsable" class="error-campo-kiosco" role="alert">{{ erroresKiosco.responsable }}</p>
             </div>
 
             <div v-else class="form-tercero">
-              <input v-model="terceroDni" type="text" maxlength="8" placeholder="DNI (7-8 números)" aria-label="DNI del tercero" class="input-kiosco" />
-              <input v-model="terceroNombre" type="text" placeholder="Nombre" aria-label="Nombre del tercero" class="input-kiosco" />
-              <input v-model="terceroApellido" type="text" placeholder="Apellido" aria-label="Apellido del tercero" class="input-kiosco" />
+              <div>
+                <input
+                  v-model="terceroDni"
+                  type="text"
+                  maxlength="8"
+                  inputmode="numeric"
+                  placeholder="DNI (7-8 números)"
+                  aria-label="DNI del tercero"
+                  class="input-kiosco"
+                  :class="{ 'input-invalido': erroresKiosco.terceroDni }"
+                  @input="erroresKiosco.terceroDni = ''"
+                />
+                <p v-if="erroresKiosco.terceroDni" class="error-campo-kiosco" role="alert">{{ erroresKiosco.terceroDni }}</p>
+              </div>
+              <div>
+                <input
+                  v-model="terceroNombre"
+                  type="text"
+                  placeholder="Nombre"
+                  aria-label="Nombre del tercero"
+                  class="input-kiosco"
+                  :class="{ 'input-invalido': erroresKiosco.terceroNombre }"
+                  @input="erroresKiosco.terceroNombre = ''"
+                />
+                <p v-if="erroresKiosco.terceroNombre" class="error-campo-kiosco" role="alert">{{ erroresKiosco.terceroNombre }}</p>
+              </div>
+              <div>
+                <input
+                  v-model="terceroApellido"
+                  type="text"
+                  placeholder="Apellido"
+                  aria-label="Apellido del tercero"
+                  class="input-kiosco"
+                  :class="{ 'input-invalido': erroresKiosco.terceroApellido }"
+                  @input="erroresKiosco.terceroApellido = ''"
+                />
+                <p v-if="erroresKiosco.terceroApellido" class="error-campo-kiosco" role="alert">{{ erroresKiosco.terceroApellido }}</p>
+              </div>
             </div>
           </div>
 
@@ -776,7 +864,6 @@ onUnmounted(() => {
       </div>
     </div>
 
-            
     <div v-if="modalActivo === 'entregas'" class="modal-backdrop">
       <div class="modal-card modal-ancho">
         <div class="modal-top">
@@ -786,90 +873,116 @@ onUnmounted(() => {
         <div v-if="cargandoEntregas">Cargando entregas...</div>
         <div v-else-if="entregasTurno.length === 0">No hay entregas registradas en este turno todavía.</div>
         <table v-else class="tabla-kiosco">
-            <thead>
-                <tr>
-                <th>ID</th>
-                <th>Hora</th>
-                <th>Responsable del retiro</th>
-                <th>Personas / Viandas</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="ent in entregasTurno" :key="ent.id">
-                    <td>#{{ ent.id }}</td>
-                        <td>{{ ent.entregado_en?.slice(11, 16) }} hs</td>
-                        <td>
-                            <span v-if="ent.responsable_tercero">
-                            {{ ent.responsable_tercero.nombre }} {{ ent.responsable_tercero.apellido }} (DNI {{ ent.responsable_tercero.dni }})
-                            </span>
-                            <span v-else>
-                            {{ ent.responsable_nombre_completo || `Personal ID #${ent.responsable_id}` }}
-                            </span>
-                        </td>
-                    <td>
-                        <span v-if="ent.personas && ent.personas.length > 0">
-                        {{ ent.personas.join(', ') }} ({{ ent.personas.length }})
-                        </span>
-                        <span v-else>{{ ent.detalles_pedido_ids?.length || 1 }} vianda(s)</span>
-                    </td>
-                </tr>
-            </tbody>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Hora</th>
+              <th>Responsable del retiro</th>
+              <th>Personas / Viandas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="ent in entregasTurno" :key="ent.id">
+              <td>#{{ ent.id }}</td>
+              <td>{{ ent.entregado_en?.slice(11, 16) }} hs</td>
+              <td>
+                <span v-if="ent.responsable_tercero">
+                  {{ ent.responsable_tercero.nombre }} {{ ent.responsable_tercero.apellido }} (DNI {{ ent.responsable_tercero.dni }})
+                </span>
+                <span v-else>
+                  {{ ent.responsable_nombre_completo || `Personal ID #${ent.responsable_id}` }}
+                </span>
+              </td>
+              <td>
+                <span v-if="ent.personas && ent.personas.length > 0">
+                  {{ ent.personas.join(', ') }} ({{ ent.personas.length }})
+                </span>
+                <span v-else>{{ ent.detalles_pedido_ids?.length || 1 }} vianda(s)</span>
+              </td>
+            </tr>
+          </tbody>
         </table>
-
       </div>
     </div>
 
     <div v-if="modalActivo === 'resumen'" class="modal-backdrop">
-        <div class="modal-card modal-ancho">
-            <div class="modal-top">
-            <h3>Totales del día ({{ formatDate(fechaHoy) }})</h3>
-            <button type="button" class="btn-quitar" @click="modalActivo = null">✕</button>
-            </div>
+      <div class="modal-card modal-ancho">
+        <div class="modal-top">
+          <h3>Totales del día ({{ formatDate(fechaHoy) }})</h3>
+          <button type="button" class="btn-quitar" @click="modalActivo = null">✕</button>
+        </div>
 
-            <div class="filtros-resumen">
-            <select v-model="filtroComidaResumen" class="select-filtro-kiosco" aria-label="Filtrar por comida">
-                <option value="todas">Comida: Todas</option>
-                <option v-for="c in COMIDAS" :key="c" :value="c">
-                {{ c.charAt(0).toUpperCase() + c.slice(1) }}
-                </option>
-            </select>
+        <div class="filtros-resumen" style="flex-direction: column; gap: 10px;">
+          <div class="pills-filtro-kiosco" role="group" aria-label="Filtrar por comida">
+            <button
+              type="button"
+              class="btn-filtro-sm"
+              :class="{ activo: filtroComidaResumen === 'todas' }"
+              @click="filtroComidaResumen = 'todas'"
+            >
+              Todas las comidas
+            </button>
+            <button
+              v-for="c in COMIDAS"
+              :key="c"
+              type="button"
+              class="btn-filtro-sm"
+              :class="{ activo: filtroComidaResumen === c }"
+              @click="filtroComidaResumen = c"
+            >
+              {{ capitalizar(c) }}
+            </button>
+          </div>
 
-            <select v-model="filtroMenuResumen" class="select-filtro-kiosco" aria-label="Filtrar por menú">
-                <option value="todos">Menú: Todos</option>
-                <option v-for="m in menusDisponiblesResumen" :key="m" :value="m">
-                {{ m }}
-                </option>
-            </select>
-            </div>
-
+          <div class="pills-filtro-kiosco" role="group" aria-label="Filtrar por menú">
+            <button
+              type="button"
+              class="btn-filtro-sm"
+              :class="{ activo: filtroMenuResumen === 'todos' }"
+              @click="filtroMenuResumen = 'todos'"
+            >
+              Todos los menús
+            </button>
+            <button
+              v-for="m in menusDisponiblesResumen"
+              :key="m"
+              type="button"
+              class="btn-filtro-sm"
+              :class="{ activo: filtroMenuResumen === m }"
+              @click="filtroMenuResumen = m"
+            >
+              {{ m }}
+            </button>
+          </div>
+        </div>
 
         <div v-if="cargandoResumen">Calculando totales...</div>
         <div v-else-if="resumenDiaFiltrado.length === 0">No hay datos autorizados para este filtro.</div>
         <div v-else class="tabla-scroll">
-            <table class="tabla-kiosco">
-                <thead>
-                <tr>
-                    <th>Comida</th>
-                    <th>Menú</th>
-                    <th>Autorizados</th>
-                    <th>Entregados</th>
-                    <th>Pendientes</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr v-for="(fila, idx) in resumenDiaFiltrado" :key="idx">
-                    <td>{{ capitalizar(fila.comida) }}</td>
-                    <td>{{ fila.menu }}</td>
-                    <td><strong>{{ fila.total_autorizados }}</strong></td>
-                    <td>{{ fila.total_entregados }}</td>
-                    <td>{{ fila.total_autorizados - fila.total_entregados }}</td>
-                </tr>
-                </tbody>
-                    </table>
-            </div>
+          <table class="tabla-kiosco">
+            <thead>
+              <tr>
+                <th>Comida</th>
+                <th>Menú</th>
+                <th>Autorizados</th>
+                <th>Entregados</th>
+                <th>Pendientes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(fila, idx) in resumenDiaFiltrado" :key="idx">
+                <td>{{ capitalizar(fila.comida) }}</td>
+                <td>{{ fila.menu }}</td>
+                <td><strong>{{ fila.total_autorizados }}</strong></td>
+                <td>{{ fila.total_entregados }}</td>
+                <td>{{ fila.total_autorizados - fila.total_entregados }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
+      </div>
     </div>
-    </div>
+  </div>
 </template>
 
 <style scoped src="@/assets/kiosco.css"></style>
