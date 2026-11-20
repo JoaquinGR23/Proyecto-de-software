@@ -32,7 +32,7 @@ export function editarCupo(id, datos) {
 export function listarSectores({ estado = 'activo' } = {}) {
   const params = new URLSearchParams({
     estado,
-    per_page: '100',
+    per_page: '25',
   })
   return apiFetch(`/sectors?${params.toString()}`)
 }
