@@ -93,9 +93,29 @@ def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=Non
         query = query.filter(Personal.dni == dni_clean)
 
     if nombre:
-        filtro_nombre = f"%{nombre}%"
+        from sqlalchemy import func
+        import unicodedata
+
+        def _normalizar_texto(texto: str) -> str:
+            sin_tildes = ''.join(
+                c for c in unicodedata.normalize('NFD', texto.strip().lower())
+                if unicodedata.category(c) != 'Mn'
+            )
+            return sin_tildes
+
+        def _col_sin_tildes(columna):
+            return func.translate(
+                func.lower(columna),
+                'áéíóúàèìòùäëïöüâêîôû',
+                'aeiouaeiouaeiouaeiou'
+            )
+
+        filtro_nombre = f"%{_normalizar_texto(nombre)}%"
         query = query.filter(
-            (Personal.nombre.ilike(filtro_nombre)) | (Personal.apellido.ilike(filtro_nombre))
+            _col_sin_tildes(Personal.nombre).like(filtro_nombre)
+            | _col_sin_tildes(Personal.apellido).like(filtro_nombre)
+            | _col_sin_tildes(func.concat(Personal.nombre, ' ', Personal.apellido)).like(filtro_nombre)
+            | _col_sin_tildes(func.concat(Personal.apellido, ' ', Personal.nombre)).like(filtro_nombre)
         )
 
     if sector_id:

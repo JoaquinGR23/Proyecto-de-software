@@ -465,29 +465,6 @@ td.is-actions > * { margin-left: 6px; }
   }
 }
 
-/* --- Layout: menú arriba en móviles y tablets (hasta 1024px) --- */
-@media (max-width: 1024px) {
-  .app-shell {
-    flex-direction: column;
-  }
-
-  /* Barra lateral adaptable arriba */
-  .sidebar {
-    width: 100%;
-    flex-direction: row;
-    align-items: center;
-    padding: 10px 16px;
-    overflow-x: auto;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-  .sidebar__brand { border-bottom: none; margin-bottom: 0; padding: 0 12px 0 0; }
-  .sidebar__nav { flex-direction: row; flex-grow: 0; }
-  .sidebar__link { padding: 8px 12px; white-space: nowrap; }
-  .sidebar__footer { border-top: none; margin-top: 0; padding: 0 0 0 12px; }
-}
-
 @media (max-width: 860px) {
   /* Ajustes de cabecera y paneles */
   .topbar { flex-wrap: wrap; height: auto; padding: 12px 16px; gap: 8px; }
