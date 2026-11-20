@@ -1,4 +1,3 @@
-"""Servicio de almuerzos de residentes: genera solicitudes de almuerzo ya autorizadas."""
 import logging
 from datetime import date, timedelta
 

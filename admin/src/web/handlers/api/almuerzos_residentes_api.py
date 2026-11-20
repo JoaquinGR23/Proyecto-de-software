@@ -1,4 +1,3 @@
-"""Endpoint de generación de almuerzos de residentes (Servicio de Alimentación)."""
 from flask import Blueprint, jsonify, request
 
 from .autenticacion_api import token_requerido, api_permission_required

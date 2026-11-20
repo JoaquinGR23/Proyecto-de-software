@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, request
-
+import logging
 from .autenticacion_api import token_requerido, api_permission_required
 from .errores_api import api_error
 from .exportacion_csv import respuesta_csv, validar_exportacion
@@ -87,7 +87,7 @@ def api_resumen_autorizaciones():
 @api_permission_required('pedidos', 'autorizar')
 def api_resumen_entregas():
     """Resumen de comidas autorizadas vs. entregadas, con la diferencia (Servicio de Alimentación)."""
-    import logging
+
     logger = logging.getLogger(__name__)
     logger.info(f"Resumen entregas consultado por usuario {request.usuario_actual.get('user_id')}")
     formato, error = validar_exportacion()
