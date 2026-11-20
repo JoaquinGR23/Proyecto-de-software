@@ -45,7 +45,8 @@ export async function apiFetch(path, {method = 'GET', body, token, handle401 = t
             import('../router').then(({ default: router }) => {
               const current = router.currentRoute.value
               if (current.name !== 'login') {
-                router.replace({ name: 'login', query: { redirect: window.location.pathname } })
+                const redirectPath = window.location.pathname + window.location.search
+                router.replace({ name: 'login', query: { redirect: redirectPath } })
               }
             })
         }
