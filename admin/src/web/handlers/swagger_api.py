@@ -1790,7 +1790,7 @@ def swagger_spec():
                     }
                 }
             },
-                        "/api/v1/resident-lunches": {
+            "/api/v1/resident-lunches": {
                 "post": {
                     "tags": ["Autorizaciones (Servicio de Alimentación)"],
                     "summary": "Generar los almuerzos autorizados de los residentes (Servicio de Alimentación)",
@@ -1849,7 +1849,9 @@ def swagger_spec():
                         },
                         "400": {"description": "Body vacío, fechas inválidas o pasadas, rango invertido, excluir_person_ids mal formado, o no existe el sector Residentes (o está inactivo)"},
                         "401": {"description": "Falta el token o es inválido"},
-                        "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"}
+                        "403": {"description": "Rol sin permiso (solo Servicio de Alimentación)"},
+                        "409": {"description": "Un residente ya tiene almuerzo en esa fecha y otro pedido lo registró al mismo tiempo (conflicto de unicidad)"},
+                        "500": {"description": "Error al guardar los almuerzos en la base de datos"},
                     }
                 }
             },
