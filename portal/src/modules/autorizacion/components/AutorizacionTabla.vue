@@ -10,14 +10,17 @@ const props = defineProps({
   sectores: { type: Array, default: () => [] },
   hoy: { type: String, required: true },
   porPagina: { type: Number, default: 10 },
+  exportando: { type: Boolean, default: false },
 })
 
-defineEmits(['abrir-detalle'])
+defineEmits(['abrir-detalle', 'exportar'])
 
 const ESTADO_LABEL = { confirmado: 'Pendiente', autorizado: 'Autorizado', rechazado: 'Rechazado' }
 const ESTADO_BADGE = { confirmado: 'badge--accent', autorizado: 'badge--success', rechazado: 'badge--danger' }
 
 const nombreSector = (id) => props.sectores.find((x) => String(x.id) === String(id))?.nombre ?? `Sector ${id}`
+
+const hayAutorizados = computed(() => props.filas.some((f) => f.p.estado === 'autorizado'))
 
 const pagina = ref(1)
 
@@ -26,7 +29,6 @@ const visibles = computed(() =>
   props.filas.slice((pagina.value - 1) * props.porPagina, pagina.value * props.porPagina),
 )
 
-// Si cambian los filtros o la fecha del calendario, vuelve a la página 1
 watch(
   () => props.filas,
   () => {
@@ -37,8 +39,17 @@ watch(
 
 <template>
   <section class="card" style="margin-bottom: 18px;">
-    <header class="encabezado">
+    <header class="encabezado tabla-header-acciones">
       <h2>Pedidos del período</h2>
+      <button
+        type="button"
+        class="btn btn-secondary btn--sm"
+        :disabled="exportando || !hayAutorizados"
+        :title="!hayAutorizados ? 'No hay pedidos autorizados para exportar en este período' : ''"
+        @click="$emit('exportar')"
+      >
+        {{ exportando ? 'Exportando…' : 'Exportar personas autorizadas (CSV)' }}
+      </button>
     </header>
 
     <EstadoVacio v-if="!filas.length">No hay pedidos para este período y estos filtros.</EstadoVacio>
@@ -77,3 +88,31 @@ watch(
     </template>
   </section>
 </template>
+
+<style scoped>
+.tabla-header-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: auto;
+  background-color: var(--neutral-bg, #f1f5f9);
+  color: var(--text-muted, #64748b);
+  border-color: var(--border, #cbd5e1);
+  box-shadow: none;
+}
+
+.btn:disabled:hover,
+.btn:disabled:focus {
+  background-color: var(--neutral-bg, #f1f5f9);
+  color: var(--text-muted, #64748b);
+  border-color: var(--border, #cbd5e1);
+  transform: none;
+}
+</style>

@@ -11,6 +11,9 @@ import { api } from '../services/Autorizacionapi' // TODO: ajustar la ruta segú
 import { aIso } from '@/utils/fechas'
 import { formatDate } from '@/shared/formatDate'
 import { notifyApiError } from '@/shared/notifyApiError'
+import { useAvisosStore } from '@/stores/avisos'
+import { useAsyncAction } from '@/shared/useAsyncAction'
+import { descargarComidasAutorizadasCsv, descargarTotalesCsv } from '../services/exportacionAutorizacionesService'
 
 import AutorizacionTabla from '../components/AutorizacionTabla.vue'
 
@@ -41,7 +44,8 @@ const DIAS_CORTOS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const route = useRoute()
 const router = useRouter()
 const store = useAutorizacionStore()
-const { pedidos, perPage, sectores, tiposMenu, cargando } = storeToRefs(store)
+const avisos = useAvisosStore()
+const { pedidos, pedidosGrupos, perPage, sectores, tiposMenu, cargando } = storeToRefs(store)
 
 const nombreSector = (id) => sectores.value.find((x) => String(x.id) === String(id))?.nombre ?? `Sector ${id}`
 const nombreMenu = (id) => tiposMenu.value.find((x) => String(x.id) === String(id))?.nombre ?? `Menú ${id}`
@@ -67,11 +71,10 @@ const filtros = reactive({
 const mesVisible = ref(fecha.value.slice(0, 7))
 
 /* ───────────────────────── Carga de Datos ───────────────────────── */
-const filtrosServidor = () => (filtros.condicion ? { condicion: filtros.condicion } : {})
-
+// `filtrosServidor` (con los filtros que se mandan a la API) se define más abajo, después de `rango`.
 async function cargarInicial() {
   try {
-    await store.cargarTodo(filtrosServidor())
+    await store.cargarTodo(filtrosServidor.value)
   } catch (e) {
     notifyApiError(e, { onRetry: cargarInicial })
   }
@@ -79,15 +82,13 @@ async function cargarInicial() {
 
 async function recargarPedidos() {
   try {
-    await store.cargarPedidos(filtrosServidor())
+    await store.cargarPedidos(filtrosServidor.value)
   } catch (e) {
     notifyApiError(e, { onRetry: recargarPedidos })
   }
 }
 
 onMounted(cargarInicial)
-
-watch(() => filtros.condicion, recargarPedidos)
 
 const VENTANA_MESES = 6
 const fechasInfo = ref([]) // [{ fecha, pendientes, autorizados, rechazados }]
@@ -112,6 +113,39 @@ watch([mesVisible, () => filtros.sector], cargarFechas, { immediate: true })
 
 /* ───────────────────────── Navegación y Calendario ───────────────────────── */
 const rango = computed(() => (vista.value === 'diaria' ? [fecha.value, fecha.value] : [lunes(fecha.value), addDays(lunes(fecha.value), 6)]))
+
+/* Filtros que se mandan al servidor. El servidor hace todo el filtrado, así que solo se descargan
+   los pedidos del período elegido.
+   - tabla: pedidos de la tabla y las tarjetas, con todos los filtros.
+   - grupos: pedidos de los totales agrupados; al agrupar por una dimensión se omite el filtro de esa
+     misma dimensión (por sector: el sector; por comida: la comida; por menú: el menú). */
+const filtrosServidor = computed(() => {
+  const dim = agruparPor.value
+  const base = {
+    fechaDesde: rango.value[0],
+    fechaHasta: rango.value[1],
+    estado: filtros.estado || undefined,
+    condicion: filtros.condicion || undefined,
+  }
+  return {
+    tabla: {
+      ...base,
+      sectorId: filtros.sector || undefined,
+      comida: filtros.comida || undefined,
+      menuId: filtros.menu || undefined,
+    },
+    grupos: {
+      ...base,
+      sectorId: (dim !== 'sector' && filtros.sector) || undefined,
+      comida: (dim !== 'comida' && filtros.comida) || undefined,
+      menuId: (dim !== 'menu' && filtros.menu) || undefined,
+    },
+  }
+})
+
+// Se vuelve a pedir al servidor cuando cambia el período o cualquier filtro que le afecta.
+watch(() => JSON.stringify(filtrosServidor.value), recargarPedidos)
+
 const esPeriodoAnterior = computed(() => rango.value[1] < hoy)
 const etiquetaPeriodo = computed(() =>
   vista.value === 'diaria'
@@ -168,27 +202,23 @@ function limpiarFiltros() {
 const verPendientes = () => { filtros.estado = 'confirmado' }
 
 /* ───────────────────────── Cálculos de Métricas ───────────────────────── */
-function sumar(totalesMap, { comida = '', menu = '' } = {}) {
+// Los totales de cada pedido ya vienen filtrados por el servidor (comida, menú y condición).
+function sumar(totalesMap) {
   let n = 0
-  for (const [c, porMenu] of Object.entries(totalesMap ?? {})) {
-    if (comida && c !== comida) continue
-    for (const [m, cant] of Object.entries(porMenu)) {
-      if (menu && String(menu) !== m) continue
-      n += cant
-    }
+  for (const porMenu of Object.values(totalesMap ?? {})) {
+    for (const cant of Object.values(porMenu)) n += cant
   }
   return n
 }
 
 const contarPedido = (p) => ({
-  pedidas: sumar(p.totalesPedidos, { comida: filtros.comida, menu: filtros.menu }),
-  autorizadas: sumar(p.totalesAutorizados, { comida: filtros.comida, menu: filtros.menu }),
+  pedidas: sumar(p.totalesPedidos),
+  autorizadas: sumar(p.totalesAutorizados),
 })
 
+// `pedidos` ya trae solo los del período y los filtros elegidos: acá solo se ordenan.
 const pedidosEnPeriodo = computed(() =>
   pedidos.value
-    .filter((p) => p.fecha >= rango.value[0] && p.fecha <= rango.value[1])
-    .filter((p) => (!filtros.sector || String(p.sectorId) === String(filtros.sector)) && (!filtros.estado || p.estado === filtros.estado))
     .filter((p) => contarPedido(p).pedidas > 0)
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || nombreSector(a.sectorId).localeCompare(nombreSector(b.sectorId))),
 )
@@ -206,19 +236,9 @@ const totales = computed(() => {
   }
 })
 
-/* Pedidos que alimentan los totales agrupados.
-   Siguen siempre el período elegido en el calendario (un día o una semana).
-   Al agrupar por una dimensión se ignora el filtro de esa misma dimensión (por sector: el sector;
-   por comida: la comida; por menú: el menú), para ver todos sus valores. */
-const pedidosParaGrupos = computed(() => {
-  const dim = agruparPor.value
-  return pedidos.value.filter(
-    (p) =>
-      p.fecha >= rango.value[0] && p.fecha <= rango.value[1] &&
-      (dim === 'sector' || !filtros.sector || String(p.sectorId) === String(filtros.sector)) &&
-      (!filtros.estado || p.estado === filtros.estado),
-  )
-})
+/* Pedidos que alimentan los totales agrupados: los trae el servidor ya filtrados por período y por
+   todos los filtros, salvo el de la dimensión agrupada (ver `filtrosServidor`), para ver todos sus valores. */
+const pedidosParaGrupos = computed(() => pedidosGrupos.value)
 
 const leyendaAlcance = computed(() => {
   const dim = agruparPor.value
@@ -233,29 +253,16 @@ const leyendaAlcance = computed(() => {
 const etiquetaGrupo = computed(() => AGRUPACIONES.find((a) => a.id === agruparPor.value)?.label ?? 'Grupo')
 const grupos = computed(() => {
   const m = new Map()
-  const dim = agruparPor.value
   const nuevoGrupo = (etiqueta, orden) => ({ etiqueta, orden, pedidas: 0, autorizadas: 0 })
   const ordenComida = (c) => (COMIDAS.includes(c) ? String(COMIDAS.indexOf(c)) : `9${c}`)
 
-  // Se parte de todos los valores de la dimensión en 0, para que aparezcan aunque no tengan pedidos.
-  // Por fecha se precargan los días del período: uno en vista diaria, siete en la semanal.
-  if (dim === 'fecha') {
-    for (let d = rango.value[0]; d <= rango.value[1]; d = addDays(d, 1)) {
-      m.set(formatDate(d), nuevoGrupo(formatDate(d), d))
-    }
-  }
-  if (dim === 'sector') sectores.value.forEach((s) => m.set(s.nombre, nuevoGrupo(s.nombre, s.nombre)))
-  if (dim === 'comida') COMIDAS.forEach((c) => m.set(COMIDA_LABEL[c], nuevoGrupo(COMIDA_LABEL[c], ordenComida(c))))
-  if (dim === 'menu') tiposMenu.value.forEach((t) => m.set(t.nombre, nuevoGrupo(t.nombre, t.nombre)))
-
+  // Solo se listan los valores que tienen pedidos (igual que el CSV del backend).
   for (const p of pedidosParaGrupos.value) {
     for (const [comida, porMenu] of Object.entries(p.totalesPedidos)) {
-      if (dim !== 'comida' && filtros.comida && comida !== filtros.comida) continue
       for (const [menu, cant] of Object.entries(porMenu)) {
-        if (dim !== 'menu' && filtros.menu && String(filtros.menu) !== menu) continue
         if (!cant) continue
         const etiqueta = { sector: nombreSector(p.sectorId), fecha: formatDate(p.fecha), comida: COMIDA_LABEL[comida] ?? comida, menu: nombreMenu(menu) }[agruparPor.value]
-        const orden = dim === 'fecha' ? p.fecha : dim === 'comida' ? ordenComida(comida) : etiqueta
+        const orden = agruparPor.value === 'fecha' ? p.fecha : agruparPor.value === 'comida' ? ordenComida(comida) : etiqueta
 
         const cantAut = p.totalesAutorizados?.[comida]?.[menu] ?? 0
         const g = m.get(etiqueta) || nuevoGrupo(etiqueta, orden)
@@ -281,6 +288,30 @@ const totalesAgrupados = computed(() =>
 function abrirDetalle(id) {
   router.push({ name: 'autorizacion-detalle', params: { id } })
 }
+
+/* ───────────────────────── Exportación CSV ───────────────────────── */
+// Personas autorizadas del período que se está viendo, con los mismos filtros que la tabla.
+const { run: exportarDetalle, loading: exportando } = useAsyncAction(async () => {
+  const f = filtrosServidor.value.tabla
+  try {
+    await descargarComidasAutorizadasCsv(f)
+    avisos.exito('Se descargó el listado de personas autorizadas.')
+  } catch (e) {
+    notifyApiError(e, { onRetry: exportarDetalle })
+  }
+})
+
+/* ───────────────────────── Exportación CSV de totales ───────────────────────── */
+// Lo genera el backend (GET /summaries/authorizations?formato=csv) con el mismo agrupamiento, período y
+// filtros que la tabla "Totales agrupados" (`filtrosServidor.grupos` omite el filtro de la dimensión agrupada).
+const { run: exportarTotales, loading: exportandoTotales } = useAsyncAction(async () => {
+  try {
+    await descargarTotalesCsv(filtrosServidor.value.grupos, agruparPor.value)
+    avisos.exito(`Se descargaron los totales por ${etiquetaGrupo.value.toLowerCase()}.`)
+  } catch (e) {
+    notifyApiError(e, { onRetry: exportarTotales })
+  }
+})
 </script>
 
 <template>
@@ -412,7 +443,9 @@ function abrirDetalle(id) {
         :sectores="sectores"
         :hoy="hoy"
         :por-pagina="perPage"
+        :exportando="exportando"
         @abrir-detalle="abrirDetalle"
+        @exportar="exportarDetalle"
       />
 
       <!-- ═════════════ TOTALES AGRUPADOS ═════════════ -->
@@ -427,6 +460,12 @@ function abrirDetalle(id) {
               {{ o.label }}
             </button>
           </div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <button type="button" class="btn btn-secondary" :disabled="!grupos.length || exportandoTotales" @click="exportarTotales">
+            {{ exportandoTotales ? 'Exportando…' : `Exportar totales por ${etiquetaGrupo.toLowerCase()} (CSV)` }}
+          </button>
         </div>
 
         <div v-if="grupos.length" class="table-scroll">
