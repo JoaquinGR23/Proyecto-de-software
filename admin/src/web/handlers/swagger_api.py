@@ -1906,7 +1906,9 @@ def swagger_spec():
                          "schema": {"type": "string", "enum": ["json", "csv"]},
                          "description": "Con csv devuelve el mismo resultado como archivo CSV (UTF-8, separador coma, mismos totales y agrupamientos que el JSON). Exige fecha_desde y fecha_hasta, y rol Servicio de Alimentación."},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
-                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"}
+                         "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"},
+                        {"name": "medidas", "in": "query", "required": False, "schema": {"type": "string"},
+                         "description": "Lista separada por comas con las columnas a incluir en el CSV: pedidas, autorizadas, diferencia, regulares, excepciones, residentes. Ej: pedidas,autorizadas. Sin el parámetro se exportan todas. No modifica el JSON, que siempre trae todas las medidas."}
                     ],
                     "responses": {
                         "200": {"description": "Totales pedidas, autorizadas y diferencia, con el desglose en regulares, excepciones y residentes, agrupados según agrupar_por. Con formato=csv se descarga como archivo CSV (text/csv)"},
