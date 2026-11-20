@@ -11,6 +11,7 @@
  *  - filas: [{ etiqueta, ...medidas }]
  *  - total: objeto con el total general de cada medida
  *  - descargando: true mientras se baja el CSV
+ * El botón de CSV queda bloqueado si no hay filas: no se descarga un archivo vacío.
  * Evento: 'descargar' (el padre hace la descarga con los filtros aplicados).
  */
 defineProps({
@@ -33,7 +34,13 @@ defineEmits(['descargar'])
         <h3>{{ titulo }}</h3>
         <p v-if="ayuda" class="is-muted">{{ ayuda }}</p>
       </div>
-      <button type="button" class="btn btn-secondary" :disabled="descargando" @click="$emit('descargar')">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        :disabled="descargando || !filas.length"
+        :title="!filas.length ? 'No hay datos para descargar con los filtros elegidos' : undefined"
+        @click="$emit('descargar')"
+      >
         {{ descargando ? 'Descargando…' : 'Descargar CSV' }}
       </button>
     </header>
