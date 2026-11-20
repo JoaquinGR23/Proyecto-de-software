@@ -17,7 +17,7 @@
   "dependencies": {
     "chart.js": "^4.6.1",
     "pinia": "^4.0.3",
-    "vue": "rc",
+    "vue": "^3.5.13",
     "vue-chartjs": "^5.3.4",
     "vue-router": "^5.3.1",
     "vue-sonner": "^2.0.9",
@@ -47,18 +47,18 @@
     "node": "^22.18.0 || >=24.12.0"
   },
   "overrides": {
-    "vue": "rc",
-    "@vue/compiler-core": "rc",
-    "@vue/compiler-dom": "rc",
-    "@vue/compiler-sfc": "rc",
-    "@vue/compiler-ssr": "rc",
-    "@vue/compiler-vapor": "rc",
-    "@vue/reactivity": "rc",
-    "@vue/runtime-core": "rc",
-    "@vue/runtime-dom": "rc",
-    "@vue/runtime-vapor": "rc",
-    "@vue/server-renderer": "rc",
-    "@vue/shared": "rc",
-    "@vue/compat": "rc"
+    "vue": "^3.5.13",
+    "@vue/compiler-core": "^3.5.13",
+    "@vue/compiler-dom": "^3.5.13",
+    "@vue/compiler-sfc": "^3.5.13",
+    "@vue/compiler-ssr": "^3.5.13",
+    "@vue/compiler-vapor": "^3.5.13",
+    "@vue/reactivity": "^3.5.13",
+    "@vue/runtime-core": "^3.5.13",
+    "@vue/runtime-dom": "^3.5.13",
+    "@vue/runtime-vapor": "^3.5.13",
+    "@vue/server-renderer": "^3.5.13",
+    "@vue/shared": "^3.5.13",
+    "@vue/compat": "^3.5.13"
   }
 }

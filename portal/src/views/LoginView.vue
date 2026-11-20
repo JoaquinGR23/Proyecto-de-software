@@ -157,7 +157,7 @@ async function handleGoogleLogin(response) {
             required
             autofocus
             :aria-describedby="emailError ? 'email-error' : (error ? 'login-error' : undefined)"
-            aria-invalid="!!emailError"
+            :aria-invalid="!!emailError"
           />
           <div v-if="emailError" id="email-error" class="form-error" role="alert">{{ emailError }}</div>
         </div>
@@ -173,7 +173,7 @@ async function handleGoogleLogin(response) {
               autocomplete="current-password"
               required
               :aria-describedby="passwordError ? 'password-error' : (error ? 'login-error' : undefined)"
-              aria-invalid="!!passwordError"
+              :aria-invalid="!!passwordError"
             />
             <button
               type="button"

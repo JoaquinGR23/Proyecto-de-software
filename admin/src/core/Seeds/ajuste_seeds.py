@@ -7,7 +7,6 @@ def run():
     """Crea un registro de ajustes iniciales (id=1) si no existe en la base de datos."""
     from datetime import time
     if not obtener_ajustes():
-        # TODO confirmar con el ayudante los horarios salvo corte
         ajustes_iniciales = Ajustes(
             id=1,
             desayuno_inicio=time(7,0),

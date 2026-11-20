@@ -2,10 +2,10 @@ import { computed, ref} from 'vue'
 import { defineStore } from 'pinia'
 import { readToken, writeToken, clearToken } from './storage'
 
-// Mapa de ruta inicial por rol (home como respaldo hasta que existan pantallas específicas)
+// Mapa de ruta inicial por rol
 export const initialRouteByRole = {
-  'Jefe de Servicio': 'home',
-  'Servicio de Alimentación': 'home',
+  'Jefe de Servicio': 'pedidos',
+  'Servicio de Alimentación': 'autorizaciones',
   'Sector Comedor': 'kiosco',
 }
 
