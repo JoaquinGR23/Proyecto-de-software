@@ -135,6 +135,14 @@ def validar_filtros_comidas(args):
             errores, "tipo_comida", args["tipo_comida"].strip().lower(),
             repo.COMIDAS, "Tipo de comida",
         )
+    if args.get("tipo_menu_id"):
+        filtros["tipo_menu_id"] = validar_entero(
+            errores, "tipo_menu_id", args["tipo_menu_id"], "El parámetro tipo_menu_id", minimo=1
+        )
+    if args.get("condicion"):
+        filtros["condicion"] = args["condicion"].strip()
+    if args.get("estado"):
+        filtros["estado"] = args["estado"].strip().lower()
 
     if args.get("dni"):
         filtros["dni"] = args["dni"].strip()

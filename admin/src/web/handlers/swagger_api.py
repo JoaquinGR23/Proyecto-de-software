@@ -1440,7 +1440,7 @@ def swagger_spec():
                             "in": "query",
                             "required": False,
                             "schema": {"type": "string", "format": "date"},
-                            "description": "Fecha a consultar en formato YYYY-MM-DD"
+                            "description": "Fecha a consultar en formato YYYY-MM-DD. No se combina con el rango fecha_desde/fecha_hasta."
                         },
                         {
                             "name": "dni",
@@ -1471,25 +1471,39 @@ def swagger_spec():
                             "description": "Tipo de comida (p. ej. Almuerzo, Cena)"
                         },
                         {
+                            "name": "tipo_menu_id",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "integer"},
+                            "description": "ID del tipo de menú (ver GET /api/v1/menu-types)"
+                        },
+                        {
+                            "name": "condicion",
+                            "in": "query",
+                            "required": False,
+                            "schema": {"type": "string"},
+                            "description": "Condición de la solicitud (p. ej. Regular, Excepción). No distingue mayúsculas, pero sí acentos."
+                        },
+                        {
                             "name": "formato",
                             "in": "query",
                             "required": False,
                             "schema": {"type": "string", "enum": ["json", "csv"]},
-                            "description": "Con csv devuelve el listado completo, sin paginación, como archivo CSV: una fila por persona (y sector) con apellido y nombre, DNI, sector, desayuno, almuerzo, merienda, cena (cantidad de comidas autorizadas en el rango) y tipo de menú. Solo Servicio de Alimentación; exige fecha_desde y fecha_hasta. Aplica los filtros dni, nombre, sector y tipo_comida."
+                            "description": "Con csv devuelve el listado completo, sin paginación, como archivo CSV: una fila por persona (y sector) con apellido y nombre, DNI, sector, desayuno, almuerzo, merienda, cena (cantidad de comidas autorizadas en el rango) y tipo de menú. Solo Servicio de Alimentación; exige fecha_desde y fecha_hasta. Aplica los filtros dni, nombre, sector, tipo_comida, tipo_menu_id y condicion."
                         },
                         {
                             "name": "fecha_desde",
                             "in": "query",
                             "required": False,
                             "schema": {"type": "string", "format": "date"},
-                            "description": "Inicio del rango (YYYY-MM-DD). Obligatorio con formato=csv."
+                            "description": "Inicio del rango (YYYY-MM-DD), inclusive. Obligatorio con formato=csv. En el listado JSON se envía junto con fecha_hasta."
                         },
                         {
                             "name": "fecha_hasta",
                             "in": "query",
                             "required": False,
                             "schema": {"type": "string", "format": "date"},
-                            "description": "Fin del rango (YYYY-MM-DD). Obligatorio con formato=csv."
+                            "description": "Fin del rango (YYYY-MM-DD), inclusive; no puede ser anterior a fecha_desde. Obligatorio con formato=csv. En el listado JSON se envía junto con fecha_desde."
                         }
                     ],
                     "responses": {
@@ -1533,7 +1547,7 @@ def swagger_spec():
                             }
                         },
                         "400": {
-                            "description": "Error en los parámetros enviados. Con formato=csv: falta el rango de fechas o el formato no es csv/json",
+                            "description": "Error en los parámetros enviados: fecha, sector, tipo de menú o tipo de comida inválidos; rango de fechas incompleto, invertido o combinado con fecha; ningún filtro. Con formato=csv: falta el rango de fechas o el formato no es csv/json",
                             "content": {
                                 "application/json": {
                                     "schema": {
