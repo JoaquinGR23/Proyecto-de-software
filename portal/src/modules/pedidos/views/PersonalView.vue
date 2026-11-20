@@ -13,16 +13,19 @@ import { useAvisosStore } from '@/stores/avisos'
 import { notifyApiError } from '@/shared/notifyApiError'
 import EstadoCarga from '@/components/EstadoCarga.vue'
 import EstadoVacio from '@/components/EstadoVacio.vue'
+import EstadoError from '@/components/EstadoError.vue'
 import PaginacionTabla from '@/components/PaginacionTabla.vue'
 import BotonIcono from '@/components/BotonIcono.vue'
 import ModalDialogo from '@/components/ModalDialogo.vue'
 
 const avisos = useAvisosStore()
 
-const filtros = reactive({ nombre: '', dni: '', activo: 'todos' })
+// Por defecto solo el personal activo; el estado se puede cambiar en el filtro
+const filtros = reactive({ nombre: '', dni: '', activo: 'true' })
 const personas = ref([])
 const paginacion = ref({ page: 1, total_pages: 1, total: 0 })
 const cargando = ref(false)
+const errorCarga = ref(false)
 const tiposMenu = ref([])
 const formulario = ref(null)
 const errores = ref({})
@@ -32,11 +35,13 @@ let tipoFijoId = null
 
 async function cargar(pagina = 1) {
   cargando.value = true
+  errorCarga.value = false
   try {
     const respuesta = await listarPersonal({ ...filtros, tipoPersonal: tipoFijoId, page: pagina })
     personas.value = respuesta.data
     paginacion.value = respuesta.pagination
   } catch (e) {
+    errorCarga.value = true
     notifyApiError(e)
   } finally {
     cargando.value = false
@@ -46,7 +51,7 @@ async function cargar(pagina = 1) {
 function limpiar() {
   filtros.nombre = ''
   filtros.dni = ''
-  filtros.activo = 'todos'
+  filtros.activo = 'true'
   cargar()
 }
 
@@ -129,17 +134,24 @@ async function confirmarEliminar() {
   }
 }
 
-onMounted(async () => {
+// Primero los datos que necesita la tabla (tipos de menú y de personal) y después la tabla
+async function iniciar() {
+  cargando.value = true
+  errorCarga.value = false
   try {
     tiposMenu.value = await listarTiposMenu()
     const tipos = await listarTiposPersonal()
     tipoFijoId = tipos.find((t) => t.nombre === 'Personal Fijo')?.id ?? null
   } catch (e) {
+    errorCarga.value = true
+    cargando.value = false
     notifyApiError(e)
     return
   }
   cargar()
-})
+}
+
+onMounted(iniciar)
 </script>
 
 <template>
@@ -156,9 +168,9 @@ onMounted(async () => {
       <div class="form-group">
         <label for="f-estado">Estado</label>
         <select id="f-estado" v-model="filtros.activo">
-          <option value="todos">Todos</option>
           <option value="true">Activos</option>
           <option value="false">Inactivos</option>
+          <option value="todos">Todos</option>
         </select>
       </div>
       <div class="filtros__acciones">
@@ -233,6 +245,7 @@ onMounted(async () => {
     </ModalDialogo>
 
     <EstadoCarga v-if="cargando" texto="Cargando personal…" />
+    <EstadoError v-else-if="errorCarga" texto="No se pudo cargar el personal." @reintentar="iniciar" />
     <EstadoVacio v-else-if="personas.length === 0">
       No se encontró personal con esos filtros.
     </EstadoVacio>

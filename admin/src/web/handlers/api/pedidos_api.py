@@ -1,3 +1,5 @@
+"""Endpoints de pedidos de comidas (/requests) para el Jefe de Servicio."""
+
 from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import IntegrityError
 from datetime import date
@@ -27,7 +29,10 @@ from src.core.models.enums import EstadoPedido, TipoComida
 
 from src.core.services.ajuste_service import obtener_items_por_pagina
 from src.core.services.validaciones import calcular_total_paginas, leer_pagina, validar_fecha_iso
-from src.core.services.pedido_service import armar_filas_pedido, armar_fechas_pedido, ConflictoPedido, validar_horario_corte
+from src.core.services.pedido_service import (
+    armar_filas_pedido, armar_fechas_pedido, buscar_conflictos_residentes, ConflictoPedido,
+    validar_horario_corte,
+)
 
 pedidos_api_bp = Blueprint('pedidos_api', __name__, url_prefix='/api/v1')
 
@@ -100,6 +105,34 @@ def api_crear_pedido():
             for p, filas in lotes
         ],
     }), 201
+
+@pedidos_api_bp.route('/requests/validation', methods=['POST'])
+@token_requerido
+@api_permission_required('pedidos', 'crear')
+def api_validar_pedido():
+    """Avisa qué Residentes ya tienen comidas pedidas por otro sector en las fechas de la carga.
+
+    Recibe lo mismo que POST /requests pero no crea nada. Devuelve la lista "conflictos"
+    (vacía si se puede confirmar sin problemas).
+    """
+    usuario = obtener_usuario_por_id(request.usuario_actual["user_id"])
+    if usuario is None or usuario.sector_id is None:
+        return api_error(400, "Ud. debe tener un sector asignado para realizar pedidos")
+
+    datos = request.get_json() or {}
+    fechas, mensaje = armar_fechas_pedido(datos)
+    if mensaje:
+        return api_error(400, mensaje)
+
+    comidas = datos.get("comidas")
+    if not isinstance(comidas, dict):
+        return api_error(400, "Falta el detalle de comidas")
+
+    return jsonify({
+        "status": "success",
+        "conflictos": buscar_conflictos_residentes(comidas, usuario, fechas),
+    }), 200
+
 
 @pedidos_api_bp.route('/requests/<int:request_id>', methods=['GET'])
 @token_requerido

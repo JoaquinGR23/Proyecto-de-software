@@ -157,13 +157,6 @@ onMounted(cargarResidentes)
 </script>
 
 <template>
-  <section class="card res-card">
-    <h2>Almuerzos de residentes</h2>
-    <p class="is-muted">
-      Generá el almuerzo de los residentes para uno o más días. Quedan autorizados y se informan
-      agrupados como <strong>Residentes</strong> en los reportes por sector.
-    </p>
-  </section>
 
   <section v-if="cargando" class="card res-card" aria-live="polite">Cargando residentes…</section>
 

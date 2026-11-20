@@ -231,6 +231,34 @@ def swagger_spec():
                     }
                 }
             },
+            "/api/v1/auth/google": {
+                "post": {
+                    "tags": ["Autenticación"],
+                    "summary": "Iniciar sesión con Google ID token y obtener token JWT",
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id_token": {"type": "string", "example": "eyJ..."}
+                                    },
+                                    "required": ["id_token"]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {"description": "Autenticación exitosa. Devuelve token y datos del usuario"},
+                        "400": {"description": "Falta id_token o body inválido"},
+                        "401": {"description": "Token de Google inválido o vencido"},
+                        "403": {"description": "Usuario no existe, inactivo, rol no permitido o administrador. Mensaje: solicitar el alta al Administrador o administradores deben usar aplicación de administración"},
+                        "502": {"description": "No se pudo verificar el token con Google"},
+                        "503": {"description": "Sitio en mantenimiento"}
+                    }
+                }
+            },
             "/api/v1/auth/logout": {
                 "post": {
                     "tags": ["Autenticación"],
@@ -288,6 +316,12 @@ def swagger_spec():
                                             "description": "Opcional. Si se envía debe coincidir con el fin calculado según la periodicidad",
                                             "example": "2026-10-20"
                                         },
+                                        "excluded_dates": {
+                                            "type": "array",
+                                            "items": {"type": "string", "format": "date"},
+                                            "description": "Opcional. Días del rango que no se piden (por ejemplo francos o fines de semana). Deben estar dentro del rango de la carga y no pueden ser todos",
+                                            "example": ["2026-10-24", "2026-10-25"]
+                                        },
                                         "comidas": {
                                             "type": "object",
                                             "description": "Ids de personas por tipo de comida",
@@ -305,10 +339,44 @@ def swagger_spec():
                     },
                     "responses": {
                         "201": {"description": "Pedidos creados. Devuelve 'creados' (id, fecha, estado y total_detalles de cada uno)"},
-                        "400": {"description": "Datos inválidos: periodicidad, fecha (formato), alguna fecha ya pasó o superó su horario de corte (el mensaje indica cuáles), fecha_hasta que no coincide, falta el detalle, persona inactiva o de otro sector"},
+                        "400": {"description": "Datos inválidos: periodicidad, fecha (formato), alguna fecha ya pasó o superó su horario de corte (el mensaje indica cuáles), fecha_hasta que no coincide, excluded_dates inválido (fuera del rango o todos los días), falta el detalle, persona inactiva o de otro sector"},
                         "401": {"description": "Falta el token o es inválido"},
                         "403": {"description": "El usuario no tiene permiso pedidos.crear"},
                         "409": {"description": "Alguna fecha ya tiene pedido (no se registra ningún día; devuelve en errors.fechas cada fecha con el request_id del pedido existente), o un Residente ya tiene esa comida en esa fecha en el pedido de otro sector (el mensaje indica persona, fecha, comida y sector)"}
+                    }
+                }
+            },
+            "/api/v1/requests/validation": {
+                "post": {
+                    "tags": ["Pedidos (Jefe de Servicio)"],
+                    "summary": "Validar un pedido antes de confirmarlo (Jefe de Servicio)",
+                    "description": "Recibe lo mismo que POST /requests pero no crea nada. Informa qué Residentes ya tienen alguna de las comidas pedidas por otro sector en las fechas de la carga (sin contar los días excluidos ni los pedidos rechazados).",
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "periodicidad": {"type": "string", "enum": ["diaria", "semanal", "mensual"], "default": "diaria"},
+                                        "fecha": {"type": "string", "format": "date", "example": "2026-10-20"},
+                                        "excluded_dates": {"type": "array", "items": {"type": "string", "format": "date"}},
+                                        "comidas": {
+                                            "type": "object",
+                                            "additionalProperties": {"type": "array", "items": {"type": "integer"}},
+                                            "example": {"almuerzo": [1, 3], "cena": [1]}
+                                        }
+                                    },
+                                    "required": ["fecha", "comidas"]
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {"description": "Devuelve 'conflictos': lista (vacía si no hay) con persona, tipo_comida, sector y fechas de cada residente que ya tiene esa comida en otro sector"},
+                        "400": {"description": "Datos inválidos (los mismos controles de fecha, periodicidad y detalle que POST /requests)"},
+                        "401": {"description": "Falta el token o es inválido"},
+                        "403": {"description": "El usuario no tiene permiso pedidos.crear"}
                     }
                 }
             },

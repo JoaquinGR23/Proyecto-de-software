@@ -1,4 +1,10 @@
 
+"""Inicialización de la aplicación Flask principal y registro de blueprints.
+
+Contiene la fábrica create_app con configuración, middleware de mantenimiento API,
+validación de sesión activa y registro de manejadores de error.
+"""
+
 from flask import Flask
 from flask_cors import CORS
 from flask import render_template, redirect, url_for
@@ -61,6 +67,15 @@ from src.web.handlers.api.almuerzos_residentes_api import almuerzos_residentes_a
 
 server_session = Session()
 def create_app(env="development", static_folder="../../static"):
+    """Crea y configura la aplicación Flask.
+
+    Args:
+        env: Entorno de configuración a cargar.
+        static_folder: Ruta a la carpeta de archivos estáticos.
+
+    Returns:
+        Flask: Instancia de aplicación configurada.
+    """
     app = Flask(__name__, static_folder=static_folder)
     app.config.from_object(config[env])
 
@@ -145,6 +160,30 @@ def create_app(env="development", static_folder="../../static"):
             # Invalidar sesión
             flask_session.clear()
             return redirect(url_for('auth.login'))
+
+    @app.before_request
+    def mantenimiento_api():
+        """Devuelve 503 para /api/v1 cuando el sitio está en mantenimiento, con excepciones."""
+        from flask import request
+        from src.web.handlers.api.errores_api import api_error
+        path = request.path
+        method = request.method.upper()
+
+        # Solo aplica a /api/v1
+        if not path.startswith('/api/v1'):
+            return None
+        # Excepciones
+        if method == 'OPTIONS':
+            return None
+        if path.startswith('/api/v1/configuration'):
+            return None
+        if path.startswith('/api/v1/status'):
+            return None
+
+        from src.core.Repository.ajuste_repository import obtener_ajustes
+        ajustes = obtener_ajustes()
+        if ajustes and ajustes.sitio_deshabilitado:
+            return api_error(503, ajustes.mensaje_mantenimiento)
 
     @app.route("/")
     def home():

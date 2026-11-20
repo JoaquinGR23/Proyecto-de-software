@@ -1,3 +1,5 @@
+"""Acceso a datos de pedidos y sus solicitudes: altas, consultas, autorización y rechazo."""
+
 from src.core.database import db
 from src.core.models.pedido import Pedido
 from src.core.models.detalle_pedido import DetallePedido
@@ -180,7 +182,10 @@ def listar_pedidos_filtrados(sector_id: int, filtros: dict, pagina: int, por_pag
 
 
 def listar_pedidos_filtrados_todos_sectores(filtros: dict, pagina: int, por_pagina: int = 25):
-    """Pedidos de todos los sectores con filtros y paginación. sector_id es opcional en filtros. Devuelve (pedidos, total)."""
+    """Pedidos de todos los sectores con filtros y paginación.
+
+    sector_id es opcional en filtros. Devuelve (pedidos, total).
+    """
     query = db.session.query(Pedido)
     if filtros.get("sector_id"):
         query = query.filter(Pedido.sector_id == filtros["sector_id"])
@@ -347,7 +352,38 @@ def sector_con_comida_de_persona(persona_id, fecha, tipo_comida, sector_id):
 
 
 
+def conflictos_de_personas(persona_ids, fechas, sector_id):
+    """Busca las comidas de esas personas en esas fechas pedidas por otros sectores.
+
+    Devuelve filas (persona_id, apellido, nombre, tipo_personal_id, tipo_comida, fecha, sector),
+    sin contar los pedidos rechazados ni los del propio sector.
+    """
+    return (
+        db.session.query(
+            Personal.id, Personal.apellido, Personal.nombre, Personal.tipo_personal_id,
+            DetallePedido.tipo_comida, Pedido.fecha, Sectores.nombre,
+        )
+        .select_from(DetallePedido)
+        .join(Pedido, DetallePedido.pedido_id == Pedido.id)
+        .join(Sectores, Pedido.sector_id == Sectores.id)
+        .join(Personal, DetallePedido.persona_id == Personal.id)
+        .filter(
+            DetallePedido.persona_id.in_(persona_ids),
+            Pedido.fecha.in_(fechas),
+            Pedido.sector_id != sector_id,
+            Pedido.estado != EstadoPedido.rechazado.value,
+        )
+        .order_by(Pedido.fecha)
+        .all()
+    )
+
+
 def fechas_con_pedido(sector_id: int, fechas: list) -> dict:
+    """Indica cuáles de las fechas ya tienen pedido en el sector.
+
+    Devuelve un diccionario {fecha: id del pedido existente}, que se usa para
+    informar el 409 y ofrecer editar el pedido de esa fecha.
+    """
     filas = (
         db.session.query(Pedido.fecha, Pedido.id)
         .filter(Pedido.sector_id == sector_id, Pedido.fecha.in_(fechas))

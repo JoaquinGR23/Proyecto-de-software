@@ -21,22 +21,27 @@ export function crearPedido(datos) {
   return apiFetch('/requests', { method: 'POST', body: datos })
 }
 
+// Residentes que ya tienen esas comidas en otro sector en las fechas de la carga
+export function validarPedido(datos) {
+  return apiFetch('/requests/validation', { method: 'POST', body: datos })
+}
+
 export function editarPedido(id, datos) {
   return apiFetch(`/requests/${id}`, { method: 'PUT', body: datos })
 }
 
-// Fechas (AAAA-MM-DD) del rango en las que el sector ya tiene un pedido, de cualquier estado
-export async function fechasConPedido(fechaDesde, fechaHasta) {
-  const fechas = []
+// Pedidos del sector dentro del rango, de cualquier estado: [{ fecha, id, estado }] por fecha
+export async function pedidosDelRango(fechaDesde, fechaHasta) {
+  const pedidos = []
   let page = 1
   let totalPaginas = 1
   do {
     const r = await listarPedidos({ fechaDesde, fechaHasta, page })
-    r.data.forEach((p) => fechas.push(p.fecha))
+    r.data.forEach((p) => pedidos.push({ fecha: p.fecha, id: p.id, estado: p.estado }))
     totalPaginas = r.pagination.total_pages
     page++
   } while (page <= totalPaginas)
-  return fechas.sort()
+  return pedidos.sort((a, b) => a.fecha.localeCompare(b.fecha))
 }
 
 export function eliminarPedido(id) {

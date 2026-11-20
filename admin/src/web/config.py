@@ -55,6 +55,12 @@ class Config:
     JWT_EXP_HOURS = _parse_positive_int('JWT_EXP_HOURS', 2)
     JWT_EXP_HOURS_COMEDOR = _parse_positive_int('JWT_EXP_HOURS_COMEDOR', 10)
 
+    # Google OAuth
+    GOOGLE_CLIENT_ID = environ.get(
+        'GOOGLE_CLIENT_ID',
+        '898089053264-t88iavila2kbptj5s3699h2rsdn1ri3l.apps.googleusercontent.com'
+    )
+
 
 class ProductionConfig(Config):
     """Configuración de producción para la aplicación Flask."""

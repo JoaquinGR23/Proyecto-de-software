@@ -8,10 +8,12 @@
  * mismos filtros, por lo que coincide con lo que se ve en pantalla.
  */
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { useAvisosStore } from '@/stores/avisos'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { useAsyncAction } from '@/shared/useAsyncAction'
 import { formatDate } from '@/shared/formatDate'
+import { logout } from '@/services/auth'
 import { aIso } from '@/utils/fechas'
 import {
   RESUMEN_AUTORIZACIONES,
@@ -25,6 +27,7 @@ import GraficoReporte from '../components/GraficoReporte.vue'
 import TablaResumen from '../components/TablaResumen.vue'
 
 const avisos = useAvisosStore()
+const router = useRouter()
 
 const COMIDAS = [
   { id: 'desayuno', label: 'Desayuno' },
@@ -77,12 +80,12 @@ const granularidad = ref('dia')
 let consulta = 0 // descarta respuestas viejas si se aplica de nuevo mientras se carga
 
 /* ───────────── Carga de datos ───────────── */
-const criterio = (clave) => (clave === 'periodo' ? granularidad.value : clave)
+const criterio = (clave, unidad = granularidad.value) => (clave === 'periodo' ? unidad : clave)
 
-async function pedirGrupo(f, clave) {
+async function pedirGrupo(f, clave, unidad = granularidad.value) {
   const [auth, entr] = await Promise.all([
-    obtenerResumen(RESUMEN_AUTORIZACIONES, f, criterio(clave)),
-    obtenerResumen(RESUMEN_ENTREGAS, f, criterio(clave)),
+    obtenerResumen(RESUMEN_AUTORIZACIONES, f, criterio(clave, unidad)),
+    obtenerResumen(RESUMEN_ENTREGAS, f, criterio(clave, unidad)),
   ])
   return { auth, entr }
 }
@@ -122,18 +125,18 @@ const { run: aplicar, loading: cargando } = useAsyncAction(async () => {
 })
 
 /** Cambiar día/semana/mes solo vuelve a pedir el agrupamiento por período. */
-async function cambiarGranularidad(valor) {
-  if (granularidad.value === valor) return
-  granularidad.value = valor
-  if (!aplicados.value) return
+const { run: cambiarGranularidad, loading: cambiandoPeriodo } = useAsyncAction(async (valor) => {
+  if (granularidad.value === valor || !aplicados.value) return
   const actual = ++consulta
   try {
-    const periodo = await pedirGrupo(aplicados.value, 'periodo')
-    if (actual === consulta) datos.value = { ...datos.value, periodo }
+    const periodo = await pedirGrupo(aplicados.value, 'periodo', valor)
+    if (actual !== consulta) return
+    granularidad.value = valor // recién ahora, para no mostrar una unidad sin sus datos si la consulta falla
+    datos.value = { ...datos.value, periodo }
   } catch (e) {
     if (actual === consulta) notifyApiError(e)
   }
-}
+})
 
 function limpiar() {
   Object.assign(filtros, { sectorId: '', tipoComida: '', tipoMenuId: '', estado: '', condicion: '' })
@@ -146,9 +149,10 @@ const totEnt = computed(() => datos.value?.comida.entr.total_general ?? {})
 const hayDatos = computed(() => (totAut.value.pedidas ?? 0) > 0)
 
 const indicadores = computed(() => [
-  { id: 'pedidas', label: 'Comidas pedidas', valor: totAut.value.pedidas, detalle: `Regulares ${totAut.value.regulares} · Excepción ${totAut.value.excepciones} · Residentes ${totAut.value.residentes}` },
+  { id: 'pedidas', label: 'Comidas pedidas', valor: totAut.value.pedidas },
   { id: 'regulares', label: 'Pedidas regulares', valor: totAut.value.regulares },
   { id: 'excepciones', label: 'Pedidas por excepción', valor: totAut.value.excepciones },
+  { id: 'residentes', label: 'Almuerzos de residentes', valor: totAut.value.residentes },
   { id: 'autorizadas', label: 'Comidas autorizadas', valor: totAut.value.autorizadas },
   { id: 'entregadas', label: 'Comidas entregadas', valor: totEnt.value.entregadas },
   { id: 'dif-pa', label: 'Diferencia pedidas − autorizadas', valor: totAut.value.diferencia },
@@ -257,6 +261,12 @@ async function bajarCsv(tipo) {
     await descargarCsv(tipo, aplicados.value, criterio(grupo.value))
     avisos.exito('Archivo CSV descargado.')
   } catch (e) {
+    if (e?.status === 401) {
+      // Token vencido: igual que apiFetch, se cierra la sesión y se va al login
+      try { await logout() } catch { /* el cierre local alcanza */ }
+      router.push({ name: 'login' })
+      return
+    }
     notifyApiError(e)
   }
 }
@@ -276,9 +286,6 @@ onMounted(async () => {
 <template>
   <section class="card rep-card">
     <h2>Reportes y estadísticas</h2>
-    <p class="is-muted">
-      Consultá los pedidos, autorizaciones y entregas de comidas. 
-    </p>
 
     <form class="rep-filtros" novalidate @submit.prevent="aplicar">
       <div class="rep-campo">
@@ -373,6 +380,7 @@ onMounted(async () => {
         <GraficoReporte
           tipo="barras"
           titulo="Pedidas, autorizadas y entregadas"
+          columna-etiqueta="Etapa"
           descripcion="Comparación del total de comidas en cada etapa. El detalle está en las tablas."
           :etiquetas="graficoComparacion.etiquetas"
           :series="graficoComparacion.series"
@@ -380,6 +388,7 @@ onMounted(async () => {
         <GraficoReporte
           tipo="dona"
           titulo="Distribución de comidas por sector"
+          columna-etiqueta="Sector"
           descripcion="Comidas pedidas por sector; los residentes figuran como sector Residentes."
           :etiquetas="graficoSector.etiquetas"
           :series="graficoSector.series"
@@ -387,6 +396,7 @@ onMounted(async () => {
         <GraficoReporte
           tipo="dona"
           titulo="Distribución por tipo de menú"
+          columna-etiqueta="Tipo de menú"
           descripcion="Comidas pedidas por tipo de menú."
           :etiquetas="graficoMenu.etiquetas"
           :series="graficoMenu.series"
@@ -394,6 +404,7 @@ onMounted(async () => {
         <GraficoReporte
           tipo="linea"
           :titulo="`Evolución en el período (por ${granularidad})`"
+          columna-etiqueta="Período"
           descripcion="Pedidas, autorizadas y entregadas a lo largo del período seleccionado."
           :etiquetas="graficoEvolucion.etiquetas"
           :series="graficoEvolucion.series"
@@ -416,6 +427,7 @@ onMounted(async () => {
           v-for="p in PERIODOS" :key="p.id" type="button" class="btn btn--sm"
           :class="granularidad === p.id ? 'btn-primary' : 'btn-secondary'"
           :aria-pressed="granularidad === p.id"
+          :disabled="cambiandoPeriodo || cargando"
           @click="cambiarGranularidad(p.id)"
         >{{ p.label }}</button>
       </div>
@@ -429,7 +441,6 @@ onMounted(async () => {
         :descargando="bajandoAut"
         @descargar="csvAutorizaciones"
       />
-
       <TablaResumen
         titulo="Autorizadas y entregadas"
         :etiqueta-columna="columnaPrimera"
