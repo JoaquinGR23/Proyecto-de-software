@@ -47,7 +47,7 @@ export const entregaService = {
 
   // Lista sectores activos para el filtro de retiro por sector
  listarSectores() {
-    return apiFetch('/sectors?estado=activo&per_page=100')
+    return apiFetch('/sectors?estado=activo&per_page=25')
   },
 
   // Obtiene horarios de comidas configurados
