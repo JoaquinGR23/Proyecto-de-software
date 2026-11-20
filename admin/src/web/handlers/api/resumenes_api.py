@@ -57,14 +57,29 @@ def api_resumen_pedidos():
 @token_requerido
 @api_permission_required('pedidos', 'autorizar')
 def api_resumen_autorizaciones():
-    """Resumen de comidas pedidas vs. autorizadas, con la diferencia (Servicio de Alimentación)."""
+    """Resumen de comidas pedidas vs. autorizadas, con la diferencia (Servicio de Alimentación).
+
+    Parámetro opcional 'medidas' (lista separada por comas): limita las columnas del CSV.
+    Sin él se exportan todas.
+    """
     formato, error = validar_exportacion()
     if error is not None:
         return error
+
+    medidas = MEDIDAS_AUTORIZACIONES
+    if request.args.get("medidas"):
+        pedidas = tuple(m.strip() for m in request.args["medidas"].split(",") if m.strip())
+        invalidas = [m for m in pedidas if m not in MEDIDAS_AUTORIZACIONES]
+        if invalidas or not pedidas:
+            return api_error(400, "Parámetros inválidos", errors={
+                "medidas": f"Permitidas: {', '.join(MEDIDAS_AUTORIZACIONES)}."
+            })
+        medidas = pedidas
+
     resultado, errores = resumen_de_autorizaciones(request.args)
     if errores:
         return api_error(400, "Parámetros inválidos", errors=errores)
-    return _responder(resultado, formato, MEDIDAS_AUTORIZACIONES, "resumen_autorizaciones")
+    return _responder(resultado, formato, medidas, "resumen_autorizaciones")
 
 
 @resumenes_api_bp.route('/summaries/deliveries', methods=['GET'])

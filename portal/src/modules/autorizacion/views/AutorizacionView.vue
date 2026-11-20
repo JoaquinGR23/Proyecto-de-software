@@ -13,7 +13,7 @@ import { formatDate } from '@/shared/formatDate'
 import { notifyApiError } from '@/shared/notifyApiError'
 import { useAvisosStore } from '@/stores/avisos'
 import { useAsyncAction } from '@/shared/useAsyncAction'
-import { descargarComidasAutorizadasCsv } from '../services/exportacionAutorizacionesService'
+import { descargarComidasAutorizadasCsv, descargarTotalesCsv } from '../services/exportacionAutorizacionesService'
 
 import AutorizacionTabla from '../components/AutorizacionTabla.vue'
 
@@ -308,8 +308,19 @@ const { run: exportarDetalle, loading: exportando } = useAsyncAction(async () =>
     await descargarComidasAutorizadasCsv(f)
     avisos.exito('Se descargó el listado de personas autorizadas.')
   } catch (e) {
-    console.error('Exportar CSV:', e) // temporal: muestra en la consola el error real (sacalo cuando funcione)
     notifyApiError(e, { onRetry: exportarDetalle })
+  }
+})
+
+/* ───────────────────────── Exportación CSV de totales ───────────────────────── */
+// Lo genera el backend (GET /summaries/authorizations?formato=csv) con el mismo agrupamiento, período y
+// filtros que la tabla "Totales agrupados" (`filtrosServidor.grupos` omite el filtro de la dimensión agrupada).
+const { run: exportarTotales, loading: exportandoTotales } = useAsyncAction(async () => {
+  try {
+    await descargarTotalesCsv(filtrosServidor.value.grupos, agruparPor.value)
+    avisos.exito(`Se descargaron los totales por ${etiquetaGrupo.value.toLowerCase()}.`)
+  } catch (e) {
+    notifyApiError(e, { onRetry: exportarTotales })
   }
 })
 </script>
@@ -460,6 +471,12 @@ const { run: exportarDetalle, loading: exportando } = useAsyncAction(async () =>
               {{ o.label }}
             </button>
           </div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <button type="button" class="btn btn-secondary" :disabled="!grupos.length || exportandoTotales" @click="exportarTotales">
+            {{ exportandoTotales ? 'Exportando…' : `Exportar totales por ${etiquetaGrupo.toLowerCase()} (CSV)` }}
+          </button>
         </div>
 
         <div v-if="grupos.length" class="table-scroll">
