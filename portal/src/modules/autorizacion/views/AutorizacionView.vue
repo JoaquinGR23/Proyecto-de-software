@@ -253,27 +253,16 @@ const leyendaAlcance = computed(() => {
 const etiquetaGrupo = computed(() => AGRUPACIONES.find((a) => a.id === agruparPor.value)?.label ?? 'Grupo')
 const grupos = computed(() => {
   const m = new Map()
-  const dim = agruparPor.value
   const nuevoGrupo = (etiqueta, orden) => ({ etiqueta, orden, pedidas: 0, autorizadas: 0 })
   const ordenComida = (c) => (COMIDAS.includes(c) ? String(COMIDAS.indexOf(c)) : `9${c}`)
 
-  // Se parte de todos los valores de la dimensión en 0, para que aparezcan aunque no tengan pedidos.
-  // Por fecha se precargan los días del período: uno en vista diaria, siete en la semanal.
-  if (dim === 'fecha') {
-    for (let d = rango.value[0]; d <= rango.value[1]; d = addDays(d, 1)) {
-      m.set(formatDate(d), nuevoGrupo(formatDate(d), d))
-    }
-  }
-  if (dim === 'sector') sectores.value.forEach((s) => m.set(s.nombre, nuevoGrupo(s.nombre, s.nombre)))
-  if (dim === 'comida') COMIDAS.forEach((c) => m.set(COMIDA_LABEL[c], nuevoGrupo(COMIDA_LABEL[c], ordenComida(c))))
-  if (dim === 'menu') tiposMenu.value.forEach((t) => m.set(t.nombre, nuevoGrupo(t.nombre, t.nombre)))
-
+  // Solo se listan los valores que tienen pedidos (igual que el CSV del backend).
   for (const p of pedidosParaGrupos.value) {
     for (const [comida, porMenu] of Object.entries(p.totalesPedidos)) {
       for (const [menu, cant] of Object.entries(porMenu)) {
         if (!cant) continue
         const etiqueta = { sector: nombreSector(p.sectorId), fecha: formatDate(p.fecha), comida: COMIDA_LABEL[comida] ?? comida, menu: nombreMenu(menu) }[agruparPor.value]
-        const orden = dim === 'fecha' ? p.fecha : dim === 'comida' ? ordenComida(comida) : etiqueta
+        const orden = agruparPor.value === 'fecha' ? p.fecha : agruparPor.value === 'comida' ? ordenComida(comida) : etiqueta
 
         const cantAut = p.totalesAutorizados?.[comida]?.[menu] ?? 0
         const g = m.get(etiqueta) || nuevoGrupo(etiqueta, orden)
