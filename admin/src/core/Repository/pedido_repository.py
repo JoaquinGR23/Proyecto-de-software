@@ -38,16 +38,22 @@ def actualizar_pedido(id: int, **campos) -> Pedido | None:
     db.session.commit()
     return pedido
 
-
-def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=None, tipo_comida=None, person_id=None, solo_pendientes=False):
+def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=None, tipo_comida=None,
+                                person_id=None, solo_pendientes=False,
+                                fecha_desde=None, fecha_hasta=None, tipo_menu_id=None,
+                                condicion=None):
     """Consulta las comidas autorizadas aplicando los filtros recibidos.
 
     Exige al menos un filtro (person_id alcanza por sí solo). Devuelve
     (exito, mensaje_error, resultados), donde cada resultado es una tupla
     (detalle, pedido, persona, sector, tipo_menu, detalle_entrega).
+
+    fecha_desde, fecha_hasta, tipo_menu_id y condicion son opcionales y van al final de la firma,
+    así que quien ya llama a esta función no se ve afectado.
     """
     # Si viene person_id, no exigimos otros filtros de búsqueda
-    if not any([fecha, dni, nombre, sector_id, tipo_comida, person_id]):
+    if not any([fecha, dni, nombre, sector_id, tipo_comida, person_id,
+                fecha_desde, fecha_hasta, tipo_menu_id, condicion]):
         return False, "Debe especificar al menos un filtro de búsqueda.", []
 
     query = db.session.query(DetallePedido, Pedido, Personal, Sectores, TipoMenu, DetalleEntrega)\
@@ -58,7 +64,7 @@ def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=Non
         .outerjoin(DetalleEntrega, DetalleEntrega.detalle_pedido_id == DetallePedido.id)\
         .filter(DetallePedido.autorizado == True)\
         .filter(Pedido.estado == EstadoPedido.autorizado.value)
-    
+
     if solo_pendientes:
         query = query.filter(DetalleEntrega.id.is_(None))
 
@@ -73,26 +79,38 @@ def obtener_comidas_autorizadas(fecha=None, dni=None, nombre=None, sector_id=Non
             except ValueError:
                 return False, "Formato de fecha inválido. Use YYYY-MM-DD.", []
         query = query.filter(Pedido.fecha == fecha)
-        
+
+    # Rango de fechas (inclusive). Llegan ya validadas y como date desde la capa de la API.
+    if fecha_desde:
+        query = query.filter(Pedido.fecha >= fecha_desde)
+    if fecha_hasta:
+        query = query.filter(Pedido.fecha <= fecha_hasta)
+
     if dni:
         dni_clean = str(dni).strip()
         query = query.filter(Personal.dni == dni_clean)
-        
+
     if nombre:
         filtro_nombre = f"%{nombre}%"
         query = query.filter(
             (Personal.nombre.ilike(filtro_nombre)) | (Personal.apellido.ilike(filtro_nombre))
         )
-        
+
     if sector_id:
         query = query.filter(Pedido.sector_id == sector_id)
-        
+
     if tipo_comida:
         query = query.filter(DetallePedido.tipo_comida.ilike(f"%{tipo_comida.strip()}%"))
 
+    if tipo_menu_id:
+        query = query.filter(DetallePedido.tipo_menu_id == tipo_menu_id)
+
+    if condicion:
+        # Igualdad sin distinguir mayúsculas (ilike sin comodines); los acentos sí cuentan.
+        query = query.filter(DetallePedido.condicion.ilike(condicion.strip()))
+
     resultados = query.all()
     return True, None, resultados
-
 
 def obtener_pedido_por_id(id: int) -> Pedido | None:
     """Devuelve un pedido por su ID, o None si no existe."""

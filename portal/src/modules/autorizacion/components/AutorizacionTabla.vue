@@ -10,9 +10,10 @@ const props = defineProps({
   sectores: { type: Array, default: () => [] },
   hoy: { type: String, required: true },
   porPagina: { type: Number, default: 10 },
+  exportando: { type: Boolean, default: false },
 })
 
-defineEmits(['abrir-detalle'])
+defineEmits(['abrir-detalle', 'exportar'])
 
 const ESTADO_LABEL = { confirmado: 'Pendiente', autorizado: 'Autorizado', rechazado: 'Rechazado' }
 const ESTADO_BADGE = { confirmado: 'badge--accent', autorizado: 'badge--success', rechazado: 'badge--danger' }
@@ -37,8 +38,16 @@ watch(
 
 <template>
   <section class="card" style="margin-bottom: 18px;">
-    <header class="encabezado">
+    <header class="encabezado tabla-header-acciones">
       <h2>Pedidos del período</h2>
+      <button
+        type="button"
+        class="btn btn-secondary btn--sm"
+        :disabled="exportando || !filas.length"
+        @click="$emit('exportar')"
+      >
+        {{ exportando ? 'Exportando…' : 'Exportar personas autorizadas (CSV)' }}
+      </button>
     </header>
 
     <EstadoVacio v-if="!filas.length">No hay pedidos para este período y estos filtros.</EstadoVacio>
@@ -77,3 +86,13 @@ watch(
     </template>
   </section>
 </template>
+
+<style scoped>
+.tabla-header-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+</style>

@@ -11,6 +11,9 @@ import { api } from '../services/Autorizacionapi' // TODO: ajustar la ruta segú
 import { aIso } from '@/utils/fechas'
 import { formatDate } from '@/shared/formatDate'
 import { notifyApiError } from '@/shared/notifyApiError'
+import { useAvisosStore } from '@/stores/avisos'
+import { useAsyncAction } from '@/shared/useAsyncAction'
+import { descargarComidasAutorizadasCsv } from '../services/exportacionAutorizacionesService'
 
 import AutorizacionTabla from '../components/AutorizacionTabla.vue'
 
@@ -41,6 +44,7 @@ const DIAS_CORTOS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const route = useRoute()
 const router = useRouter()
 const store = useAutorizacionStore()
+const avisos = useAvisosStore()
 const { pedidos, pedidosGrupos, perPage, sectores, tiposMenu, cargando } = storeToRefs(store)
 
 const nombreSector = (id) => sectores.value.find((x) => String(x.id) === String(id))?.nombre ?? `Sector ${id}`
@@ -295,6 +299,19 @@ const totalesAgrupados = computed(() =>
 function abrirDetalle(id) {
   router.push({ name: 'autorizacion-detalle', params: { id } })
 }
+
+/* ───────────────────────── Exportación CSV ───────────────────────── */
+// Personas autorizadas del período que se está viendo, con los mismos filtros que la tabla.
+const { run: exportarDetalle, loading: exportando } = useAsyncAction(async () => {
+  const f = filtrosServidor.value.tabla
+  try {
+    await descargarComidasAutorizadasCsv(f)
+    avisos.exito('Se descargó el listado de personas autorizadas.')
+  } catch (e) {
+    console.error('Exportar CSV:', e) // temporal: muestra en la consola el error real (sacalo cuando funcione)
+    notifyApiError(e, { onRetry: exportarDetalle })
+  }
+})
 </script>
 
 <template>
@@ -426,7 +443,9 @@ function abrirDetalle(id) {
         :sectores="sectores"
         :hoy="hoy"
         :por-pagina="perPage"
+        :exportando="exportando"
         @abrir-detalle="abrirDetalle"
+        @exportar="exportarDetalle"
       />
 
       <!-- ═════════════ TOTALES AGRUPADOS ═════════════ -->

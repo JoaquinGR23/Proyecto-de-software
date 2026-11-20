@@ -20,8 +20,8 @@ def comidas_autorizadas_por_persona(filtros: dict) -> list:
     pedido (no de la ficha de la persona): así los residentes aparecen en el
     sector Residentes. Solo cuenta comidas autorizadas de pedidos autorizados.
 
-    Filtros: fecha_desde, fecha_hasta, dni, nombre, sector_id, tipo_comida y
-    solo_pendientes (True: solo las comidas todavía no entregadas).
+    Filtros: fecha_desde, fecha_hasta, dni, nombre, sector_id, tipo_comida,
+    tipo_menu_id, condicion y solo_pendientes (True: solo las comidas todavía no entregadas).
     """
     columnas_comida = [
         func.count().filter(DetallePedido.tipo_comida == comida).label(comida)
@@ -60,6 +60,10 @@ def comidas_autorizadas_por_persona(filtros: dict) -> list:
         consulta = consulta.where(Pedido.sector_id == filtros["sector_id"])
     if filtros.get("tipo_comida"):
         consulta = consulta.where(DetallePedido.tipo_comida == filtros["tipo_comida"])
+    if filtros.get("tipo_menu_id"):
+        consulta = consulta.where(DetallePedido.tipo_menu_id == filtros["tipo_menu_id"])
+    if filtros.get("condicion"):
+        consulta = consulta.where(DetallePedido.condicion.ilike(filtros["condicion"]))
 
     consulta = consulta.group_by(
         Personal.id, Personal.apellido, Personal.nombre, Personal.dni, Sectores.nombre, TipoMenu.nombre
