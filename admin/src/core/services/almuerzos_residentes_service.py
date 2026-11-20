@@ -1,5 +1,8 @@
+"""Servicio de almuerzos de residentes: genera solicitudes de almuerzo ya autorizadas."""
 import logging
 from datetime import date, timedelta
+
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from src.core.models.detalle_pedido import DetallePedido
 from src.core.models.enums import TipoComida
@@ -72,7 +75,9 @@ def generar_almuerzos_residentes(datos, usuario_id):
     (si ese pedido ya existe, solo se agregan los residentes que faltan) y no
     consumen cupos. Se omite a quienes ya tengan almuerzo ese día, en otro
     sector o ya generado. Devuelve (resultado, errores); errores es un dict
-    por campo si la entrada es inválida (400).
+    por campo si la entrada es inválida (400). Si la base falla al guardar,
+    errores trae "conflicto" (409: otro usuario tocó los mismos pedidos) o
+    "error_guardado" (500); el repositorio ya deshizo la transacción.
     """
     entrada, errores = _validar_entrada(datos)
     if errores:
@@ -117,7 +122,16 @@ def generar_almuerzos_residentes(datos, usuario_id):
         generados += len(nuevos)
         lotes.append((fecha, pedido, nuevos))
 
-    repo.guardar_almuerzos(sector.id, usuario_id, lotes)
+    try:
+        repo.guardar_almuerzos(sector.id, usuario_id, lotes)
+    except IntegrityError:
+        logger.warning("Conflicto al generar almuerzos de residentes rango=%s..%s", desde, hasta, exc_info=True)
+        return None, {
+            "conflicto": "Los pedidos de Residentes cambiaron mientras se generaban los almuerzos. Volvé a intentarlo."
+        }
+    except SQLAlchemyError:
+        logger.exception("Error al guardar los almuerzos de residentes rango=%s..%s", desde, hasta)
+        return None, {"error_guardado": "No se pudieron guardar los almuerzos de residentes. Intentá nuevamente."}
     logger.info(
         "Almuerzos de residentes: usuario=%s rango=%s..%s generados=%s omitidos=%s",
         usuario_id, desde, hasta, generados, len(omitidos),
