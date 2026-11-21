@@ -1440,7 +1440,7 @@ def swagger_spec():
                             "in": "query",
                             "required": False,
                             "schema": {"type": "string", "format": "date"},
-                            "description": "Fecha a consultar en formato YYYY-MM-DD. No se combina con el rango fecha_desde/fecha_hasta."
+                            "description": "Fecha a consultar en formato YYYY-MM-DD. "
                         },
                         {
                             "name": "dni",
@@ -1475,35 +1475,34 @@ def swagger_spec():
                             "in": "query",
                             "required": False,
                             "schema": {"type": "integer"},
-                            "description": "ID del tipo de menú (ver GET /api/v1/menu-types)"
+                            "description": "ID del tipo de menú "
                         },
                         {
                             "name": "condicion",
                             "in": "query",
                             "required": False,
                             "schema": {"type": "string"},
-                            "description": "Condición de la solicitud (p. ej. Regular, Excepción). No distingue mayúsculas, pero sí acentos."
+                            "description": "Condición de la solicitud (p. ej. Regular, Excepción). "
                         },
                         {
                             "name": "formato",
                             "in": "query",
                             "required": False,
                             "schema": {"type": "string", "enum": ["json", "csv"]},
-                            "description": "Con csv devuelve el listado completo, sin paginación, como archivo CSV: una fila por persona (y sector) con apellido y nombre, DNI, sector, desayuno, almuerzo, merienda, cena (cantidad de comidas autorizadas en el rango) y tipo de menú. Solo Servicio de Alimentación; exige fecha_desde y fecha_hasta. Aplica los filtros dni, nombre, sector, tipo_comida, tipo_menu_id y condicion."
                         },
                         {
                             "name": "fecha_desde",
                             "in": "query",
                             "required": False,
                             "schema": {"type": "string", "format": "date"},
-                            "description": "Inicio del rango (YYYY-MM-DD), inclusive. Obligatorio con formato=csv. En el listado JSON se envía junto con fecha_hasta."
+                            "description": "Inicio del rango (YYYY-MM-DD) "
                         },
                         {
                             "name": "fecha_hasta",
                             "in": "query",
                             "required": False,
                             "schema": {"type": "string", "format": "date"},
-                            "description": "Fin del rango (YYYY-MM-DD), inclusive; no puede ser anterior a fecha_desde. Obligatorio con formato=csv. En el listado JSON se envía junto con fecha_desde."
+                            "description": "Fin del rango (YYYY-MM-DD) "
                         }
                     ],
                     "responses": {
@@ -1794,7 +1793,6 @@ def swagger_spec():
                 "post": {
                     "tags": ["Autorizaciones (Servicio de Alimentación)"],
                     "summary": "Generar los almuerzos autorizados de los residentes (Servicio de Alimentación)",
-                    "description": "Genera una solicitud de almuerzo ya autorizada por cada Residente activo y cada fecha del rango, en el pedido de esa fecha del sector Residentes (si el pedido ya existe, solo agrega los residentes que faltan). No consume cupos. Omite, con el motivo, a quienes ya tienen almuerzo ese día en otro sector o ya generado. Registra el usuario, la fecha y la hora de la operación. Todo se guarda en una sola transacción.",
                     "requestBody": {
                         "required": True,
                         "content": {
@@ -1872,10 +1870,10 @@ def swagger_spec():
                          "description": "Estado del pedido al que pertenecen las comidas."},
                         {"name": "condicion", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["regular", "excepcion", "todas"]},
-                         "description": "Filtra por condición de la solicitud. Los almuerzos de residentes no son Regular ni Excepción: solo aparecen con todas (o sin el filtro)."},
+                         "description": "Filtra por condición de la solicitud. "},
                         {"name": "formato", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["json", "csv"]},
-                         "description": "Con csv devuelve el mismo resultado como archivo CSV (UTF-8, separador coma, mismos totales y agrupamientos que el JSON). Exige fecha_desde y fecha_hasta, y rol Servicio de Alimentación."},
+                         "description":""},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
                          "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"}
                     ],
@@ -1903,10 +1901,10 @@ def swagger_spec():
                          "description": "Estado del pedido al que pertenecen las comidas."},
                         {"name": "condicion", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["regular", "excepcion", "todas"]},
-                         "description": "Filtra por condición de la solicitud. Los almuerzos de residentes no son Regular ni Excepción: solo aparecen con todas (o sin el filtro)."},
+                         "description": "Filtra por condición de la solicitud. "},
                         {"name": "formato", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["json", "csv"]},
-                         "description": "Con csv devuelve el mismo resultado como archivo CSV (UTF-8, separador coma, mismos totales y agrupamientos que el JSON). Exige fecha_desde y fecha_hasta, y rol Servicio de Alimentación."},
+                         "description": ""},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
                          "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"},
                         {"name": "medidas", "in": "query", "required": False, "schema": {"type": "string"},
@@ -1936,10 +1934,10 @@ def swagger_spec():
                          "description": "Estado del pedido al que pertenecen las comidas."},
                         {"name": "condicion", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["regular", "excepcion", "todas"]},
-                         "description": "Filtra por condición de la solicitud. Los almuerzos de residentes no son Regular ni Excepción: solo aparecen con todas (o sin el filtro)."},
+                         "description": "Filtra por condición de la solicitud. "},
                         {"name": "formato", "in": "query", "required": False,
                          "schema": {"type": "string", "enum": ["json", "csv"]},
-                         "description": "Con csv devuelve el mismo resultado como archivo CSV (UTF-8, separador coma, mismos totales y agrupamientos que el JSON). Exige fecha_desde y fecha_hasta, y rol Servicio de Alimentación."},
+                         "description": ""},
                         {"name": "agrupar_por", "in": "query", "required": False, "schema": {"type": "string"},
                          "description": "Lista separada por comas: dia | semana | mes (solo uno), sector, comida, tipo_menu, condicion. Ej: semana,comida"}
                     ],
