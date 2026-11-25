@@ -209,7 +209,6 @@ const { run: ejecutarBusqueda, loading: buscando } = useAsyncAction(async () => 
   limpiarErrores()
   const params = {
     fecha: fechaHoy.value,
-    tipo_comida: comidaActual.value,
   }
 
   if (modoBusqueda.value === 'dni') {
@@ -230,6 +229,7 @@ const { run: ejecutarBusqueda, loading: buscando } = useAsyncAction(async () => 
       return
     }
     params.sector = sectorSeleccionado.value
+    params.tipo_comida = comidaActual.value
     params.solo_pendientes = true
   }
 
