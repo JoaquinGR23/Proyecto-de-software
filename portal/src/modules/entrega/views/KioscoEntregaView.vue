@@ -460,6 +460,14 @@ const { run: abrirModalResumen, loading: cargandoResumen } = useAsyncAction(asyn
   }
 })
 
+const nombreSectorBuscado = computed(() => {
+  if (modoBusqueda.value !== 'sector' || !sectorSeleccionado.value) return null
+  const encontrado = sectores.value.find(
+    (s) => String(s.id) === String(sectorSeleccionado.value)
+  )
+  return encontrado ? encontrado.nombre : null
+})
+
 async function cerrarSesion() {
   await logout()
   router.push({ name: 'login' })
@@ -670,8 +678,20 @@ onUnmounted(() => {
           >
             <div class="persona-datos">
               <strong>{{ grupo.persona.nombre_completo }}</strong>
-              <span>{{ grupo.persona.sector }} · DNI {{ grupo.persona.dni }}</span>
+              <span>
+                <template v-if="nombreSectorBuscado">
+                  {{ nombreSectorBuscado }}
+                  <span v-if="grupo.persona.sector !== nombreSectorBuscado" style="color: #64748b; font-size: 0.9em;">
+                    (Origen: {{ grupo.persona.sector }})
+                  </span>
+                </template>
+                <template v-else>
+                  {{ grupo.persona.sector }}
+                </template>
+                · DNI {{ grupo.persona.dni }}
+              </span>
             </div>
+
 
             <div class="persona-badges">
               <span v-if="!grupo.comidas[comidaActual]" class="badge-estado estado-no-autorizada">
