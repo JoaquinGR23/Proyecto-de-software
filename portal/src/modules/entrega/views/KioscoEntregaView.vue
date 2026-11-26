@@ -205,6 +205,7 @@ function agruparPorPersona(filas) {
         tipo_menu: item.comida.tipo_menu,
         condicion: item.comida.condicion,
         entregado: item.entregado,
+        sector_pedido: item.sector_pedido,
       }
     }
   }
@@ -679,9 +680,12 @@ onUnmounted(() => {
             <div class="persona-datos">
               <strong>{{ grupo.persona.nombre_completo }}</strong>
               <span>
-                <template v-if="nombreSectorBuscado">
-                  {{ nombreSectorBuscado }}
-                  <span v-if="grupo.persona.sector !== nombreSectorBuscado" style="color: #64748b; font-size: 0.9em;">
+                <template v-if="grupo.comidas[comidaActual]?.sector_pedido || nombreSectorBuscado">
+                  {{ grupo.comidas[comidaActual]?.sector_pedido || nombreSectorBuscado }}
+                  <span
+                    v-if="grupo.persona.sector !== (grupo.comidas[comidaActual]?.sector_pedido || nombreSectorBuscado)"
+                    style="color: #64748b; font-size: 0.9em;"
+                  >
                     (Origen: {{ grupo.persona.sector }})
                   </span>
                 </template>
@@ -689,9 +693,14 @@ onUnmounted(() => {
                   {{ grupo.persona.sector }}
                 </template>
                 · DNI {{ grupo.persona.dni }}
+                <strong
+                  v-if="['excepcion', 'excepción'].includes(grupo.comidas[comidaActual]?.condicion?.toLowerCase())"
+                  style="color: #b45309; background: #fef3c7; padding: 2px 6px; border-radius: 4px; margin-left: 6px; font-size: 0.8em;"
+                >
+                  ⚠️ Excepción
+                </strong>
               </span>
             </div>
-
 
             <div class="persona-badges">
               <span v-if="!grupo.comidas[comidaActual]" class="badge-estado estado-no-autorizada">

@@ -134,6 +134,7 @@ def consultar_comidas_autorizadas_api():
             "detalle_id": detalle.id,
             "pedido_id": pedido.id,
             "fecha": pedido.fecha.isoformat(),
+            "sector_pedido": pedido.sector.nombre if getattr(pedido, "sector", None) else f"Sector {pedido.sector_id}",
             "persona": {
                 "id": persona.id,
                 "dni": persona.dni,
