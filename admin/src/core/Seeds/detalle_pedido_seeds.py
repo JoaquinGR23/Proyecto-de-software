@@ -15,8 +15,9 @@ def run():
         ana = obtener_personal_por_dni("30111222")
         luis = obtener_personal_por_dni("30333444")
         marta = obtener_personal_por_dni("30555666")
+        carlos = obtener_personal_por_dni("30777888")
 
-        if not (ana and luis and marta):
+        if not (ana and luis and marta and carlos):
             return
 
         detalles = [
@@ -43,6 +44,16 @@ def run():
              "tipo_menu_id": marta.tipo_menu_id, "condicion": Condicion.excepcion.value, "autorizado": False},
             {"pedido_id": pedido.id, "persona_id": marta.id, "tipo_comida": TipoComida.merienda.value,
              "tipo_menu_id": marta.tipo_menu_id, "condicion": Condicion.regular.value, "autorizado": True},
+
+            # CARLOS (30777888): EXCEPCIONES AUTORIZADAS en los 4 turnos (para demostrar excepción aprobada)
+            {"pedido_id": pedido.id, "persona_id": carlos.id, "tipo_comida": TipoComida.desayuno.value,
+             "tipo_menu_id": carlos.tipo_menu_id, "condicion": Condicion.excepcion.value, "autorizado": True},
+            {"pedido_id": pedido.id, "persona_id": carlos.id, "tipo_comida": TipoComida.almuerzo.value,
+             "tipo_menu_id": carlos.tipo_menu_id, "condicion": Condicion.excepcion.value, "autorizado": True},
+            {"pedido_id": pedido.id, "persona_id": carlos.id, "tipo_comida": TipoComida.merienda.value,
+             "tipo_menu_id": carlos.tipo_menu_id, "condicion": Condicion.excepcion.value, "autorizado": True},
+            {"pedido_id": pedido.id, "persona_id": carlos.id, "tipo_comida": TipoComida.cena.value,
+             "tipo_menu_id": carlos.tipo_menu_id, "condicion": Condicion.excepcion.value, "autorizado": True},
         ]
 
         for d in detalles:
