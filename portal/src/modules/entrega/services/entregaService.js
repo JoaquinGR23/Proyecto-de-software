@@ -55,7 +55,7 @@ export const entregaService = {
     return apiFetch('/configuration')
   },
 
-  // Verifica estado de conexión con la API (con fallback si /health aún no existe)
+  // Verifica estado de conexión con la API 
   async verificarHealth() {
     return apiFetch('/status')
   },

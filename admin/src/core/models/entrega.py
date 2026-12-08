@@ -2,11 +2,16 @@ from src.core.models.personal import Personal
 from src.core.database import Base
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey, DateTime, String
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from src.core.models.detalle_entrega import DetalleEntrega
+
+def ahora_argentina():
+    """Devuelve la fecha y hora actual en la zona horaria de Argentina (UTC-3)."""
+    tz_arg = timezone(timedelta(hours=-3))
+    return datetime.now(tz_arg).replace(tzinfo=None)
 class Entrega(Base):
     """Modelo para representar las entregas de pedidos."""
     __tablename__ = "entregas"
@@ -21,7 +26,7 @@ class Entrega(Base):
     responsable_nombre: Mapped[str | None] = mapped_column(String(100), nullable=True)
     responsable_apellido: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # Registro de auditoría temporal automático
-    entregado_en: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    entregado_en: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=ahora_argentina)
     # Relación con los detalles de entrega
     detalles_entrega: Mapped[list["DetalleEntrega"]] = relationship(lazy="joined")
     

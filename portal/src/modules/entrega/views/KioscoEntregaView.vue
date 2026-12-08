@@ -35,6 +35,9 @@ let relojInterval = null
 
 const COMIDAS = ['desayuno', 'almuerzo', 'merienda', 'cena']
 const comidaActual = ref('almuerzo')
+const turnoDelReloj = ref('almuerzo') // Para mostrar el turno según la hora actual, aunque no se use para filtrar
+
+let configHorarios = null
 
 const sinConexion = ref(false)
 let healthInterval = null
@@ -108,6 +111,10 @@ const entregaIndividualPendiente = ref(null)
 function abrirConfirmacionIndividual(persona, comidaObj) {
   reiniciarInactividad()
   if (!comidaObj || comidaObj.entregado) return
+  if (comidaObj.tipo_comida !== turnoDelReloj.value) {
+    avisos.advertencia(`Solo podés entregar viandas del turno actual (${capitalizar(turnoDelReloj.value)}).`)
+    return
+  }
   entregaIndividualPendiente.value = { persona, comida: comidaObj }
 }
 
@@ -198,6 +205,7 @@ function agruparPorPersona(filas) {
         tipo_menu: item.comida.tipo_menu,
         condicion: item.comida.condicion,
         entregado: item.entregado,
+        sector_pedido: item.sector_pedido,
       }
     }
   }
@@ -209,7 +217,6 @@ const { run: ejecutarBusqueda, loading: buscando } = useAsyncAction(async () => 
   limpiarErrores()
   const params = {
     fecha: fechaHoy.value,
-    tipo_comida: comidaActual.value,
   }
 
   if (modoBusqueda.value === 'dni') {
@@ -230,6 +237,7 @@ const { run: ejecutarBusqueda, loading: buscando } = useAsyncAction(async () => 
       return
     }
     params.sector = sectorSeleccionado.value
+    params.tipo_comida = comidaActual.value
     params.solo_pendientes = true
   }
 
@@ -265,6 +273,11 @@ const requiereResponsable = computed(() => personasUnicasEnCarrito.value.length 
 function toggleComidaCarrito(persona, comidaObj) {
   reiniciarInactividad()
   if (!comidaObj || comidaObj.entregado) return
+  
+  if (comidaObj.tipo_comida !== turnoDelReloj.value) {
+    avisos.advertencia(`Solo podés entregar viandas del turno actual (${capitalizar(turnoDelReloj.value)}).`)
+    return
+  }
 
   const idx = carrito.value.findIndex((i) => i.detalle_id === comidaObj.detalle_id)
   if (idx >= 0) {
@@ -448,6 +461,14 @@ const { run: abrirModalResumen, loading: cargandoResumen } = useAsyncAction(asyn
   }
 })
 
+const nombreSectorBuscado = computed(() => {
+  if (modoBusqueda.value !== 'sector' || !sectorSeleccionado.value) return null
+  const encontrado = sectores.value.find(
+    (s) => String(s.id) === String(sectorSeleccionado.value)
+  )
+  return encontrado ? encontrado.nombre : null
+})
+
 async function cerrarSesion() {
   await logout()
   router.push({ name: 'login' })
@@ -467,10 +488,13 @@ onMounted(async () => {
 
   try {
     const resConfig = await entregaService.obtenerConfiguracion()
-    comidaActual.value = detectarComidaConConfig(resConfig?.data || resConfig)
+    configHorarios = resConfig?.data || resConfig
   } catch {
-    comidaActual.value = detectarComidaConConfig(null)
+    configHorarios = null
   }
+
+  turnoDelReloj.value = detectarComidaConConfig(configHorarios)
+  comidaActual.value = turnoDelReloj.value
 
   try {
     const resSectores = await entregaService.listarSectores()
@@ -482,8 +506,10 @@ onMounted(async () => {
   relojInterval = setInterval(() => {
     horaActual.value = obtenerHoraActual()
     fechaHoy.value = obtenerHoyIso()
+    turnoDelReloj.value = detectarComidaConConfig(configHorarios) // <-- Mantiene el turno real actualizado
   }, 1000)
 })
+
 
 onUnmounted(() => {
   clearTimeout(inactivityTimer)
@@ -626,7 +652,12 @@ onUnmounted(() => {
         <div v-else-if="personasEncontradas.length > 0" class="lista-resultados">
           <div v-if="modoBusqueda === 'sector'" class="barra-masiva">
             <span>{{ personasEncontradas.length }} persona(s) con viandas pendientes</span>
-            <button type="button" class="btn-secundario-sm" @click="seleccionarTodasPendientesSector">
+            <button
+              v-if="comidaActual === turnoDelReloj"
+              type="button"
+              class="btn-secundario-sm"
+              @click="seleccionarTodasPendientesSector"
+            >
               Seleccionar todos ({{ capitalizar(comidaActual) }})
             </button>
           </div>
@@ -648,7 +679,27 @@ onUnmounted(() => {
           >
             <div class="persona-datos">
               <strong>{{ grupo.persona.nombre_completo }}</strong>
-              <span>{{ grupo.persona.sector }} · DNI {{ grupo.persona.dni }}</span>
+              <span>
+                <template v-if="grupo.comidas[comidaActual]?.sector_pedido || nombreSectorBuscado">
+                  {{ grupo.comidas[comidaActual]?.sector_pedido || nombreSectorBuscado }}
+                  <span
+                    v-if="grupo.persona.sector !== (grupo.comidas[comidaActual]?.sector_pedido || nombreSectorBuscado)"
+                    style="color: #64748b; font-size: 0.9em;"
+                  >
+                    (Origen: {{ grupo.persona.sector }})
+                  </span>
+                </template>
+                <template v-else>
+                  {{ grupo.persona.sector }}
+                </template>
+                · DNI {{ grupo.persona.dni }}
+                <strong
+                  v-if="['excepcion', 'excepción'].includes(grupo.comidas[comidaActual]?.condicion?.toLowerCase())"
+                  style="color: #b45309; background: #fef3c7; padding: 2px 6px; border-radius: 4px; margin-left: 6px; font-size: 0.8em;"
+                >
+                  ⚠️ Excepción
+                </strong>
+              </span>
             </div>
 
             <div class="persona-badges">
@@ -667,7 +718,7 @@ onUnmounted(() => {
                 </span>
                 <span class="badge-menu">{{ grupo.comidas[comidaActual].tipo_menu }}</span>
                 <button
-                  v-if="tipoRetiro === 'individual' && grupo.comidas[comidaActual] && !grupo.comidas[comidaActual].entregado"
+                  v-if="tipoRetiro === 'individual' && grupo.comidas[comidaActual] && !grupo.comidas[comidaActual].entregado && comidaActual === turnoDelReloj"
                   type="button"
                   class="btn-entregar-directo"
                   :disabled="entregandoDirecto"
