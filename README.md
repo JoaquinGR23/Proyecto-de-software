@@ -18,7 +18,6 @@ El proyecto se divide en dos aplicaciones que trabajan sobre la misma base de da
 ## Links a documentaciones claves
 
 - **Estructura detallada del proyecto**: [sección de este README](#estructura-del-proyecto).
-- **Swagger de la API**: [admin-grupo16.proyecto2026.linti.unlp.edu.ar/docs/](https://admin-grupo16.proyecto2026.linti.unlp.edu.ar/docs/).
 - **Seguridad del token de sesión**: [Almacenamiento del token de sesión (sessionStorage)](#almacenamiento-del-token-de-sesion).
 
 ## Cómo lo desarrollamos
