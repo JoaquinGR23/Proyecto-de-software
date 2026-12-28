@@ -11,3 +11,7 @@ def test_estado_pedido_define_los_tres_estados_del_circuito():
 
 def test_estado_pedido_se_obtiene_a_partir_de_su_valor():
     assert EstadoPedido("autorizado") is EstadoPedido.autorizado
+
+
+def test_tipo_comida_define_las_cuatro_comidas():
+    assert [e.name for e in TipoComida] == ["desayuno", "almuerzo", "merienda", "cena"]
