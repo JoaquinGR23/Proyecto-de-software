@@ -1,0 +1,12 @@
+"""Tests de las conversiones basicas: limpiar_texto, a_entero, parsear_bool y paginacion."""
+
+from src.core.services.validaciones import (
+    a_entero,
+    calcular_total_paginas,
+    limpiar_texto,
+    parsear_bool,
+)
+
+
+def test_limpiar_texto_con_none_devuelve_cadena_vacia():
+    assert limpiar_texto(None) == ""
