@@ -72,3 +72,15 @@ def test_nombre_archivo_usa_el_rango_de_fechas():
     filtros = {"fecha_desde": "2026-11-01", "fecha_hasta": "2026-11-17"}
     nombre = exp.nombre_archivo("resumen_pedidos", filtros)
     assert nombre == "resumen_pedidos_2026-11-01_a_2026-11-17.csv"
+
+
+def test_csv_comidas_autorizadas_arma_las_filas_por_persona():
+    filas = [{
+        "apellido": "Giménez", "nombre": "Joaquín", "dni": "40123456",
+        "sector": "Cocina", "desayuno": 1, "almuerzo": 1, "merienda": 0, "cena": 0,
+        "tipo_menu": "General",
+    }]
+    texto = exp.csv_comidas_autorizadas(filas)
+    assert '"Giménez, Joaquín"' in texto
+    assert "40123456" in texto
+    assert texto.startswith(exp.BOM_UTF8 + "Apellido y nombre,DNI,Sector,Desayuno,Almuerzo,Merienda,Cena,Tipo de menú\r\n")
