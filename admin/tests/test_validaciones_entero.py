@@ -1,0 +1,9 @@
+"""Tests de validacion de enteros y del numero de pagina."""
+
+from src.core.services.validaciones import validar_entero, validar_pagina
+
+
+def test_validar_entero_acepta_un_entero():
+    errores = {}
+    assert validar_entero(errores, "cantidad", 5, "La cantidad") == 5
+    assert errores == {}
