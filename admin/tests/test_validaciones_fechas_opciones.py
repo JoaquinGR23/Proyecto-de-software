@@ -21,3 +21,9 @@ def test_validar_fecha_iso_rechaza_formato_con_barras():
     errores = {}
     validar_fecha_iso(errores, "fecha", "17/11/2026")
     assert errores == {"fecha": "La fecha debe tener formato AAAA-MM-DD."}
+
+
+def test_validar_fecha_iso_rechaza_fechas_que_no_existen():
+    errores = {}
+    validar_fecha_iso(errores, "fecha", "2026-02-30")
+    assert errores == {"fecha": "La fecha debe tener formato AAAA-MM-DD."}
