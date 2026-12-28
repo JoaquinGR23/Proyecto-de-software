@@ -71,3 +71,8 @@ def test_parsear_bool_interpreta_numeros():
 def test_parsear_bool_con_none_devuelve_default():
     assert parsear_bool(None) is False
     assert parsear_bool(None, default=True) is True
+
+
+def test_parsear_bool_con_texto_desconocido_devuelve_default():
+    assert parsear_bool("quizas") is False
+    assert parsear_bool("quizas", default=True) is True
