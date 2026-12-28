@@ -46,3 +46,10 @@ def test_celda_segura_deja_intactos_los_valores_seguros():
     assert exp._celda_segura("Cocina") == "Cocina"
     assert exp._celda_segura(42) == 42
     assert exp._celda_segura("total general") == "total general"
+
+
+def test_a_csv_agrega_bom_utf8_y_saltos_crlf():
+    texto = exp._a_csv(["A", "B"], [[1, "x"]])
+    assert texto.startswith(exp.BOM_UTF8)
+    assert texto.endswith("1,x\r\n")
+    assert texto[1:] == "A,B\r\n1,x\r\n"
