@@ -16,3 +16,10 @@ def test_validar_texto_con_etiqueta_femenina_concuerda_el_articulo():
     errores = {}
     validar_texto(errores, "descripcion", "", "La descripción")
     assert errores == {"descripcion": "La descripción es obligatoria."}
+
+
+def test_validar_texto_opcional_vacio_no_registra_error():
+    errores = {}
+    resultado = validar_texto(errores, "alias", "", "El alias", obligatorio=False)
+    assert resultado is None
+    assert errores == {}
