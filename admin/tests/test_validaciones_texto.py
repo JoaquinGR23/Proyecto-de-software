@@ -102,3 +102,10 @@ def test_validar_email_acepta_hasta_cien_caracteres():
     errores = {}
     assert validar_email(errores, "email", email) == email
     assert errores == {}
+
+
+def test_validar_email_rechaza_mas_de_cien_caracteres():
+    email = "a" * 89 + "@ejemplo.com"
+    errores = {}
+    validar_email(errores, "email", email)
+    assert errores == {"email": "El email no puede superar los 100 caracteres."}
