@@ -22,3 +22,7 @@ def test_limpiar_texto_conserva_espacios_internos():
 
 def test_limpiar_texto_convierte_numeros_a_texto():
     assert limpiar_texto(42) == "42"
+
+
+def test_a_entero_acepta_un_entero():
+    assert a_entero(7) == 7
