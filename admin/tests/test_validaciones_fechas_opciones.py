@@ -77,3 +77,9 @@ def test_validar_opcion_distingue_mayusculas_y_minusculas():
     errores = {}
     validar_opcion(errores, "estado", "Autorizado", {"autorizado"}, "El estado")
     assert "estado" in errores
+
+
+def test_validar_opcion_en_lista_los_valores_permitidos_ordenados():
+    errores = {}
+    validar_opcion(errores, "estado", "x", {"b", "a"}, "El estado")
+    assert errores["estado"] == "El estado inválido: x. Valores permitidos: a, b."
