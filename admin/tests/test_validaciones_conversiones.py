@@ -30,3 +30,7 @@ def test_a_entero_acepta_un_entero():
 
 def test_a_entero_acepta_texto_numerico():
     assert a_entero("12") == 12
+
+
+def test_a_entero_rechaza_texto_no_numerico():
+    assert a_entero("abc") is None
