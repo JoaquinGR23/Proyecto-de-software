@@ -53,3 +53,9 @@ def test_validar_opcion_acepta_un_valor_permitido():
                            {"confirmado", "autorizado"}, "El estado")
     assert valor == "autorizado"
     assert errores == {}
+
+
+def test_validar_opcion_rechaza_un_valor_fuera_de_la_lista():
+    errores = {}
+    validar_opcion(errores, "estado", "pendiente", {"confirmado", "autorizado"}, "El estado")
+    assert errores == {"estado": "El estado inválido: pendiente. Valores permitidos: autorizado, confirmado."}
