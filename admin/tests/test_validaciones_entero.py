@@ -55,3 +55,9 @@ def test_validar_entero_acepta_valores_dentro_del_rango():
     errores = {}
     assert validar_entero(errores, "cantidad", 50, "La cantidad", minimo=1, maximo=100) == 50
     assert errores == {}
+
+
+def test_validar_entero_acepta_el_valor_igual_al_minimo():
+    errores = {}
+    assert validar_entero(errores, "cantidad", 1, "La cantidad", minimo=1) == 1
+    assert errores == {}
