@@ -66,3 +66,8 @@ def test_parsear_bool_interpreta_textos_falsos():
 def test_parsear_bool_interpreta_numeros():
     assert parsear_bool(0) is False
     assert parsear_bool(1) is True
+
+
+def test_parsear_bool_con_none_devuelve_default():
+    assert parsear_bool(None) is False
+    assert parsear_bool(None, default=True) is True
