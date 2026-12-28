@@ -1,6 +1,6 @@
 # Sistema para la gestión del servicio de alimentación (Grupo 16)
 
-> Aplicación web que digitaliza el circuito completo de **solicitud, autorización y entrega de comidas** del Servicio de Alimentación y Dietética del Hospital Interzonal de Agudos Especializado en Pediatría **"Sor María Ludovica"**: reemplaza las planillas en papel por un sistema con pedidos nominados, autorización por persona y comida, kiosco de entrega por DNI y reportes consolidados con exportación a CSV.
+Es una Aplicación web que digitaliza el circuito completo de **solicitud, autorización y entrega de comidas** del Servicio de Alimentación y Dietética del Hospital Interzonal de Agudos Especializado en Pediatría **"Sor María Ludovica"**: reemplaza las planillas en papel por un sistema con pedidos nominados, autorización por persona y comida, kiosco de entrega por DNI y reportes consolidados con exportación a CSV.
 
 El proyecto se divide en dos aplicaciones que trabajan sobre la misma base de datos y la misma API:
 
