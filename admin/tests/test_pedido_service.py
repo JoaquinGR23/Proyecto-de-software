@@ -31,3 +31,11 @@ def test_fechas_excluidas_rechaza_fechas_fuera_del_rango():
     excluidas, mensaje = ps._fechas_excluidas(["2026-12-20"], rango)
     assert excluidas is None
     assert mensaje == "Hay fechas excluidas fuera del rango: 2026-12-20"
+
+
+def test_armar_fechas_pedido_carga_diaria_de_un_dia_futuro(monkeypatch):
+    monkeypatch.setattr(ps, "obtener_horario_corte", lambda: time(0, 0))
+    futura = date.today() + timedelta(days=5)
+    fechas, mensaje = ps.armar_fechas_pedido({"fecha": futura.isoformat()})
+    assert mensaje is None
+    assert fechas == [futura]
