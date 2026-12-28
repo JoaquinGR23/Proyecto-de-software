@@ -7,3 +7,9 @@ def test_validar_entero_acepta_un_entero():
     errores = {}
     assert validar_entero(errores, "cantidad", 5, "La cantidad") == 5
     assert errores == {}
+
+
+def test_validar_entero_acepta_un_texto_numerico():
+    errores = {}
+    assert validar_entero(errores, "cantidad", "12", "La cantidad") == 12
+    assert errores == {}
