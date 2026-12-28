@@ -1,0 +1,11 @@
+"""Tests de validacion de fechas ISO y de opciones permitidas."""
+
+from datetime import date
+
+from src.core.services.validaciones import validar_fecha_iso, validar_opcion
+
+
+def test_validar_fecha_iso_valida_devuelve_una_fecha():
+    errores = {}
+    assert validar_fecha_iso(errores, "fecha", "2026-11-17") == date(2026, 11, 17)
+    assert errores == {}
