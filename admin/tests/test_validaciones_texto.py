@@ -23,3 +23,9 @@ def test_validar_texto_opcional_vacio_no_registra_error():
     resultado = validar_texto(errores, "alias", "", "El alias", obligatorio=False)
     assert resultado is None
     assert errores == {}
+
+
+def test_validar_texto_limpia_los_espacios_y_devuelve_el_texto():
+    errores = {}
+    assert validar_texto(errores, "nombre", "  Cocina  ", "El nombre") == "Cocina"
+    assert errores == {}
