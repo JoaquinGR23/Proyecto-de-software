@@ -85,3 +85,9 @@ def test_validar_pagina_con_cero_registra_error():
     errores = {}
     validar_pagina(errores, "0")
     assert errores == {"page": "El parámetro page debe ser mayor o igual a 1."}
+
+
+def test_validar_pagina_negativa_registra_error():
+    errores = {}
+    validar_pagina(errores, "-2")
+    assert errores == {"page": "El parámetro page debe ser mayor o igual a 1."}
