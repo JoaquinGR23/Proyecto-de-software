@@ -25,3 +25,9 @@ def test_validar_entero_opcional_vacio_no_registra_error():
     errores = {}
     assert validar_entero(errores, "cantidad", None, "La cantidad", obligatorio=False) is None
     assert errores == {}
+
+
+def test_validar_entero_rechaza_texto_no_numerico():
+    errores = {}
+    validar_entero(errores, "cantidad", "muchos", "La cantidad")
+    assert errores == {"cantidad": "La cantidad debe ser un número entero."}
