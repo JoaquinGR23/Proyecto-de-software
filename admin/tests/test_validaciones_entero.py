@@ -19,3 +19,9 @@ def test_validar_entero_obligatorio_vacio_registra_error():
     errores = {}
     validar_entero(errores, "cantidad", "  ", "La cantidad")
     assert errores == {"cantidad": "La cantidad es obligatoria."}
+
+
+def test_validar_entero_opcional_vacio_no_registra_error():
+    errores = {}
+    assert validar_entero(errores, "cantidad", None, "La cantidad", obligatorio=False) is None
+    assert errores == {}
