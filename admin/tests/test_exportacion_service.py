@@ -13,3 +13,9 @@ def test_validar_formato_acepta_csv_con_mayusculas_y_espacios():
     formato, errores = exp.validar_formato({"formato": "  CSV "})
     assert formato == "csv"
     assert errores == {}
+
+
+def test_validar_formato_rechaza_formato_desconocido():
+    formato, errores = exp.validar_formato({"formato": "xml"})
+    assert formato is None
+    assert errores == {"formato": "Formato inválido. Valores permitidos: json, csv."}
