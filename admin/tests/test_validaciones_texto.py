@@ -56,3 +56,10 @@ def test_validar_texto_con_patron_invalido_registra_error_generico():
     validar_texto(errores, "codigo", "abc!!", "El código",
                   patron=re.compile(r"^[A-Z0-9]+$"))
     assert errores == {"codigo": "El código no tiene un formato válido."}
+
+
+def test_validar_texto_permite_personalizar_el_mensaje_de_patron():
+    errores = {}
+    validar_texto(errores, "codigo", "abc", "El código",
+                  patron=re.compile(r"^[A-Z]+$"), msg_patron="Solo mayúsculas.")
+    assert errores == {"codigo": "Solo mayúsculas."}
