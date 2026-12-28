@@ -49,3 +49,9 @@ def test_validar_entero_rechaza_valores_mayores_que_el_maximo():
     errores = {}
     validar_entero(errores, "cantidad", 101, "La cantidad", maximo=100)
     assert errores == {"cantidad": "La cantidad no puede ser mayor a 100."}
+
+
+def test_validar_entero_acepta_valores_dentro_del_rango():
+    errores = {}
+    assert validar_entero(errores, "cantidad", 50, "La cantidad", minimo=1, maximo=100) == 50
+    assert errores == {}
