@@ -9,3 +9,9 @@ def test_validar_fecha_iso_valida_devuelve_una_fecha():
     errores = {}
     assert validar_fecha_iso(errores, "fecha", "2026-11-17") == date(2026, 11, 17)
     assert errores == {}
+
+
+def test_validar_fecha_iso_acepta_espacios_en_los_bordes():
+    errores = {}
+    assert validar_fecha_iso(errores, "fecha", "  2026-11-17  ") == date(2026, 11, 17)
+    assert errores == {}
