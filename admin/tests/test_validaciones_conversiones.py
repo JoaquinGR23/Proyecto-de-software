@@ -46,3 +46,8 @@ def test_a_entero_rechaza_decimales():
 
 def test_a_entero_con_none_devuelve_none():
     assert a_entero(None) is None
+
+
+def test_parsear_bool_acepta_booleanos_nativos():
+    assert parsear_bool(True) is True
+    assert parsear_bool(False) is False
