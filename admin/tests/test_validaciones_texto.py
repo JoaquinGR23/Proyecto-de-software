@@ -29,3 +29,10 @@ def test_validar_texto_limpia_los_espacios_y_devuelve_el_texto():
     errores = {}
     assert validar_texto(errores, "nombre", "  Cocina  ", "El nombre") == "Cocina"
     assert errores == {}
+
+
+def test_validar_texto_rechaza_textos_mas_largos_que_el_maximo():
+    errores = {}
+    resultado = validar_texto(errores, "nombre", "x" * 21, "El nombre", maximo=20)
+    assert resultado is None
+    assert errores == {"nombre": "El nombre no puede superar los 20 caracteres."}
