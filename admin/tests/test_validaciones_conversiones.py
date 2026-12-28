@@ -80,3 +80,7 @@ def test_parsear_bool_con_texto_desconocido_devuelve_default():
 
 def test_calcular_total_paginas_con_division_exacta():
     assert calcular_total_paginas(50, 25) == 2
+
+
+def test_calcular_total_paginas_redondea_hacia_arriba():
+    assert calcular_total_paginas(51, 25) == 3
