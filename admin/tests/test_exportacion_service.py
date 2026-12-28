@@ -53,3 +53,16 @@ def test_a_csv_agrega_bom_utf8_y_saltos_crlf():
     assert texto.startswith(exp.BOM_UTF8)
     assert texto.endswith("1,x\r\n")
     assert texto[1:] == "A,B\r\n1,x\r\n"
+
+
+def test_csv_resumen_agrega_fila_de_total_general():
+    resultado = {
+        "agrupar_por": ["sector"],
+        "data": [{"sector": "Cocina", "pedidas": 10, "autorizadas": 7, "diferencia": 3}],
+        "total_general": {"pedidas": 10, "autorizadas": 7, "diferencia": 3},
+    }
+    texto = exp.csv_resumen(resultado, ("pedidas", "autorizadas", "diferencia"))
+    lineas = texto[len(exp.BOM_UTF8):].split("\r\n")
+    assert lineas[0] == "Sector,Pedidas,Autorizadas,Diferencia"
+    assert lineas[1] == "Cocina,10,7,3"
+    assert lineas[2] == "Total general,10,7,3"
