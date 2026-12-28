@@ -33,3 +33,8 @@ def test_condicion_se_obtiene_a_partir_de_su_valor():
 def test_los_enums_son_miembros_de_enum():
     for miembro in (*EstadoPedido, *TipoComida, *Condicion):
         assert isinstance(miembro, enum.Enum)
+
+
+def test_los_valores_de_estado_pedido_coinciden_con_sus_nombres():
+    for e in EstadoPedido:
+        assert e.value == e.name
