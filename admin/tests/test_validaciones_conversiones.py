@@ -51,3 +51,8 @@ def test_a_entero_con_none_devuelve_none():
 def test_parsear_bool_acepta_booleanos_nativos():
     assert parsear_bool(True) is True
     assert parsear_bool(False) is False
+
+
+def test_parsear_bool_interpreta_textos_verdaderos():
+    for valor in ("true", "1", "si", "sí", "yes", "on"):
+        assert parsear_bool(valor) is True
