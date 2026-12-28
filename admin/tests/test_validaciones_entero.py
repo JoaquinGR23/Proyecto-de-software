@@ -31,3 +31,9 @@ def test_validar_entero_rechaza_texto_no_numerico():
     errores = {}
     validar_entero(errores, "cantidad", "muchos", "La cantidad")
     assert errores == {"cantidad": "La cantidad debe ser un número entero."}
+
+
+def test_validar_entero_rechaza_decimales():
+    errores = {}
+    validar_entero(errores, "cantidad", "3.5", "La cantidad")
+    assert errores == {"cantidad": "La cantidad debe ser un número entero."}
