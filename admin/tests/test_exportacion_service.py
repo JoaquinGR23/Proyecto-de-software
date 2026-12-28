@@ -19,3 +19,9 @@ def test_validar_formato_rechaza_formato_desconocido():
     formato, errores = exp.validar_formato({"formato": "xml"})
     assert formato is None
     assert errores == {"formato": "Formato inválido. Valores permitidos: json, csv."}
+
+
+def test_validar_formato_con_valor_vacio_rechaza():
+    formato, errores = exp.validar_formato({"formato": ""})
+    assert formato is None
+    assert "formato" in errores
