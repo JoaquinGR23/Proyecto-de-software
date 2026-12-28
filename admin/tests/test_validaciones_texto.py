@@ -42,3 +42,10 @@ def test_validar_texto_acepta_textos_dentro_del_maximo():
     errores = {}
     assert validar_texto(errores, "nombre", "x" * 20, "El nombre", maximo=20) == "x" * 20
     assert errores == {}
+
+
+def test_validar_texto_con_patron_valido_devuelve_el_texto():
+    errores = {}
+    patron = re.compile(r"^[A-Z0-9]+$")
+    assert validar_texto(errores, "codigo", "ABC123", "El código", patron=patron) == "ABC123"
+    assert errores == {}
