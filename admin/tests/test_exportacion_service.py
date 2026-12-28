@@ -40,3 +40,9 @@ def test_validar_rango_obligatorio_con_fechas_no_devuelve_errores():
 def test_celda_segura_neutraliza_formulas_de_planilla():
     for valor in ("=SUMA(A1)", "+5", "-3", "@aviso", "\ttab", "\rret"):
         assert exp._celda_segura(valor) == "'" + valor
+
+
+def test_celda_segura_deja_intactos_los_valores_seguros():
+    assert exp._celda_segura("Cocina") == "Cocina"
+    assert exp._celda_segura(42) == 42
+    assert exp._celda_segura("total general") == "total general"
