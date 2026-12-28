@@ -109,3 +109,9 @@ def test_validar_email_rechaza_mas_de_cien_caracteres():
     errores = {}
     validar_email(errores, "email", email)
     assert errores == {"email": "El email no puede superar los 100 caracteres."}
+
+
+def test_validar_dni_acepta_ocho_digitos():
+    errores = {}
+    assert validar_dni(errores, "dni", "40123456") == "40123456"
+    assert errores == {}
