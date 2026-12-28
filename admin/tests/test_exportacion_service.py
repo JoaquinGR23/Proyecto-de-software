@@ -66,3 +66,9 @@ def test_csv_resumen_agrega_fila_de_total_general():
     assert lineas[0] == "Sector,Pedidas,Autorizadas,Diferencia"
     assert lineas[1] == "Cocina,10,7,3"
     assert lineas[2] == "Total general,10,7,3"
+
+
+def test_nombre_archivo_usa_el_rango_de_fechas():
+    filtros = {"fecha_desde": "2026-11-01", "fecha_hasta": "2026-11-17"}
+    nombre = exp.nombre_archivo("resumen_pedidos", filtros)
+    assert nombre == "resumen_pedidos_2026-11-01_a_2026-11-17.csv"
