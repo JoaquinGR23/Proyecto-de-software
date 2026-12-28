@@ -83,3 +83,11 @@ def test_validar_opcion_en_lista_los_valores_permitidos_ordenados():
     errores = {}
     validar_opcion(errores, "estado", "x", {"b", "a"}, "El estado")
     assert errores["estado"] == "El estado inválido: x. Valores permitidos: a, b."
+
+
+def test_validar_opcion_acepta_valores_con_tilde():
+    errores = {}
+    valor = validar_opcion(errores, "condicion", "Excepción",
+                           {"Regular", "Excepción"}, "La condición")
+    assert valor == "Excepción"
+    assert errores == {}
