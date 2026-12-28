@@ -24,3 +24,10 @@ def test_fechas_excluidas_con_none_devuelve_conjunto_vacio():
     excluidas, mensaje = ps._fechas_excluidas(None, [date(2026, 12, 28)])
     assert excluidas == set()
     assert mensaje is None
+
+
+def test_fechas_excluidas_rechaza_fechas_fuera_del_rango():
+    rango = [date(2026, 12, 28), date(2026, 12, 29)]
+    excluidas, mensaje = ps._fechas_excluidas(["2026-12-20"], rango)
+    assert excluidas is None
+    assert mensaje == "Hay fechas excluidas fuera del rango: 2026-12-20"
