@@ -37,3 +37,9 @@ def test_validar_entero_rechaza_decimales():
     errores = {}
     validar_entero(errores, "cantidad", "3.5", "La cantidad")
     assert errores == {"cantidad": "La cantidad debe ser un número entero."}
+
+
+def test_validar_entero_rechaza_valores_menores_que_el_minimo():
+    errores = {}
+    validar_entero(errores, "cantidad", 0, "La cantidad", minimo=1)
+    assert errores == {"cantidad": "La cantidad debe ser mayor o igual a 1."}
