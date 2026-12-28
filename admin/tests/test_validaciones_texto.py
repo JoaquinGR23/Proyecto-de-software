@@ -36,3 +36,9 @@ def test_validar_texto_rechaza_textos_mas_largos_que_el_maximo():
     resultado = validar_texto(errores, "nombre", "x" * 21, "El nombre", maximo=20)
     assert resultado is None
     assert errores == {"nombre": "El nombre no puede superar los 20 caracteres."}
+
+
+def test_validar_texto_acepta_textos_dentro_del_maximo():
+    errores = {}
+    assert validar_texto(errores, "nombre", "x" * 20, "El nombre", maximo=20) == "x" * 20
+    assert errores == {}
