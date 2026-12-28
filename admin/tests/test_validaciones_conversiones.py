@@ -84,3 +84,7 @@ def test_calcular_total_paginas_con_division_exacta():
 
 def test_calcular_total_paginas_redondea_hacia_arriba():
     assert calcular_total_paginas(51, 25) == 3
+
+
+def test_calcular_total_paginas_con_total_cero_devuelve_una_pagina():
+    assert calcular_total_paginas(0, 25) == 1
