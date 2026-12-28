@@ -127,3 +127,12 @@ def test_validar_dni_ignora_puntos_y_espacios():
     errores = {}
     assert validar_dni(errores, "dni", " 40.123.456 ") == "40123456"
     assert errores == {}
+
+
+def test_validar_dni_rechaza_formatos_incompletos_o_con_letras():
+    errores = {}
+    validar_dni(errores, "dni", "401234")
+    assert errores == {"dni": "El DNI debe tener 7 u 8 dígitos."}
+    errores = {}
+    validar_dni(errores, "dni", "40a12345")
+    assert errores == {"dni": "El DNI debe tener 7 u 8 dígitos."}
