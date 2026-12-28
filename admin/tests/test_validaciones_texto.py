@@ -94,3 +94,11 @@ def test_validar_email_obligatorio_vacio_registra_error():
     errores = {}
     validar_email(errores, "email", None)
     assert errores == {"email": "El email es obligatorio."}
+
+
+def test_validar_email_acepta_hasta_cien_caracteres():
+    email = "a" * 88 + "@ejemplo.com"
+    assert len(email) == 100
+    errores = {}
+    assert validar_email(errores, "email", email) == email
+    assert errores == {}
