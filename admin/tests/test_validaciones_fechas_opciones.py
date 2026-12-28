@@ -45,3 +45,11 @@ def test_validar_fecha_iso_permite_etiquetas_personalizadas():
     errores = {}
     validar_fecha_iso(errores, "fecha_desde", "ayer", etiqueta="El parámetro fecha_desde")
     assert errores == {"fecha_desde": "El parámetro fecha_desde debe tener formato AAAA-MM-DD."}
+
+
+def test_validar_opcion_acepta_un_valor_permitido():
+    errores = {}
+    valor = validar_opcion(errores, "estado", "autorizado",
+                           {"confirmado", "autorizado"}, "El estado")
+    assert valor == "autorizado"
+    assert errores == {}
