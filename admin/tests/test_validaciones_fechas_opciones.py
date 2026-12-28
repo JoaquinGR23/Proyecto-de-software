@@ -71,3 +71,9 @@ def test_validar_opcion_obligatoria_vacia_registra_error():
     errores = {}
     validar_opcion(errores, "estado", None, {"confirmado"}, "El estado", obligatorio=True)
     assert errores == {"estado": "El estado es obligatorio."}
+
+
+def test_validar_opcion_distingue_mayusculas_y_minusculas():
+    errores = {}
+    validar_opcion(errores, "estado", "Autorizado", {"autorizado"}, "El estado")
+    assert "estado" in errores
