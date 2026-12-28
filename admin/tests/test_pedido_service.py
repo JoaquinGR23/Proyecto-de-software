@@ -18,3 +18,9 @@ def test_fecha_fin_pedido_semanal_cubre_siete_dias():
 def test_fecha_fin_pedido_mensual_usa_el_mismo_dia_del_mes_siguiente():
     assert ps._fecha_fin_pedido(date(2026, 1, 15), "mensual") == date(2026, 2, 14)
     assert ps._fecha_fin_pedido(date(2026, 1, 31), "mensual") == date(2026, 2, 27)
+
+
+def test_fechas_excluidas_con_none_devuelve_conjunto_vacio():
+    excluidas, mensaje = ps._fechas_excluidas(None, [date(2026, 12, 28)])
+    assert excluidas == set()
+    assert mensaje is None
