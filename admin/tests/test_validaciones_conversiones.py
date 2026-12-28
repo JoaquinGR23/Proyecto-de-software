@@ -10,3 +10,7 @@ from src.core.services.validaciones import (
 
 def test_limpiar_texto_con_none_devuelve_cadena_vacia():
     assert limpiar_texto(None) == ""
+
+
+def test_limpiar_texto_quita_espacios_de_los_bordes():
+    assert limpiar_texto("  hola  ") == "hola"
