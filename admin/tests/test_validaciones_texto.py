@@ -115,3 +115,9 @@ def test_validar_dni_acepta_ocho_digitos():
     errores = {}
     assert validar_dni(errores, "dni", "40123456") == "40123456"
     assert errores == {}
+
+
+def test_validar_dni_acepta_siete_digitos():
+    errores = {}
+    assert validar_dni(errores, "dni", "4012345") == "4012345"
+    assert errores == {}
