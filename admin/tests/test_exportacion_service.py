@@ -35,3 +35,8 @@ def test_validar_rango_obligatorio_sin_fechas_devuelve_dos_errores():
 def test_validar_rango_obligatorio_con_fechas_no_devuelve_errores():
     args = {"fecha_desde": "2026-11-01", "fecha_hasta": "2026-11-17"}
     assert exp.validar_rango_obligatorio(args) == {}
+
+
+def test_celda_segura_neutraliza_formulas_de_planilla():
+    for valor in ("=SUMA(A1)", "+5", "-3", "@aviso", "\ttab", "\rret"):
+        assert exp._celda_segura(valor) == "'" + valor
