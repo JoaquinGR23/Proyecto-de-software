@@ -67,3 +67,9 @@ def test_validar_pagina_sin_valor_devuelve_uno():
     errores = {}
     assert validar_pagina(errores, None) == 1
     assert errores == {}
+
+
+def test_validar_pagina_con_cadena_vacia_devuelve_uno():
+    errores = {}
+    assert validar_pagina(errores, "") == 1
+    assert errores == {}
