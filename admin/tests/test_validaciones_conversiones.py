@@ -38,3 +38,7 @@ def test_a_entero_rechaza_texto_no_numerico():
 
 def test_a_entero_rechaza_booleanos():
     assert a_entero(True) is None
+
+
+def test_a_entero_rechaza_decimales():
+    assert a_entero(3.5) is None
