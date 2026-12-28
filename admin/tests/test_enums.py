@@ -24,3 +24,7 @@ def test_tipo_comida_se_obtiene_a_partir_de_su_valor():
 def test_condicion_define_regular_y_excepcion():
     assert Condicion.regular.value == "Regular"
     assert Condicion.excepcion.value == "Excepción"
+
+
+def test_condicion_se_obtiene_a_partir_de_su_valor():
+    assert Condicion("Excepción") is Condicion.excepcion
