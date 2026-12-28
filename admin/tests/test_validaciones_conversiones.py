@@ -18,3 +18,7 @@ def test_limpiar_texto_quita_espacios_de_los_bordes():
 
 def test_limpiar_texto_conserva_espacios_internos():
     assert limpiar_texto("hola mundo") == "hola mundo"
+
+
+def test_limpiar_texto_convierte_numeros_a_texto():
+    assert limpiar_texto(42) == "42"
