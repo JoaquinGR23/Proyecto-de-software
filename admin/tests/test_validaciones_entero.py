@@ -61,3 +61,9 @@ def test_validar_entero_acepta_el_valor_igual_al_minimo():
     errores = {}
     assert validar_entero(errores, "cantidad", 1, "La cantidad", minimo=1) == 1
     assert errores == {}
+
+
+def test_validar_pagina_sin_valor_devuelve_uno():
+    errores = {}
+    assert validar_pagina(errores, None) == 1
+    assert errores == {}
