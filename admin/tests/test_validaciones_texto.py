@@ -63,3 +63,9 @@ def test_validar_texto_permite_personalizar_el_mensaje_de_patron():
     validar_texto(errores, "codigo", "abc", "El código",
                   patron=re.compile(r"^[A-Z]+$"), msg_patron="Solo mayúsculas.")
     assert errores == {"codigo": "Solo mayúsculas."}
+
+
+def test_validar_texto_no_pisa_un_error_ya_registrado():
+    errores = {"nombre": "error previo"}
+    validar_texto(errores, "nombre", "", "El nombre")
+    assert errores["nombre"] == "error previo"
