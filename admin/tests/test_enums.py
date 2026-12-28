@@ -15,3 +15,7 @@ def test_estado_pedido_se_obtiene_a_partir_de_su_valor():
 
 def test_tipo_comida_define_las_cuatro_comidas():
     assert [e.name for e in TipoComida] == ["desayuno", "almuerzo", "merienda", "cena"]
+
+
+def test_tipo_comida_se_obtiene_a_partir_de_su_valor():
+    assert TipoComida("merienda") is TipoComida.merienda
