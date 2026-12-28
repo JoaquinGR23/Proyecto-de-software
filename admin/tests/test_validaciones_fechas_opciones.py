@@ -33,3 +33,9 @@ def test_validar_fecha_iso_obligatoria_vacia_registra_error():
     errores = {}
     validar_fecha_iso(errores, "fecha", None)
     assert errores == {"fecha": "La fecha es obligatoria."}
+
+
+def test_validar_fecha_iso_opcional_vacia_no_registra_error():
+    errores = {}
+    assert validar_fecha_iso(errores, "fecha", "", obligatorio=False) is None
+    assert errores == {}
