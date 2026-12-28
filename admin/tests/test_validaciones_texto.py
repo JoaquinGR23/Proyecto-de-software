@@ -88,3 +88,9 @@ def test_validar_email_rechaza_un_correo_sin_dominio():
     errores = {}
     validar_email(errores, "email", "juan@")
     assert errores == {"email": "El email no tiene un formato válido."}
+
+
+def test_validar_email_obligatorio_vacio_registra_error():
+    errores = {}
+    validar_email(errores, "email", None)
+    assert errores == {"email": "El email es obligatorio."}
