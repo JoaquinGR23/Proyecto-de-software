@@ -10,3 +10,9 @@ def test_validar_filtros_resumen_sin_argumentos_no_registra_errores():
     assert filtros == {}
     assert agrupar == []
     assert errores == {}
+
+
+def test_validar_filtros_resumen_rechaza_un_rango_de_fechas_invertido():
+    args = {"fecha_desde": "2026-11-30", "fecha_hasta": "2026-11-01"}
+    _, _, errores = rs.validar_filtros_resumen(args)
+    assert errores == {"rango_fechas": "fecha_desde no puede ser posterior a fecha_hasta."}
