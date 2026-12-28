@@ -28,3 +28,8 @@ def test_condicion_define_regular_y_excepcion():
 
 def test_condicion_se_obtiene_a_partir_de_su_valor():
     assert Condicion("Excepción") is Condicion.excepcion
+
+
+def test_los_enums_son_miembros_de_enum():
+    for miembro in (*EstadoPedido, *TipoComida, *Condicion):
+        assert isinstance(miembro, enum.Enum)
