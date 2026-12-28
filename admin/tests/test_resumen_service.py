@@ -22,3 +22,16 @@ def test_validar_filtros_resumen_normaliza_la_condicion_con_tilde():
     filtros, _, errores = rs.validar_filtros_resumen({"condicion": " EXCEPCIÓN "})
     assert filtros["condicion"] == "excepcion"
     assert errores == {}
+
+
+def test_armar_resultado_calcula_el_total_general_y_formatea_fechas():
+    filas = [
+        {"periodo": date(2026, 11, 1), "pedidas": 3},
+        {"periodo": date(2026, 11, 2), "pedidas": 4},
+    ]
+    resultado = rs._armar_resultado(
+        {"fecha_desde": date(2026, 11, 1)}, ["periodo"], filas, ("pedidas",))
+    assert resultado["data"][0]["periodo"] == "2026-11-01"
+    assert resultado["filtros"]["fecha_desde"] == "2026-11-01"
+    assert resultado["total_general"] == {"pedidas": 7}
+    assert resultado["agrupar_por"] == ["periodo"]
