@@ -59,3 +59,9 @@ def test_validar_opcion_rechaza_un_valor_fuera_de_la_lista():
     errores = {}
     validar_opcion(errores, "estado", "pendiente", {"confirmado", "autorizado"}, "El estado")
     assert errores == {"estado": "El estado inválido: pendiente. Valores permitidos: autorizado, confirmado."}
+
+
+def test_validar_opcion_opcional_vacia_no_registra_error():
+    errores = {}
+    assert validar_opcion(errores, "estado", "", {"confirmado"}, "El estado") is None
+    assert errores == {}
