@@ -26,3 +26,7 @@ def test_limpiar_texto_convierte_numeros_a_texto():
 
 def test_a_entero_acepta_un_entero():
     assert a_entero(7) == 7
+
+
+def test_a_entero_acepta_texto_numerico():
+    assert a_entero("12") == 12
