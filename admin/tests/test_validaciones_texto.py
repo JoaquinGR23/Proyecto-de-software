@@ -69,3 +69,10 @@ def test_validar_texto_no_pisa_un_error_ya_registrado():
     errores = {"nombre": "error previo"}
     validar_texto(errores, "nombre", "", "El nombre")
     assert errores["nombre"] == "error previo"
+
+
+def test_validar_email_acepta_un_correo_valido():
+    errores = {}
+    correo = "juan.perez@hospital.gob.ar"
+    assert validar_email(errores, "email", correo) == correo
+    assert errores == {}
