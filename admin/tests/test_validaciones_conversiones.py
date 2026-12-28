@@ -61,3 +61,8 @@ def test_parsear_bool_interpreta_textos_verdaderos():
 def test_parsear_bool_interpreta_textos_falsos():
     for valor in ("false", "0", "no", "off"):
         assert parsear_bool(valor) is False
+
+
+def test_parsear_bool_interpreta_numeros():
+    assert parsear_bool(0) is False
+    assert parsear_bool(1) is True
