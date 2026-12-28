@@ -25,3 +25,8 @@ def test_validar_formato_con_valor_vacio_rechaza():
     formato, errores = exp.validar_formato({"formato": ""})
     assert formato is None
     assert "formato" in errores
+
+
+def test_validar_rango_obligatorio_sin_fechas_devuelve_dos_errores():
+    errores = exp.validar_rango_obligatorio({})
+    assert errores == {"fecha_desde": exp.MENSAJE_RANGO, "fecha_hasta": exp.MENSAJE_RANGO}
