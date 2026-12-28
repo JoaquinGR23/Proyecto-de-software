@@ -76,3 +76,7 @@ def test_parsear_bool_con_none_devuelve_default():
 def test_parsear_bool_con_texto_desconocido_devuelve_default():
     assert parsear_bool("quizas") is False
     assert parsear_bool("quizas", default=True) is True
+
+
+def test_calcular_total_paginas_con_division_exacta():
+    assert calcular_total_paginas(50, 25) == 2
