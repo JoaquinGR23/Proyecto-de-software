@@ -39,3 +39,9 @@ def test_validar_fecha_iso_opcional_vacia_no_registra_error():
     errores = {}
     assert validar_fecha_iso(errores, "fecha", "", obligatorio=False) is None
     assert errores == {}
+
+
+def test_validar_fecha_iso_permite_etiquetas_personalizadas():
+    errores = {}
+    validar_fecha_iso(errores, "fecha_desde", "ayer", etiqueta="El parámetro fecha_desde")
+    assert errores == {"fecha_desde": "El parámetro fecha_desde debe tener formato AAAA-MM-DD."}
