@@ -30,3 +30,8 @@ def test_validar_formato_con_valor_vacio_rechaza():
 def test_validar_rango_obligatorio_sin_fechas_devuelve_dos_errores():
     errores = exp.validar_rango_obligatorio({})
     assert errores == {"fecha_desde": exp.MENSAJE_RANGO, "fecha_hasta": exp.MENSAJE_RANGO}
+
+
+def test_validar_rango_obligatorio_con_fechas_no_devuelve_errores():
+    args = {"fecha_desde": "2026-11-01", "fecha_hasta": "2026-11-17"}
+    assert exp.validar_rango_obligatorio(args) == {}
