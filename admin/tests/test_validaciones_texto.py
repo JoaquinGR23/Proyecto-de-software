@@ -49,3 +49,10 @@ def test_validar_texto_con_patron_valido_devuelve_el_texto():
     patron = re.compile(r"^[A-Z0-9]+$")
     assert validar_texto(errores, "codigo", "ABC123", "El código", patron=patron) == "ABC123"
     assert errores == {}
+
+
+def test_validar_texto_con_patron_invalido_registra_error_generico():
+    errores = {}
+    validar_texto(errores, "codigo", "abc!!", "El código",
+                  patron=re.compile(r"^[A-Z0-9]+$"))
+    assert errores == {"codigo": "El código no tiene un formato válido."}
