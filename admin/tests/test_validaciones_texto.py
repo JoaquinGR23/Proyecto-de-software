@@ -82,3 +82,9 @@ def test_validar_email_rechaza_un_correo_sin_arroba():
     errores = {}
     validar_email(errores, "email", "juan.hospital.gob.ar")
     assert errores == {"email": "El email no tiene un formato válido."}
+
+
+def test_validar_email_rechaza_un_correo_sin_dominio():
+    errores = {}
+    validar_email(errores, "email", "juan@")
+    assert errores == {"email": "El email no tiene un formato válido."}
